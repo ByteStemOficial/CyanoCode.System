@@ -151,7 +151,7 @@ const err = () =>
 const FACES =
   '<i class="f t"></i><i class="f fr"></i><i class="f rt"></i><i class="f bk"></i><i class="f lf"></i>';
 const cubeIcon = (color) =>
-  `<span class="ico" style="--c:${color}"><span class="cb"><i class="f t"></i><i class="f fr"></i><i class="f rt"></i></span></span>`;
+  `<span class="ico" style="--c:${color}"><span class="cb">${FACES}</span></span>`;
 const shade = (base) => ((base + 45 + S.rot * 90) % 360 < 90 ? 0.3 : 0.15);
 const worldHTML = () =>
   `<div class="world" style="--sfr:${shade(90)};--srt:${shade(0)};--sbk:${shade(270)};--slf:${shade(180)};transform:translateY(18px) rotateX(55deg) rotateZ(${45 + S.rot * 90}deg)">${S.build
@@ -224,7 +224,7 @@ const VIEWS = {
   reward: () => {
     const l = S.les,
       go_ = Object.keys(S.inv).length ? "atelier" : "shop";
-    return `<div class="center"><span class="pill" style="display:inline-flex;flex:none">✓ Lição concluída!</span><div class="cube"><i class="f t"></i><i class="f fr"></i><i class="f rt"></i></div>
+    return `<div class="center"><span class="pill" style="display:inline-flex;flex:none">✓ Lição concluída!</span><div class="cube">${FACES}</div>
     <h1 class="mt">Mais uma ideia<br>para construir.</h1><span class="xp">+${l.xp} XP</span></div>
     <p class="tag mt">SEU NOVO MATERIAL</p><div class="grid2"><div class="prod"><h2>💎 +${l.cr}</h2>Cristais</div><div class="prod"><h2>✔ ${l.ok}/${l.items.length}</h2>Acertos</div></div>
     <p class="sub mt">Agora você tem ${S.u.crystals} cristais para criar.</p>

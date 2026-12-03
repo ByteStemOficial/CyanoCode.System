@@ -870,3 +870,10 @@ body::before {
     display: none;
   }
 }
+
+/* cubos com as 5 faces: sombras das faces de trás/esquerda */
+.cube,
+.ico {
+  --sbk: 0.15;
+  --slf: 0.3;
+}
