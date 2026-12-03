@@ -517,6 +517,7 @@ input:focus-visible {
 
 /* mini cubos (loja e inventário) */
 .ico {
+  display: block;
   --s: 28px;
   --c: #ccc;
   --sfr: 0.15;
