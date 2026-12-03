@@ -65,3 +65,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cyd);outline-of
 #nav button{flex:1;max-width:100px;border:0;background:none;padding:10px 4px;border-radius:18px;font-size:14px}
 #nav .on{background:var(--soft);font-weight:700}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.node.dn{color:var(--cyd)}
+.tools button{font-size:12.5px}
+#nav button{font-size:13px;max-width:86px}
+.cell{cursor:pointer}

@@ -1,5 +1,6 @@
 <?php
 // CyanoCode – backend. Banco SQLite criado e populado automaticamente (data.sqlite).
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 $db = new PDO('sqlite:' . __DIR__ . '/data.sqlite');
@@ -10,6 +11,7 @@ CREATE TABLE IF NOT EXISTS activities(id INTEGER PRIMARY KEY,subject,title,q,opt
 CREATE TABLE IF NOT EXISTS done(user_id INT,activity_id INT,day TEXT,PRIMARY KEY(user_id,activity_id));
 CREATE TABLE IF NOT EXISTS blocks(id INTEGER PRIMARY KEY,name,color,price INT);
 CREATE TABLE IF NOT EXISTS inv(user_id INT,block_id INT,qty INT,PRIMARY KEY(user_id,block_id));");
+try { $db->exec("ALTER TABLE users ADD COLUMN world TEXT DEFAULT 'Meu mundo'"); } catch (Exception $e) {}
 
 // Interesses (tag => rótulo) – fonte única, enviada ao front
 $INTERESTS = ['slow'=>'Vídeos mais lentos','short'=>'Vídeos mais curtos','logic'=>'Atividades mais lógicas','interactive'=>'Exercícios interativos','visual'=>'Explicações visuais','practical'=>'Exemplos práticos','focus'=>'Modo foco','steps'=>'Quebra de tarefas','simple'=>'Linguagem simples','positive'=>'Reforço positivo','pace'=>'Personalização de ritmo','images'=>'Conteúdo com imagens','sensory'=>'Apoio sensorial','context'=>'Conteúdo contextualizado'];
@@ -44,7 +46,7 @@ $today = date('Y-m-d');
 
 function state() {
   global $today;
-  $u = q("SELECT id,name,email,crystals,xp,streak,last_day,tags,build FROM users WHERE id=?", [$_SESSION['uid'] ?? 0])->fetch();
+  $u = q("SELECT id,name,email,crystals,xp,streak,last_day,tags,build,world FROM users WHERE id=?", [$_SESSION['uid'] ?? 0])->fetch();
   if (!$u) return null;
   $u['tags'] = json_decode($u['tags'], true);
   $u['build'] = json_decode($u['build'], true);
@@ -87,7 +89,10 @@ if ($a === 'feed') {
   $mine = $S['user']['tags'];
   $done = array_column(q("SELECT activity_id FROM done WHERE user_id=?", [$uid])->fetchAll(), 'activity_id');
   $list = [];
-  foreach (q("SELECT id,subject,title,q,options,tags FROM activities")->fetchAll() as $r) {
+  $LES = ['Matemática' => ['Operações do dia a dia', 'Padrões e compras'], 'Inglês' => ['Primeiras palavras', 'Frases e números']]; $n = [];
+  foreach (q("SELECT id,subject,title,q,options,tags FROM activities ORDER BY id")->fetchAll() as $r) {
+    $k = $n[$r['subject']] = ($n[$r['subject']] ?? -1) + 1; // cada lição = 3 etapas
+    $r['lesson'] = intdiv($k, 3); $r['ltitle'] = $LES[$r['subject']][$r['lesson']] ?? 'Lição';
     $tags = explode(',', $r['tags']);
     $r['options'] = json_decode($r['options'], true);
     $r['match'] = array_values(array_intersect($tags, $mine));
@@ -129,6 +134,6 @@ if ($a === 'save') {
   $use = [];
   foreach ($in['build'] ?? [] as $cell) foreach ((array) $cell as $id) $use[$id] = ($use[$id] ?? 0) + 1;
   foreach ($use as $id => $n) if ($n > ($S['inv'][$id] ?? 0)) out(['error' => 'Você usou blocos que não possui.'], 422);
-  q("UPDATE users SET build=? WHERE id=?", [json_encode($in['build'] ?? []), $uid]); out(['ok' => 1]);
+  q("UPDATE users SET build=?,world=? WHERE id=?", [json_encode($in['build'] ?? []), mb_substr(trim($in['name'] ?? ''), 0, 40) ?: 'Meu mundo', $uid]); out(['ok' => 1]);
 }
 out(['error' => 'Ação inválida.'], 400);
