@@ -269,7 +269,7 @@ const VIEWS = {
     const tool = ([k, l]) =>
       `<button class="${S.tool === k ? "on" : ""}" onclick="tool('${k}')">${l}</button>`;
     return `<h1>Meu Ateliê</h1>
-    <div class="row"><input id="wn" maxlength="40" aria-label="Nome do mundo" value="${esc(S.world)}" oninput="S.world=this.value;queueSave()"><button class="btn" style="width:auto;margin:10px 0 0;padding:14px 22px" onclick="saveWorld()">Salvar</button></div>
+    <div class="row"><input id="wn" maxlength="40" aria-label="Nome do mundo" value="${esc(S.world)}" oninput="S.world=this.value;queueSave()"><button class="btn" style="width:auto;margin:10px 0 0;padding:14px 22px 14px 15px" onclick="saveWorld()">Salvar</button></div>
     <div class="stage">${worldHTML()}</div>
     <div class="tools">${[
       ["place", "＋ Colocar"],
