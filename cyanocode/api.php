@@ -1,0 +1,134 @@
+<?php
+// CyanoCode – backend. Banco SQLite criado e populado automaticamente (data.sqlite).
+session_start();
+header('Content-Type: application/json; charset=utf-8');
+$db = new PDO('sqlite:' . __DIR__ . '/data.sqlite');
+$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+$db->exec("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name,email UNIQUE,pass,crystals INT DEFAULT 10,xp INT DEFAULT 0,streak INT DEFAULT 0,last_day TEXT,tags TEXT DEFAULT '[]',build TEXT DEFAULT '[]');
+CREATE TABLE IF NOT EXISTS activities(id INTEGER PRIMARY KEY,subject,title,q,options,answer INT,tags);
+CREATE TABLE IF NOT EXISTS done(user_id INT,activity_id INT,day TEXT,PRIMARY KEY(user_id,activity_id));
+CREATE TABLE IF NOT EXISTS blocks(id INTEGER PRIMARY KEY,name,color,price INT);
+CREATE TABLE IF NOT EXISTS inv(user_id INT,block_id INT,qty INT,PRIMARY KEY(user_id,block_id));");
+
+// Interesses (tag => rótulo) – fonte única, enviada ao front
+$INTERESTS = ['slow'=>'Vídeos mais lentos','short'=>'Vídeos mais curtos','logic'=>'Atividades mais lógicas','interactive'=>'Exercícios interativos','visual'=>'Explicações visuais','practical'=>'Exemplos práticos','focus'=>'Modo foco','steps'=>'Quebra de tarefas','simple'=>'Linguagem simples','positive'=>'Reforço positivo','pace'=>'Personalização de ritmo','images'=>'Conteúdo com imagens','sensory'=>'Apoio sensorial','context'=>'Conteúdo contextualizado'];
+
+if (!$db->query("SELECT 1 FROM activities LIMIT 1")->fetch()) {
+  // [matéria, título, pergunta, opções, índice da resposta, tags]
+  $seed = [
+    ['Matemática','Soma','Quanto é 7 + 5?',[10,11,12,13],2,'simple,positive,focus'],
+    ['Matemática','Subtração','Quanto é 15 − 8?',[6,7,8,9],1,'simple,practical,slow'],
+    ['Matemática','Tabuada','Quanto é 6 × 4?',[20,24,26,28],1,'logic,steps,interactive'],
+    ['Matemática','Divisão','Quanto é 18 ÷ 3?',[5,6,7,9],1,'logic,visual,steps'],
+    ['Matemática','Padrões','Qual número vem depois? 2, 4, 6, 8, ?',[9,10,11,12],1,'logic,visual,images,pace'],
+    ['Matemática','Compras','Você tem R$ 10 e gasta R$ 4 num lanche. Quanto sobra?',['R$ 5','R$ 6','R$ 7','R$ 14'],1,'practical,context,short'],
+    ['Inglês','Cores','Como se diz "azul" em inglês?',['Red','Blue','Green','Black'],1,'visual,images,simple'],
+    ['Inglês','Animais','Qual é "gato" em inglês?',['Dog','Bird','Cat','Fish'],2,'images,simple,positive,sensory'],
+    ['Inglês','Verbo to be','Complete: I ___ happy.',['am','is','are','be'],0,'steps,simple,focus'],
+    ['Inglês','Números','Como se escreve 5 em inglês?',['Four','Five','Six','Fife'],1,'simple,slow,short'],
+    ['Inglês','Saudações','Qual saudação usamos de manhã?',['Good night','Good morning','Good bye','Thank you'],1,'context,practical,interactive'],
+    ['Inglês','Plural','Qual é o plural de "book"?',['bookes','books','bookies','book'],1,'logic,steps,pace'],
+  ];
+  $st = $db->prepare("INSERT INTO activities(subject,title,q,options,answer,tags) VALUES(?,?,?,?,?,?)");
+  foreach ($seed as $s) { $s[3] = json_encode($s[3], JSON_UNESCAPED_UNICODE); $st->execute($s); }
+  $st = $db->prepare("INSERT INTO blocks(name,color,price) VALUES(?,?,?)");
+  foreach ([['Pedra','#9fb6b0',3],['Grama','#8fc27f',4],['Madeira','#c9964f',4],['Cor ciano','#00b8c8',5],['Água','#4f9fe0',5],['Vidro','#b8ecf2',6],['Tijolo','#d9694b',6],['Ouro','#f2b84b',10]] as $b) $st->execute($b);
+}
+
+function out($d, $code = 200) { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
+function q($sql, $p = []) { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
+$in = json_decode(file_get_contents('php://input'), true) ?: [];
+$a = $_GET['a'] ?? '';
+$today = date('Y-m-d');
+
+function state() {
+  global $today;
+  $u = q("SELECT id,name,email,crystals,xp,streak,last_day,tags,build FROM users WHERE id=?", [$_SESSION['uid'] ?? 0])->fetch();
+  if (!$u) return null;
+  $u['tags'] = json_decode($u['tags'], true);
+  $u['build'] = json_decode($u['build'], true);
+  // sequência quebrada se passou mais de 1 dia sem atividade
+  if ($u['last_day'] && $u['last_day'] < date('Y-m-d', strtotime('-1 day'))) $u['streak'] = 0;
+  $u['today'] = (int) q("SELECT COUNT(*) FROM done WHERE user_id=? AND day=?", [$u['id'], $today])->fetchColumn();
+  $inv = [];
+  foreach (q("SELECT block_id,qty FROM inv WHERE user_id=?", [$u['id']])->fetchAll() as $r) $inv[$r['block_id']] = (int) $r['qty'];
+  return ['user' => $u, 'inv' => $inv, 'blocks' => q("SELECT * FROM blocks")->fetchAll()];
+}
+
+if ($a === 'register') {
+  $n = trim($in['name'] ?? ''); $e = strtolower(trim($in['email'] ?? '')); $p = $in['pass'] ?? '';
+  if (!$n || !filter_var($e, FILTER_VALIDATE_EMAIL) || strlen($p) < 6) out(['error' => 'Preencha nome, e-mail válido e senha com 6+ caracteres.'], 422);
+  if (q("SELECT 1 FROM users WHERE email=?", [$e])->fetch()) out(['error' => 'Este e-mail já tem cadastro.'], 409);
+  q("INSERT INTO users(name,email,pass) VALUES(?,?,?)", [$n, $e, password_hash($p, PASSWORD_DEFAULT)]);
+  $_SESSION['uid'] = $db->lastInsertId(); out(['ok' => 1]);
+}
+if ($a === 'login') {
+  $u = q("SELECT id,pass FROM users WHERE email=?", [strtolower(trim($in['email'] ?? ''))])->fetch();
+  if (!$u || !password_verify($in['pass'] ?? '', $u['pass'])) out(['error' => 'E-mail ou senha incorretos.'], 401);
+  $_SESSION['uid'] = $u['id']; out(['ok' => 1]);
+}
+if ($a === 'logout') { session_destroy(); out(['ok' => 1]); }
+if ($a === 'meta') out(['interests' => $INTERESTS]);
+
+$S = state();
+if (!$S) out(['error' => 'auth'], 401);
+$uid = $S['user']['id'];
+
+if ($a === 'me') out($S);
+
+if ($a === 'interests') {
+  $t = array_values(array_intersect(array_keys($INTERESTS), $in['tags'] ?? []));
+  q("UPDATE users SET tags=? WHERE id=?", [json_encode($t), $uid]); out(['ok' => 1]);
+}
+
+if ($a === 'feed') {
+  // Algoritmo: pontua cada atividade pelas tags em comum com os interesses; mais relevantes primeiro.
+  $mine = $S['user']['tags'];
+  $done = array_column(q("SELECT activity_id FROM done WHERE user_id=?", [$uid])->fetchAll(), 'activity_id');
+  $list = [];
+  foreach (q("SELECT id,subject,title,q,options,tags FROM activities")->fetchAll() as $r) {
+    $tags = explode(',', $r['tags']);
+    $r['options'] = json_decode($r['options'], true);
+    $r['match'] = array_values(array_intersect($tags, $mine));
+    $r['score'] = count($r['match']);
+    $r['done'] = in_array($r['id'], $done);
+    unset($r['tags']); $list[] = $r;
+  }
+  usort($list, fn($x, $y) => [$x['done'], $y['score'], $x['id']] <=> [$y['done'], $x['score'], $y['id']]);
+  out($list);
+}
+
+if ($a === 'answer') {
+  $act = q("SELECT * FROM activities WHERE id=?", [$in['id'] ?? 0])->fetch();
+  if (!$act) out(['error' => 'Atividade não encontrada.'], 404);
+  $ok = (int) ($in['choice'] ?? -1) === (int) $act['answer'];
+  $first = !q("SELECT 1 FROM done WHERE user_id=? AND activity_id=?", [$uid, $act['id']])->fetch();
+  $r = ['correct' => $ok, 'right' => (int) $act['answer'], 'crystals' => 0, 'xp' => 0];
+  if ($ok && $first) {
+    $u = $S['user'];
+    $streak = $u['last_day'] === $today ? $u['streak'] : ($u['last_day'] === date('Y-m-d', strtotime('-1 day')) ? $u['streak'] + 1 : 1);
+    $r['crystals'] = 2; $r['xp'] = 10;
+    q("INSERT INTO done VALUES(?,?,?)", [$uid, $act['id'], $today]);
+    q("UPDATE users SET crystals=crystals+2,xp=xp+10,streak=?,last_day=? WHERE id=?", [$streak, $today, $uid]);
+  }
+  out($r);
+}
+
+if ($a === 'buy') {
+  $b = q("SELECT * FROM blocks WHERE id=?", [$in['id'] ?? 0])->fetch();
+  if (!$b) out(['error' => 'Bloco inexistente.'], 404);
+  if ($S['user']['crystals'] < $b['price']) out(['error' => 'Cristais insuficientes. Faça mais atividades!'], 402);
+  q("UPDATE users SET crystals=crystals-? WHERE id=?", [$b['price'], $uid]);
+  q("INSERT INTO inv VALUES(?,?,1) ON CONFLICT(user_id,block_id) DO UPDATE SET qty=qty+1", [$uid, $b['id']]);
+  out(['ok' => 1]);
+}
+
+if ($a === 'save') {
+  // Só salva se a construção usa apenas blocos que o usuário possui
+  $use = [];
+  foreach ($in['build'] ?? [] as $cell) foreach ((array) $cell as $id) $use[$id] = ($use[$id] ?? 0) + 1;
+  foreach ($use as $id => $n) if ($n > ($S['inv'][$id] ?? 0)) out(['error' => 'Você usou blocos que não possui.'], 422);
+  q("UPDATE users SET build=? WHERE id=?", [json_encode($in['build'] ?? []), $uid]); out(['ok' => 1]);
+}
+out(['error' => 'Ação inválida.'], 400);
