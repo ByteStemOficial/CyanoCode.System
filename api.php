@@ -1,9 +1,17 @@
 <?php
-// CyanoCode – backend. Banco SQLite criado e populado automaticamente (data.sqlite).
+// CyanoCode – backend. Banco SQLite criado e populado automaticamente (cyano_data/data.sqlite).
+date_default_timezone_set('America/Sao_Paulo'); // "dia" e sequência seguem o horário de Brasília
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
 session_start();
 header('Content-Type: application/json; charset=utf-8');
-$db = new PDO('sqlite:' . __DIR__ . '/data.sqlite');
+// Banco fora da pasta pública (um nível acima). Se não der, usa ./data/ com acesso negado via .htaccess.
+$dir = dirname(__DIR__) . '/cyano_data';
+if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
+  $dir = __DIR__ . '/data'; @mkdir($dir, 0775, true);
+  @file_put_contents($dir . '/.htaccess', "Require all denied\n");
+}
+if (is_file(__DIR__ . '/data.sqlite') && !is_file($dir . '/data.sqlite')) @rename(__DIR__ . '/data.sqlite', $dir . '/data.sqlite'); // migra o banco antigo
+$db = new PDO('sqlite:' . $dir . '/data.sqlite');
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 $db->exec("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name,email UNIQUE,pass,crystals INT DEFAULT 10,xp INT DEFAULT 0,streak INT DEFAULT 0,last_day TEXT,tags TEXT DEFAULT '[]',build TEXT DEFAULT '[]');
