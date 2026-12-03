@@ -99,7 +99,8 @@ function draw(top) {
       ae && ae.tagName === "INPUT"
         ? [ae.selectionStart, ae.selectionEnd]
         : null,
-    y = window.scrollY;
+    y = window.scrollY,
+    sx = [...app.querySelectorAll(".inv")].map((e) => e.scrollLeft);
   nav.hidden = !["trail", "practice", "shop", "atelier", "profile"].includes(v);
   nav.innerHTML = NAV.map(
     ([k, i, l]) =>
@@ -109,6 +110,8 @@ function draw(top) {
   app.innerHTML = VIEWS[v]();
   S.pop = null;
   window.scrollTo(0, top || !same ? 0 : y);
+  if (same)
+    app.querySelectorAll(".inv").forEach((e, i) => (e.scrollLeft = sx[i] || 0));
   S.shown = v;
   if (v === "reward" && !same) burst();
   if (idx >= 0) {
@@ -150,8 +153,13 @@ const err = () =>
 // Cubo 3D real: cada bloco tem topo + 4 laterais (altura = largura). Sombras seguem a rotação da tela.
 const FACES =
   '<i class="f t"></i><i class="f fr"></i><i class="f rt"></i><i class="f bk"></i><i class="f lf"></i>';
-const cubeIcon = (color) =>
-  `<span class="ico" style="--c:${color}"><span class="cb">${FACES}</span></span>`;
+const tx = (b) => (b.tex ? ` tx-${b.tex}` : "");
+const CATS = [
+  ["build", "Blocos de construção"],
+  ["color", "Blocos de cor"],
+];
+const cubeIcon = (b) =>
+  `<span class="ico${tx(b)}" style="--c:${b.color}"><span class="cb">${FACES}</span></span>`;
 const shade = (base) => ((base + 45 + S.rot * 90) % 360 < 90 ? 0.3 : 0.15);
 const worldHTML = () =>
   `<div class="world" style="--sfr:${shade(90)};--srt:${shade(0)};--sbk:${shade(270)};--slf:${shade(180)};transform:translateY(18px) rotateX(55deg) rotateZ(${45 + S.rot * 90}deg)">${S.build
@@ -160,7 +168,7 @@ const worldHTML = () =>
         `<div class="cell" role="button" tabindex="0" aria-label="Casa ${i + 1}" onclick="cell(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cell(${i})}">${c
           .map((id, h) => {
             const b = S.blocks.find((x) => x.id === id);
-            return `<span class="blk${S.pop === i + "-" + h ? " new" : ""}" style="--c:${b.color};--h:${h}">${FACES}</span>`;
+            return `<span class="blk${tx(b)}${S.pop === i + "-" + h ? " new" : ""}" style="--c:${b.color};--h:${h}">${FACES}</span>`;
           })
           .join("")}</div>`,
     )
@@ -198,7 +206,7 @@ const VIEWS = {
       const d = l.every((a) => a.done),
         sc = l.reduce((n, a) => n + a.score, 0);
       return `<button class="step ${d ? "dn" : k === nx ? "go" : ""}" onclick="start(${k})"><span class="node">${d ? "✓" : "▶"}</span>
-      <span><b>${esc(l[0].ltitle)}</b>${sc && !d ? '<span class="badge">Para você</span>' : ""}<small>${d ? "Concluído · refazer sem ganho" : l.length + " etapas · +" + l.length * 2 + " cristais"}</small></span></button>`;
+      <span><b>${esc(l[0].ltitle)}</b>${sc && !d ? '<span class="badge">Para você</span>' : ""}<small>${d ? "Concluído · refazer vale +1 cristal por acerto" : l.length + " etapas · +" + l.length * 2 + " cristais"}</small></span></button>`;
     }).join("")}
     <button class="btn" style="background:var(--ink);color:#fff;text-align:left" onclick="go('atelier')"><b>Ir para o meu Ateliê</b><br><small>Seu mundo está esperando.</small></button>`;
   },
@@ -215,9 +223,9 @@ const VIEWS = {
     <div class="opts">${a.options.map((o, i) => `<button class="opt ${r ? (i === r.right ? "ok" : i === r.pick ? "no" : "") : ""}" ${r ? "disabled" : ""} onclick="answer(${i})">${esc(o)}</button>`).join("")}</div>
     ${
       r
-        ? `<div class="note">${r.correct ? `<b>Muito bem!</b> ${r.crystals ? `+${r.crystals} cristais · +${r.xp} XP` : "Revisão feita, sem ganho extra."}` : "<b>Quase lá.</b> A resposta certa está em verde."}</div>
+        ? `<div class="note">${r.correct ? `<b>Muito bem!</b> ${r.crystals ? `+${r.crystals} ${r.crystals > 1 ? "cristais" : "cristal"}${r.xp ? ` · +${r.xp} XP` : ""}` : ""}` : "<b>Quase lá.</b> A resposta certa está em verde."}</div>
       <button class="btn" onclick="${last ? "finish()" : "S.les.i++;S.res=null;draw(true)"}">${last ? "Concluir lição" : "Próxima etapa"}</button>`
-        : `<div class="note">Cada etapa rende material. Esta vale +2 cristais.</div><button class="link" onclick="hint()">Preciso de ajuda</button>`
+        : `<div class="note">${a.done ? "Revisão: cada acerto vale +1 cristal." : "Cada etapa rende material. Esta vale +2 cristais."}</div><button class="link" onclick="hint()">Preciso de ajuda</button>`
     }`;
   },
 
@@ -249,14 +257,18 @@ const VIEWS = {
 
   shop: () => `<h1>Loja de blocos</h1><p class="sub">Troque cristais por blocos e construa no Ateliê.</p>
     <div class="row mt"><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>${err()}
-    <div class="grid2">${S.blocks
-      .map(
-        (
-          b,
-        ) => `<div class="prod">${cubeIcon(b.color)}<b>${b.name}</b><br><small class="sub">Você tem ×${S.inv[b.id] || 0}</small>
+    ${CATS.map(
+      ([cat, title]) =>
+        `<h2 class="mt">${title}</h2><div class="grid2">${S.blocks
+          .filter((b) => b.cat === cat)
+          .map(
+            (
+              b,
+            ) => `<div class="prod">${cubeIcon(b)}<b>${b.name}</b><br><small class="sub">Você tem ×${S.inv[b.id] || 0}</small>
       <button onclick="buy(${b.id})">💎 ${b.price}</button></div>`,
-      )
-      .join("")}</div>`,
+          )
+          .join("")}</div>`,
+    ).join("")}`,
 
   atelier: () => {
     const used = (id) =>
@@ -269,7 +281,7 @@ const VIEWS = {
     const tool = ([k, l]) =>
       `<button class="${S.tool === k ? "on" : ""}" onclick="tool('${k}')">${l}</button>`;
     return `<h1>Meu Ateliê</h1>
-    <div class="row"><input id="wn" maxlength="40" aria-label="Nome do mundo" value="${esc(S.world)}" oninput="S.world=this.value;queueSave()"><button class="btn" style="width:auto;margin:10px 0 0;padding:14px 22px 14px 13px" onclick="saveWorld()">Salvar</button></div>
+    <div class="row"><input id="wn" maxlength="40" aria-label="Nome do mundo" value="${esc(S.world)}" oninput="S.world=this.value;queueSave()"><button class="btn" style="width:auto;margin:10px 0 0;padding:14px 22px" onclick="saveWorld()">Salvar</button></div>
     <div class="stage">${worldHTML()}</div>
     <div class="tools">${[
       ["place", "＋ Colocar"],
@@ -283,7 +295,12 @@ const VIEWS = {
     <div class="note"><b>O que esta criação mostra</b><br>${tb ? `Você usou ${top[1]} ${top[1] > 1 ? "blocos" : "bloco"} de ${tb.name}!` : "Coloque seu primeiro bloco."}<br><span class="sub">Crie seu próprio mundo.</span></div>
     ${err()}${
       has.length
-        ? `<div class="inv">${has.map((b) => `<button class="${S.blk === b.id ? "on" : ""}" onclick="S.blk=${b.id};draw()">${cubeIcon(b.color)}${b.name} ×${S.inv[b.id] - used(b.id)}</button>`).join("")}</div>`
+        ? CATS.map(([cat, title]) => {
+            const list = has.filter((b) => b.cat === cat);
+            return list.length
+              ? `<p class="tag mt">${title.toUpperCase()}</p><div class="inv">${list.map((b) => `<button class="${S.blk === b.id ? "on" : ""}" aria-pressed="${S.blk === b.id}" onclick="S.blk=${b.id};draw()">${cubeIcon(b)}${b.name} ×${S.inv[b.id] - used(b.id)}</button>`).join("")}</div>`
+              : "";
+          }).join("")
         : `<div class="note">Você ainda não tem blocos. Faça atividades, ganhe cristais e compre na loja.</div><button class="btn" onclick="go('shop')">Ir para a loja</button>`
     }`;
   },

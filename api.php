@@ -46,6 +46,22 @@ if (!$db->query("SELECT 1 FROM activities LIMIT 1")->fetch()) {
   foreach ([['Pedra','#9fb6b0',3],['Grama','#8fc27f',4],['Madeira','#c9964f',4],['Cor ciano','#00b8c8',5],['Água','#4f9fe0',5],['Vidro','#b8ecf2',6],['Tijolo','#d9694b',6],['Ouro','#f2b84b',10]] as $b) $st->execute($b);
 }
 
+// Migração: categoria e textura dos blocos + novas cores. Roda uma vez e mantém os ids (inventários e mundos continuam válidos).
+if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 1) {
+  $db->exec('BEGIN IMMEDIATE');
+  if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 1) {
+    $db->exec("ALTER TABLE blocks ADD COLUMN cat TEXT DEFAULT 'build'");
+    $db->exec("ALTER TABLE blocks ADD COLUMN tex TEXT");
+    $st = $db->prepare("UPDATE blocks SET tex=? WHERE name=?");
+    foreach (['Pedra'=>'stone','Grama'=>'grass','Madeira'=>'wood','Água'=>'water','Vidro'=>'glass','Tijolo'=>'brick','Ouro'=>'gold'] as $name => $tex) $st->execute([$tex, $name]);
+    $db->exec("UPDATE blocks SET name='Ciano', cat='color' WHERE name='Cor ciano'");
+    $st = $db->prepare("INSERT INTO blocks(name,color,price,cat) VALUES(?,?,5,'color')");
+    foreach ([['Vermelho','#e5484d'],['Laranja','#f5832a'],['Amarelo','#f7d231'],['Verde','#35a853'],['Azul','#3563d9'],['Roxo','#8b55c9'],['Rosa','#ee7fb2'],['Marrom','#8a5a3b'],['Branco','#f4f6f7'],['Cinza','#8b959c'],['Preto','#33383d']] as $b) $st->execute($b);
+    $db->exec('PRAGMA user_version = 1');
+  }
+  $db->exec('COMMIT');
+}
+
 function out($d, $code = 200) { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 function q($sql, $p = []) { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
 $in = json_decode(file_get_contents('php://input'), true) ?: [];
@@ -63,7 +79,7 @@ function state() {
   $u['today'] = (int) q("SELECT COUNT(*) FROM done WHERE user_id=? AND day=?", [$u['id'], $today])->fetchColumn();
   $inv = [];
   foreach (q("SELECT block_id,qty FROM inv WHERE user_id=?", [$u['id']])->fetchAll() as $r) $inv[$r['block_id']] = (int) $r['qty'];
-  return ['user' => $u, 'inv' => $inv, 'blocks' => q("SELECT * FROM blocks")->fetchAll()];
+  return ['user' => $u, 'inv' => $inv, 'blocks' => q("SELECT * FROM blocks ORDER BY id")->fetchAll()];
 }
 
 if ($a === 'register') {
@@ -124,6 +140,10 @@ if ($a === 'answer') {
     $r['crystals'] = 2; $r['xp'] = 10;
     q("INSERT INTO done VALUES(?,?,?)", [$uid, $act['id'], $today]);
     q("UPDATE users SET crystals=crystals+2,xp=xp+10,streak=?,last_day=? WHERE id=?", [$streak, $today, $uid]);
+  } elseif ($ok) {
+    // prática (já concluída antes): +1 cristal por acerto, sem XP
+    $r['crystals'] = 1;
+    q("UPDATE users SET crystals=crystals+1 WHERE id=?", [$uid]);
   }
   out($r);
 }
