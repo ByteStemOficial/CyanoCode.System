@@ -105,9 +105,12 @@ function draw(top) {
     ([k, i, l]) =>
       `<button class="${v === k ? "on" : ""}" onclick="go('${k}')">${i}<br>${l}</button>`,
   ).join("");
+  app.className = same && !top ? "" : "enter";
   app.innerHTML = VIEWS[v]();
+  S.pop = null;
   window.scrollTo(0, top || !same ? 0 : y);
   S.shown = v;
+  if (v === "reward" && !same) burst();
   if (idx >= 0) {
     // mantém o foco do teclado no mesmo elemento após redesenhar
     const el = items()[idx];
@@ -125,6 +128,19 @@ function draw(top) {
       h.focus({ preventScroll: true });
     }
   }
+}
+function burst() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const w = document.createElement("div"),
+    R = Math.random;
+  w.className = "confetti";
+  w.innerHTML = Array.from(
+    { length: 30 },
+    (_, i) =>
+      `<i style="--x:${((R() * 2 - 1) * 170) | 0}px;--y:${-((120 + R() * 200) | 0)}px;--r:${(R() * 720 - 360) | 0}deg;--d:${(R() * 0.25).toFixed(2)}s;background:${["#00b8c8", "#ffc757", "#8fc27f", "#d9694b", "#4f9fe0"][i % 5]}"></i>`,
+  ).join("");
+  document.body.append(w);
+  setTimeout(() => w.remove(), 2000);
 }
 const head = (t, s) =>
   `<div class="row sp"><div><h1>${t}</h1><p class="sub">${s}</p></div><div class="mascot"><i></i></div></div>`;
@@ -144,7 +160,7 @@ const worldHTML = () =>
         `<div class="cell" role="button" tabindex="0" aria-label="Casa ${i + 1}" onclick="cell(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cell(${i})}">${c
           .map((id, h) => {
             const b = S.blocks.find((x) => x.id === id);
-            return `<span class="blk" style="--c:${b.color};--h:${h}">${FACES}</span>`;
+            return `<span class="blk${S.pop === i + "-" + h ? " new" : ""}" style="--c:${b.color};--h:${h}">${FACES}</span>`;
           })
           .join("")}</div>`,
     )
@@ -373,6 +389,7 @@ function cell(i) {
     else {
       snap();
       c.push(id);
+      S.pop = i + "-" + (c.length - 1);
     }
   } else if (S.tool === "remove") {
     if (c.length) {

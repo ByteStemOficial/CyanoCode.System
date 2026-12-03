@@ -541,3 +541,332 @@ input:focus-visible {
   --s: 16px;
   margin-bottom: 6px;
 }
+
+/* ===== animações e efeitos ===== */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at 20% 15%,
+      rgba(0, 184, 200, 0.16),
+      transparent 40%
+    ),
+    radial-gradient(
+      circle at 85% 75%,
+      rgba(255, 199, 87, 0.16),
+      transparent 40%
+    );
+  animation: drift 16s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to {
+    transform: translate(4%, 3%) scale(1.08);
+  }
+}
+
+/* entrada de tela (só ao trocar de view) */
+.enter > * {
+  animation: up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.enter > *:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.enter > *:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.enter > *:nth-child(4) {
+  animation-delay: 0.15s;
+}
+.enter > *:nth-child(5) {
+  animation-delay: 0.2s;
+}
+.enter > *:nth-child(n + 6) {
+  animation-delay: 0.25s;
+}
+.enter .step {
+  animation: up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.enter .step:nth-of-type(2) {
+  animation-delay: 0.12s;
+}
+.enter .step:nth-of-type(3) {
+  animation-delay: 0.2s;
+}
+.enter .step:nth-of-type(4) {
+  animation-delay: 0.28s;
+}
+.enter .prod,
+.enter .chip {
+  animation: pop 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.enter .prod:nth-child(2n),
+.enter .chip:nth-child(2n) {
+  animation-delay: 0.07s;
+}
+.enter .prod:nth-child(3n),
+.enter .chip:nth-child(3n) {
+  animation-delay: 0.14s;
+}
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+/* mascote */
+.mascot {
+  animation: bob 3s ease-in-out infinite;
+}
+.mascot:before,
+.mascot:after {
+  animation: blink 4.5s infinite;
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-6px) rotate(-2deg);
+  }
+}
+@keyframes blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* botões e toques */
+.btn,
+.chip,
+.opt,
+.pill,
+.tabs button,
+.prod button,
+.inv button,
+.tools button,
+#nav button,
+.node {
+  transition:
+    transform 0.15s,
+    background-color 0.2s,
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.btn {
+  position: relative;
+  overflow: hidden;
+}
+.btn:not(.alt):not(:disabled):after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.5) 50%,
+    transparent 65%
+  );
+  transform: translateX(-120%);
+  animation: sheen 4s 1.2s infinite;
+}
+@keyframes sheen {
+  40%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+@media (hover: hover) {
+  .btn:not(:disabled):hover,
+  .opt:not(:disabled):hover,
+  .chip:hover,
+  .prod button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 130, 143, 0.25);
+  }
+  .prod:hover .ico .cb {
+    animation: turn 3s linear infinite;
+  }
+  #nav button:hover,
+  .tools button:hover,
+  .tabs button:hover {
+    transform: translateY(-2px);
+  }
+}
+.btn:active,
+.opt:active,
+.chip:active,
+.prod button:active,
+.pill:active,
+#nav button:active,
+.tools button:active,
+.inv button:active {
+  transform: scale(0.95) !important;
+}
+@keyframes turn {
+  to {
+    transform: rotateX(55deg) rotateZ(405deg);
+  }
+}
+.step:hover .node {
+  transform: translateY(-3px) rotate(-5deg);
+}
+.step.go .node {
+  animation: ring 2s infinite;
+}
+@keyframes ring {
+  0% {
+    box-shadow:
+      0 5px 0 var(--cyd),
+      0 0 0 0 rgba(0, 184, 200, 0.55);
+  }
+  80%,
+  100% {
+    box-shadow:
+      0 5px 0 var(--cyd),
+      0 0 0 16px rgba(0, 184, 200, 0);
+  }
+}
+.inv .on {
+  transform: translateY(-3px);
+}
+
+/* barra de progresso */
+.bar b {
+  position: relative;
+  overflow: hidden;
+  animation: fill 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.bar b:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.6),
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: sheen 2.6s 1s infinite;
+}
+@keyframes fill {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* feedback das respostas */
+.opt.ok {
+  animation: pop2 0.5s;
+}
+.opt.no {
+  animation: shake 0.45s;
+}
+.opts ~ .note {
+  animation: up 0.4s 0.1s backwards;
+}
+.err {
+  animation: shake 0.45s;
+}
+@keyframes pop2 {
+  40% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 8px rgba(47, 158, 91, 0.25);
+  }
+}
+@keyframes shake {
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+/* recompensa */
+.cube {
+  animation: spin 6s ease-in-out infinite;
+}
+@keyframes spin {
+  from {
+    transform: rotateX(55deg) rotateZ(45deg);
+  }
+  50% {
+    transform: rotateX(55deg) rotateZ(225deg) translateZ(26px);
+  }
+  to {
+    transform: rotateX(55deg) rotateZ(405deg);
+  }
+}
+.xp {
+  animation: pop 0.7s 0.35s cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
+}
+.confetti {
+  position: fixed;
+  left: 50%;
+  top: 34%;
+  pointer-events: none;
+  z-index: 50;
+}
+.confetti i {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  animation: conf 1.5s cubic-bezier(0.2, 0.6, 0.4, 1) var(--d) both;
+}
+@keyframes conf {
+  40% {
+    transform: translate(calc(var(--x) * 0.7), var(--y))
+      rotate(calc(var(--r) * 0.5));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--x), 360px) rotate(var(--r));
+    opacity: 0;
+  }
+}
+
+/* ateliê: bloco novo "cai" no lugar */
+.blk.new {
+  animation: drop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+@keyframes drop {
+  from {
+    transform: translateZ(calc(var(--h) * var(--s) + var(--s) * 3));
+    opacity: 0;
+  }
+}
+.cell {
+  transition: background 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+  }
+  .confetti {
+    display: none;
+  }
+}
