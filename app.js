@@ -93,7 +93,7 @@ function draw(top) {
   const v = S.view,
     same = S.shown === v,
     ae = document.activeElement,
-    items = () => [...app.querySelectorAll("button,input,a")],
+    items = () => [...app.querySelectorAll("button,input,a,[role=button]")],
     idx = same && ae && app.contains(ae) ? items().indexOf(ae) : -1,
     sel =
       ae && ae.tagName === "INPUT"
@@ -130,6 +130,23 @@ const head = (t, s) =>
   `<div class="row sp"><div><h1>${t}</h1><p class="sub">${s}</p></div><div class="mascot"><i></i></div></div>`;
 const err = () =>
   S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : "";
+
+// Cubo 3D real: cada bloco tem topo + 4 laterais (altura = largura). Sombras seguem a rotação da tela.
+const FACES =
+  '<i class="f t"></i><i class="f fr"></i><i class="f rt"></i><i class="f bk"></i><i class="f lf"></i>';
+const shade = (base) => ((base + 45 + S.rot * 90) % 360 < 90 ? 0.3 : 0.15);
+const worldHTML = () =>
+  `<div class="world" style="--sfr:${shade(90)};--srt:${shade(0)};--sbk:${shade(270)};--slf:${shade(180)};transform:translateY(18px) rotateX(55deg) rotateZ(${45 + S.rot * 90}deg)">${S.build
+    .map(
+      (c, i) =>
+        `<div class="cell" role="button" tabindex="0" aria-label="Casa ${i + 1}" onclick="cell(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cell(${i})}">${c
+          .map((id, h) => {
+            const b = S.blocks.find((x) => x.id === id);
+            return `<span class="blk" style="--c:${b.color};--h:${h}">${FACES}</span>`;
+          })
+          .join("")}</div>`,
+    )
+    .join("")}</div>`;
 
 const VIEWS = {
   auth: () => `<p class="tag">CyanoCode</p>${head("Seu jeito, seu começo", S.reg ? "Crie sua conta para começar." : "Entre para continuar sua trilha.")}
@@ -189,7 +206,7 @@ const VIEWS = {
   reward: () => {
     const l = S.les,
       go_ = Object.keys(S.inv).length ? "atelier" : "shop";
-    return `<div class="center"><span class="pill" style="display:inline-flex;flex:none">✓ Lição concluída!</span><div class="cube"></div>
+    return `<div class="center"><span class="pill" style="display:inline-flex;flex:none">✓ Lição concluída!</span><div class="cube"><i class="f t"></i><i class="f fr"></i><i class="f rt"></i></div>
     <h1 class="mt">Mais uma ideia<br>para construir.</h1><span class="xp">+${l.xp} XP</span></div>
     <p class="tag mt">SEU NOVO MATERIAL</p><div class="grid2"><div class="prod"><h2>💎 +${l.cr}</h2>Cristais</div><div class="prod"><h2>✔ ${l.ok}/${l.items.length}</h2>Acertos</div></div>
     <p class="sub mt">Agora você tem ${S.u.crystals} cristais para criar.</p>
@@ -235,17 +252,7 @@ const VIEWS = {
       `<button class="${S.tool === k ? "on" : ""}" onclick="tool('${k}')">${l}</button>`;
     return `<h1>Meu Ateliê</h1>
     <div class="row"><input id="wn" maxlength="40" aria-label="Nome do mundo" value="${esc(S.world)}" oninput="S.world=this.value;queueSave()"><button class="btn" style="width:auto;margin:10px 0 0;padding:14px 22px" onclick="saveWorld()">Salvar</button></div>
-    <div class="stage"><div class="world" style="transform:rotateX(58deg) rotateZ(${45 + S.rot * 90}deg)">${S.build
-      .map(
-        (c, i) =>
-          `<button class="cell" aria-label="Casa ${i + 1}" onclick="cell(${i})">${c
-            .map((id, h) => {
-              const b = S.blocks.find((x) => x.id === id);
-              return `<span class="lay" style="background:${b.color};transform:translateZ(${(h + 1) * 10}px)"></span>`;
-            })
-            .join("")}</button>`,
-      )
-      .join("")}</div></div>
+    <div class="stage">${worldHTML()}</div>
     <div class="tools">${[
       ["place", "＋ Colocar"],
       ["remove", "◇ Remover"],
