@@ -134,6 +134,8 @@ const err = () =>
 // Cubo 3D real: cada bloco tem topo + 4 laterais (altura = largura). Sombras seguem a rotação da tela.
 const FACES =
   '<i class="f t"></i><i class="f fr"></i><i class="f rt"></i><i class="f bk"></i><i class="f lf"></i>';
+const cubeIcon = (color) =>
+  `<span class="ico" style="--c:${color}"><span class="cb"><i class="f t"></i><i class="f fr"></i><i class="f rt"></i></span></span>`;
 const shade = (base) => ((base + 45 + S.rot * 90) % 360 < 90 ? 0.3 : 0.15);
 const worldHTML = () =>
   `<div class="world" style="--sfr:${shade(90)};--srt:${shade(0)};--sbk:${shade(270)};--slf:${shade(180)};transform:translateY(18px) rotateX(55deg) rotateZ(${45 + S.rot * 90}deg)">${S.build
@@ -235,7 +237,7 @@ const VIEWS = {
       .map(
         (
           b,
-        ) => `<div class="prod"><div class="sw" style="background:${b.color}"></div><b>${b.name}</b><br><small class="sub">Você tem ×${S.inv[b.id] || 0}</small>
+        ) => `<div class="prod">${cubeIcon(b.color)}<b>${b.name}</b><br><small class="sub">Você tem ×${S.inv[b.id] || 0}</small>
       <button onclick="buy(${b.id})">💎 ${b.price}</button></div>`,
       )
       .join("")}</div>`,
@@ -265,7 +267,7 @@ const VIEWS = {
     <div class="note"><b>O que esta criação mostra</b><br>${tb ? `Você usou ${top[1]} ${top[1] > 1 ? "blocos" : "bloco"} de ${tb.name}!` : "Coloque seu primeiro bloco."}<br><span class="sub">Crie seu próprio mundo.</span></div>
     ${err()}${
       has.length
-        ? `<div class="inv">${has.map((b) => `<button class="${S.blk === b.id ? "on" : ""}" onclick="S.blk=${b.id};draw()"><i style="background:${b.color}"></i>${b.name} ×${S.inv[b.id] - used(b.id)}</button>`).join("")}</div>`
+        ? `<div class="inv">${has.map((b) => `<button class="${S.blk === b.id ? "on" : ""}" onclick="S.blk=${b.id};draw()">${cubeIcon(b.color)}${b.name} ×${S.inv[b.id] - used(b.id)}</button>`).join("")}</div>`
         : `<div class="note">Você ainda não tem blocos. Faça atividades, ganhe cristais e compre na loja.</div><button class="btn" onclick="go('shop')">Ir para a loja</button>`
     }`;
   },

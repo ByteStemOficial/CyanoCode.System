@@ -471,12 +471,6 @@ input:focus-visible {
   border-color: var(--cyd);
   background: var(--soft);
 }
-.inv i {
-  display: block;
-  height: 14px;
-  border-radius: 5px;
-  margin-bottom: 6px;
-}
 #nav {
   position: fixed;
   left: 0;
@@ -519,4 +513,30 @@ input:focus-visible {
 }
 .cell {
   cursor: pointer;
+}
+
+/* mini cubos (loja e inventário) */
+.ico {
+  --s: 28px;
+  --c: #ccc;
+  --sfr: 0.15;
+  --srt: 0.3;
+  position: relative;
+  width: 100%;
+  height: calc(var(--s) * 1.65);
+  margin-bottom: 8px;
+}
+.ico .cb {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--s) * 0.724);
+  width: var(--s);
+  height: var(--s);
+  margin-left: calc(var(--s) / -2);
+  transform-style: preserve-3d;
+  transform: rotateX(55deg) rotateZ(45deg);
+}
+.inv .ico {
+  --s: 16px;
+  margin-bottom: 6px;
 }
