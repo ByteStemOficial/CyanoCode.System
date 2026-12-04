@@ -324,14 +324,6 @@ const VIEWS = {
 
   shop: () => `<h1>Loja de blocos</h1><p class="sub">Troque cristais por blocos e construa no Ateliê.</p>
     <div class="row mt"><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>${err()}
-    <h2 class="mt">Melhorias</h2><div class="grid2">${UPS.map(
-      ([k, i, t, txt]) => {
-        const { price, max } = S.upgrades[k],
-          full = S.u[k] >= max;
-        return `<div class="prod"><span class="prize-ico">${i}</span><br><b>${t}</b><br><small class="sub">Atual: ${txt(S.u[k])}</small>
-      <button data-up="${k}" ${full ? 'disabled style="opacity:.55"' : ""} onclick="buyUpgrade('${k}')">${full ? "Nível máximo" : `💎 ${price}`}</button></div>`;
-      },
-    ).join("")}</div>
     ${CATS.map(
       ([cat, title]) =>
         `<h2 class="mt">${title}</h2><div class="grid2">${S.blocks
@@ -343,7 +335,15 @@ const VIEWS = {
       <button data-buy="${b.id}" onclick="buy(${b.id})">💎 ${b.price}</button></div>`,
           )
           .join("")}</div>`,
-    ).join("")}`,
+    ).join("")}
+    <h2 class="mt">Melhorias</h2><div class="grid2">${UPS.map(
+      ([k, i, t, txt]) => {
+        const { price, max } = S.upgrades[k],
+          full = S.u[k] >= max;
+        return `<div class="prod"><span class="prize-ico">${i}</span><br><b>${t}</b><br><small class="sub">Atual: ${txt(S.u[k])}</small>
+      <button data-up="${k}" ${full ? 'disabled style="opacity:.55"' : ""} onclick="buyUpgrade('${k}')">${full ? "Nível máximo" : `💎 ${price}`}</button></div>`;
+      },
+    ).join("")}</div>`,
 
   atelier: () => {
     const used = (id) =>
