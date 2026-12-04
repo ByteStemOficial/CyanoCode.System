@@ -347,8 +347,6 @@ const VIEWS = {
       .join(
         "",
       )}<button onclick="S.rot=Math.round(S.rot)+1;draw()">↻ Girar</button><button onclick="undo()">↩ Desfazer</button></div>
-    <p class="sub layer-hint">Clique no topo de um bloco para empilhar ou na lateral dele para colocar ao lado. Clique no chão para começar.</p>
-    <div class="note"><b>O que esta criação mostra</b><br>${tb ? `Você usou ${top[1]} ${top[1] > 1 ? "blocos" : "bloco"} de ${tb.name}!` : "Coloque seu primeiro bloco."}<br><span class="sub">Crie seu próprio mundo.</span></div>
     ${err()}${
       has.length
         ? CATS.map(([cat, title]) => {
