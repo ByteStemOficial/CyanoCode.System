@@ -911,16 +911,21 @@ body::before {
 /* ateliê: bloco novo cai girando, pequeno (como no inventário), e cresce ao encaixar */
 .blk.new {
   transform-origin: 50% 50% calc(var(--s) / 2); /* gira em torno do centro do cubo */
-  animation: drop 1.8s linear;
+  animation: drop 2.4s linear;
 }
-/* sem opacity aqui: ela achataria o cubo 3D. 0.57 = 16px do inventário / 28px do mundo */
+/* o giro termina ainda no ar (1,2 cubo acima do chão) para o cubo não atravessar o piso; depois só cai e cresce ao encaixar */
 @keyframes drop {
   0% {
     transform: translateZ(calc(var(--h) * var(--s) + var(--s) * 4))
       rotateX(-360deg) scale3d(0.57, 0.57, 0.57);
+    animation-timing-function: linear;
+  }
+  60% {
+    transform: translateZ(calc(var(--h) * var(--s) + var(--s) * 1.2))
+      rotateX(0deg) scale3d(0.57, 0.57, 0.57);
     animation-timing-function: cubic-bezier(0.45, 0, 0.9, 0.55);
   }
-  80% {
+  85% {
     transform: translateZ(calc(var(--h) * var(--s))) rotateX(0deg)
       scale3d(0.57, 0.57, 0.57);
     animation-timing-function: ease-out;
