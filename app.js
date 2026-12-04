@@ -25,6 +25,7 @@ const S = {
   rot: 0,
   tilt: 55,
   hist: [],
+  falls: {},
   build: [],
 };
 const NAV = [
@@ -119,7 +120,6 @@ function draw(top) {
   ).join("");
   app.className = same && !top ? "" : "enter";
   app.innerHTML = VIEWS[v]();
-  S.pop = null;
   window.scrollTo(0, top || !same ? 0 : y);
   if (same)
     app.querySelectorAll(".inv").forEach((e, i) => (e.scrollLeft = sx[i] || 0));
@@ -341,6 +341,12 @@ const worldTransform = () =>
 // as casas encolhem conforme o terreno cresce, para caber na tela
 const worldSize = (n) =>
   `--s:min(${224 / n}px, calc(((100vw - 40px) / 1.414 - ${2 * n + 10}px) / ${n}));grid-template-columns:repeat(${n},var(--s))`;
+// blocos caindo: "casa-altura" => hora em que foi colocado. Cada redesenho retoma a queda do mesmo ponto.
+const DROP_MS = 2400; // mesma duração da animação "drop" no style.css
+const falling = (key) => {
+  const t = Date.now() - (S.falls[key] || 0);
+  return t < DROP_MS ? t : null;
+};
 const worldHTML = () =>
   `<div class="world" style="${worldSize(S.u.area)};--sfr:${shade(90)};--srt:${shade(0)};--sbk:${shade(270)};--slf:${shade(180)};transform:${worldTransform()}">${S.build
     .map(
@@ -349,7 +355,8 @@ const worldHTML = () =>
           .map((id, h) => {
             if (id == null) return ""; // camada vazia (bloco flutuando acima)
             const b = S.blocks.find((x) => x.id === id);
-            return `<span class="blk${tx(b)}${S.pop === i + "-" + h ? " new" : ""}" data-h="${h}" style="--c:${b.color};--h:${h}">${FACES}</span>`;
+            const t = falling(i + "-" + h);
+            return `<span class="blk${tx(b)}${t != null ? " new" : ""}" data-h="${h}" style="--c:${b.color};--h:${h}${t != null ? `;animation-delay:-${t}ms` : ""}">${FACES}</span>`;
           })
           .join("")}</div>`,
     )
@@ -662,7 +669,10 @@ async function buyUpgrade(type) {
   if (S.unsaved) return draw();
   const r = await api("upgrade", { type });
   await load();
-  if (!r.error) S.hist = []; // o desfazer antigo usa o tamanho anterior
+  if (!r.error) {
+    S.hist = []; // o desfazer antigo usa o tamanho anterior
+    S.falls = {};
+  }
   S.err = r.error || "";
   draw();
   if (!r.error) flashBuy(`[data-up="${type}"]`);
@@ -731,12 +741,13 @@ function cell(i, e) {
       snap();
       while (t.length < h) t.push(null);
       t[h] = id;
-      S.pop = j + "-" + h;
+      S.falls[j + "-" + h] = Date.now();
     }
   } else if (S.tool === "remove") {
     if (c[at] != null) {
       snap();
       c[at] = null;
+      delete S.falls[i + "-" + at];
       trim(c);
     }
   } else if (c[at] == null) S.err = "Clique em um bloco para pintar.";
@@ -754,6 +765,7 @@ const tool = (t) => {
 const undo = () => {
   if (S.hist.length) {
     S.build = JSON.parse(S.hist.pop());
+    S.falls = {};
     queueSave();
   }
   draw();
