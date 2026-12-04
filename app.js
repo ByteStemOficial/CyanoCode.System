@@ -154,7 +154,7 @@ const err = () =>
 
 // Cubo 3D real: cada bloco tem topo + 4 laterais (altura = largura). Sombras seguem a rotação da tela.
 const FACES =
-  '<i class="f t"></i><i class="f fr"></i><i class="f rt"></i><i class="f bk"></i><i class="f lf"></i>';
+  '<i class="f t"></i><i class="f fr"></i><i class="f rt"></i><i class="f bk"></i><i class="f lf"></i><i class="f bm"></i>';
 const tx = (b) => (b.tex ? ` tx-${b.tex}` : "");
 const CATS = [
   ["build", "Blocos de construção"],

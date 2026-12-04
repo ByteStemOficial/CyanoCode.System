@@ -1316,3 +1316,15 @@ body.dragging-blk,
 body.dragging-blk * {
   cursor: grabbing !important;
 }
+
+/* ===== face de baixo do cubo: aparece enquanto o bloco gira caindo (antes o cubo ficava aberto embaixo) ===== */
+.f.bm {
+  transform: rotateX(180deg);
+  --sh: 0.4;
+}
+.tx-grass .f.bm {
+  background-color: #9a6b43;
+}
+.tx-wood .f.bm {
+  background-color: #8a6030;
+}
