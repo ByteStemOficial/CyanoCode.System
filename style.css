@@ -1258,3 +1258,20 @@ body::before {
 .stage.drag .world {
   transition: none;
 }
+
+/* ===== correções de layout no ateliê ===== */
+/* botão Salvar: não encolhe ao lado do campo, então o texto fica centralizado */
+.row > .btn {
+  flex: none;
+  white-space: nowrap;
+  text-align: center;
+}
+.row > input {
+  flex: 1;
+  min-width: 0;
+}
+/* bloco selecionado sobe 3px: espaço no topo para a borda não ser cortada pelo overflow */
+.inv {
+  padding-top: 5px;
+  margin-top: 9px;
+}
