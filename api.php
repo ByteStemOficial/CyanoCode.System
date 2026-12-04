@@ -106,6 +106,31 @@ if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 3) {
   $db->exec('COMMIT');
 }
 
+// Migração 4: novos blocos de construção com textura.
+if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 4) {
+  $db->exec('BEGIN IMMEDIATE');
+  if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 4) {
+    // [nome, cor, preço, textura]
+    $st = $db->prepare("INSERT INTO blocks(name,color,price,tex,cat) VALUES(?,?,?,?,'build')");
+    foreach ([
+      ['Terra','#8a5f3c',2,'dirt'],
+      ['Areia','#e6d39a',3,'sand'],
+      ['Folhas','#3f8a3a',3,'leaves'],
+      ['Tábuas','#c4915a',4,'planks'],
+      ['Neve','#f3f8fb',4,'snow'],
+      ['Gelo','#a8dcf5',5,'ice'],
+      ['Carvão','#596064',5,'coal'],
+      ['Cacto','#3f8f45',5,'cactus'],
+      ['Abóbora','#e8861e',6,'pumpkin'],
+      ['Lava','#e8581a',8,'lava'],
+      ['Obsidiana','#1d1530',9,'obsidian'],
+      ['Diamante','#3fd6dc',12,'diamond'],
+    ] as $b) $st->execute($b);
+    $db->exec('PRAGMA user_version = 4');
+  }
+  $db->exec('COMMIT');
+}
+
 function out($d, $code = 200) { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 function q($sql, $p = []) { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
 $in = json_decode(file_get_contents('php://input'), true) ?: [];
