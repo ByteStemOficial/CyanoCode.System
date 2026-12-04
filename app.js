@@ -620,7 +620,19 @@ app.addEventListener(
 // Arrastar um bloco do inventário até o mundo: um cubo acompanha o ponteiro e, ao soltar, o bloco é colocado ali.
 let idrag = null,
   ghost = null;
+// encerra o arrasto e tira o cubo da tela (também limpa o que tiver ficado preso)
+function stopIDrag() {
+  if (idrag?.on) {
+    wasDrag = true; // o fim do arrasto não conta como clique no botão
+    setTimeout(() => (wasDrag = false), 60);
+  }
+  idrag = null;
+  ghost?.remove();
+  ghost = null;
+  document.body.classList.remove("dragging-blk");
+}
 app.addEventListener("pointerdown", (e) => {
+  stopIDrag();
   const bt = e.target.closest(".inv button[data-blk]");
   if (!bt || (e.pointerType === "mouse" && e.button !== 0)) return;
   idrag = {
@@ -634,6 +646,8 @@ app.addEventListener("pointerdown", (e) => {
 });
 addEventListener("pointermove", (e) => {
   if (!idrag || e.pointerId !== idrag.id) return;
+  // botão do mouse já foi solto sem o navegador avisar (ex.: fora da janela): cancela
+  if (!idrag.touch && !(e.buttons & 1)) return stopIDrag();
   const dx = e.clientX - idrag.x,
     dy = e.clientY - idrag.y;
   if (!idrag.on) {
@@ -660,13 +674,8 @@ addEventListener("pointermove", (e) => {
 const endIDrag = (e) => {
   if (!idrag || e.pointerId !== idrag.id) return;
   const d = idrag;
-  idrag = null;
+  stopIDrag();
   if (!d.on) return;
-  ghost?.remove();
-  ghost = null;
-  document.body.classList.remove("dragging-blk");
-  wasDrag = true; // o fim do arrasto não conta como clique no botão
-  setTimeout(() => (wasDrag = false), 60);
   if (e.type === "pointercancel") return;
   const el = document.elementFromPoint(e.clientX, e.clientY),
     c = el && el.closest(".cell");
@@ -677,6 +686,11 @@ const endIDrag = (e) => {
 };
 addEventListener("pointerup", endIDrag);
 addEventListener("pointercancel", endIDrag);
+// outras situações em que o "soltar" pode se perder
+addEventListener("blur", stopIDrag);
+addEventListener("contextmenu", stopIDrag);
+addEventListener("keydown", (e) => e.key === "Escape" && stopIDrag());
+app.addEventListener("dragstart", (e) => e.preventDefault()); // evita o arrasto nativo do navegador
 
 load().then((ok) => ok && go("trail"));
 draw();
