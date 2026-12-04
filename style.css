@@ -1275,3 +1275,27 @@ body::before {
   padding-top: 5px;
   margin-top: 9px;
 }
+
+/* ===== arrastar blocos do inventário para o mundo ===== */
+.inv button {
+  touch-action: pan-x; /* arrasto horizontal rola a lista; vertical arrasta o bloco */
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.ghost {
+  position: fixed;
+  z-index: 60;
+  width: 72px;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(1.2);
+  filter: drop-shadow(0 8px 10px rgba(0, 60, 70, 0.35));
+}
+.ghost .ico {
+  --s: 30px;
+  margin: 0;
+}
+body.dragging-blk,
+body.dragging-blk * {
+  cursor: grabbing !important;
+}

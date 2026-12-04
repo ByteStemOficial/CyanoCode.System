@@ -168,7 +168,7 @@ const worldHTML = () =>
   `<div class="world" style="--sfr:${shade(90)};--srt:${shade(0)};--sbk:${shade(270)};--slf:${shade(180)};transform:translateY(18px) rotateX(${S.tilt}deg) rotateZ(${45 + S.rot * 90}deg)">${S.build
     .map(
       (c, i) =>
-        `<div class="cell" role="button" tabindex="0" aria-label="Casa ${i + 1}" onclick="cell(${i},event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cell(${i})}">${c
+        `<div class="cell" role="button" tabindex="0" aria-label="Casa ${i + 1}" data-i="${i}" onclick="cell(${i},event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cell(${i})}">${c
           .map((id, h) => {
             if (id == null) return ""; // camada vazia (bloco flutuando acima)
             const b = S.blocks.find((x) => x.id === id);
@@ -352,7 +352,7 @@ const VIEWS = {
         ? CATS.map(([cat, title]) => {
             const list = has.filter((b) => b.cat === cat);
             return list.length
-              ? `<p class="tag mt">${title.toUpperCase()}</p><div class="inv">${list.map((b) => `<button class="${S.blk === b.id ? "on" : ""}" aria-pressed="${S.blk === b.id}" onclick="S.blk=${b.id};draw()">${cubeIcon(b)}${b.name} ×${S.inv[b.id] - used(b.id)}</button>`).join("")}</div>`
+              ? `<p class="tag mt">${title.toUpperCase()}</p><div class="inv">${list.map((b) => `<button class="${S.blk === b.id ? "on" : ""}" aria-pressed="${S.blk === b.id}" data-blk="${b.id}" onclick="S.blk=${b.id};draw()">${cubeIcon(b)}${b.name} ×${S.inv[b.id] - used(b.id)}</button>`).join("")}</div>`
               : "";
           }).join("")
         : `<div class="note">Você ainda não tem blocos. Faça atividades, ganhe cristais e compre na loja.</div><button class="btn" onclick="go('shop')">Ir para a loja</button>`
@@ -616,6 +616,67 @@ app.addEventListener(
   },
   true,
 );
+
+// Arrastar um bloco do inventário até o mundo: um cubo acompanha o ponteiro e, ao soltar, o bloco é colocado ali.
+let idrag = null,
+  ghost = null;
+app.addEventListener("pointerdown", (e) => {
+  const bt = e.target.closest(".inv button[data-blk]");
+  if (!bt || (e.pointerType === "mouse" && e.button !== 0)) return;
+  idrag = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    blk: +bt.dataset.blk,
+    touch: e.pointerType !== "mouse",
+    on: false,
+  };
+});
+addEventListener("pointermove", (e) => {
+  if (!idrag || e.pointerId !== idrag.id) return;
+  const dx = e.clientX - idrag.x,
+    dy = e.clientY - idrag.y;
+  if (!idrag.on) {
+    if (Math.hypot(dx, dy) < 8) return;
+    if (idrag.touch && Math.abs(dx) > Math.abs(dy)) {
+      idrag = null; // no toque, arrasto horizontal rola a lista de blocos
+      return;
+    }
+    const b = S.blocks.find((x) => x.id === idrag.blk);
+    if (!b) {
+      idrag = null;
+      return;
+    }
+    idrag.on = true;
+    ghost = document.createElement("div");
+    ghost.className = "ghost";
+    ghost.innerHTML = cubeIcon(b);
+    document.body.append(ghost);
+    document.body.classList.add("dragging-blk");
+  }
+  ghost.style.left = e.clientX + "px";
+  ghost.style.top = e.clientY + "px";
+});
+const endIDrag = (e) => {
+  if (!idrag || e.pointerId !== idrag.id) return;
+  const d = idrag;
+  idrag = null;
+  if (!d.on) return;
+  ghost?.remove();
+  ghost = null;
+  document.body.classList.remove("dragging-blk");
+  wasDrag = true; // o fim do arrasto não conta como clique no botão
+  setTimeout(() => (wasDrag = false), 60);
+  if (e.type === "pointercancel") return;
+  const el = document.elementFromPoint(e.clientX, e.clientY),
+    c = el && el.closest(".cell");
+  if (!c) return;
+  S.blk = d.blk;
+  S.tool = "place";
+  cell(+c.dataset.i, { target: el }); // mesma regra do clique: topo empilha, lateral coloca ao lado, chão começa
+};
+addEventListener("pointerup", endIDrag);
+addEventListener("pointercancel", endIDrag);
 
 load().then((ok) => ok && go("trail"));
 draw();
