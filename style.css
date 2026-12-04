@@ -1438,3 +1438,55 @@ body.dragging-blk * {
   gap: 16px;
   padding-right: 6px;
 }
+
+/* personagem do perfil */
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.profile-head > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.avatar {
+  width: 84px;
+  height: 84px;
+  flex: none;
+  padding: 0;
+  border: 3px solid var(--cy);
+  border-radius: 50%;
+  overflow: hidden;
+  background: #bfe9ee;
+  cursor: pointer;
+}
+.avatar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.av-preview {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+.avatar.big {
+  width: 150px;
+  height: 150px;
+  cursor: default;
+  box-shadow: 0 6px 18px rgba(0, 130, 143, 0.25);
+}
+.swatch {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1.5px var(--line);
+  cursor: pointer;
+}
+.swatch.on {
+  box-shadow: 0 0 0 3px var(--ink);
+}

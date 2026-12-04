@@ -97,6 +97,7 @@ async function go(v) {
   if ((v === "interests" || v === "profile") && !S.meta)
     S.meta = (await (await fetch("api.php?a=meta")).json()).interests;
   if (v === "interests") S.sel = new Set(S.u.tags);
+  if (v === "avatar") S.av = { ...AV0, ...S.u.avatar };
   draw();
 }
 function draw(top) {
@@ -155,6 +156,168 @@ function burst() {
   document.body.append(w);
   setTimeout(() => w.remove(), 2000);
 }
+// ===== Personagem do perfil (desenhado em SVG) =====
+const SKINS = [
+  "#ffe0c4",
+  "#f5c6a0",
+  "#e0a878",
+  "#c2855a",
+  "#8d5a3b",
+  "#5c3826",
+];
+const HAIRC = [
+  "#1f1a17",
+  "#5a3820",
+  "#a0622d",
+  "#e8c15a",
+  "#c9452c",
+  "#9aa0a6",
+  "#3563d9",
+  "#ee7fb2",
+];
+const EYEC = ["#3b2618", "#7a4a22", "#2f7d4f", "#2f6fc4", "#68757d"];
+const LINE =
+  'fill="none" stroke="#3a2218" stroke-width="2.5" stroke-linecap="round"';
+// cada cabelo: [nome, parte de trás, parte da frente]
+const HAIRS = [
+  ["Careca", "", ""],
+  [
+    "Curto",
+    "",
+    '<path d="M24 46Q22 16 50 16Q78 16 76 46Q70 30 50 30Q30 30 24 46Z"/>',
+  ],
+  [
+    "Franja",
+    "",
+    '<path d="M23 50Q18 15 50 15Q82 15 77 50L72 36Q56 40 44 30Q38 40 28 38Z"/>',
+  ],
+  [
+    "Longo",
+    '<path d="M20 88Q14 14 50 14Q86 14 80 88Z"/>',
+    '<path d="M25 44Q28 20 52 21Q72 22 75 44Q60 38 52 27Q44 40 25 44Z"/>',
+  ],
+  [
+    "Cacheado",
+    "",
+    [
+      [27, 42],
+      [28, 29],
+      [38, 21],
+      [50, 18],
+      [62, 21],
+      [72, 29],
+      [73, 42],
+      [41, 28],
+      [59, 28],
+    ]
+      .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9"/>`)
+      .join(""),
+  ],
+  [
+    "Coque",
+    '<circle cx="50" cy="13" r="11"/>',
+    '<path d="M24 47Q21 18 50 18Q79 18 76 47Q68 29 50 29Q32 29 24 47Z"/>',
+  ],
+  [
+    "Moicano",
+    "",
+    '<path d="M41 32L39 12L47 18L51 6L56 18L63 13L59 32Q50 27 41 32Z"/>',
+  ],
+];
+const EYES = [
+  [
+    "Redondos",
+    (x, c) =>
+      `<circle cx="${x}" cy="48" r="5" fill="#fff"/><circle cx="${x}" cy="48" r="3" fill="${c}"/>`,
+  ],
+  [
+    "Grandes",
+    (x, c) =>
+      `<ellipse cx="${x}" cy="48" rx="6" ry="7" fill="#fff"/><circle cx="${x}" cy="49" r="4.2" fill="${c}"/><circle cx="${x + 1.5}" cy="47" r="1.3" fill="#fff"/>`,
+  ],
+  ["Pontinhos", (x, c) => `<circle cx="${x}" cy="48" r="3.2" fill="${c}"/>`],
+  [
+    "Felizes",
+    (x, c) =>
+      `<path d="M${x - 5} 50Q${x} 42 ${x + 5} 50" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`,
+  ],
+  [
+    "Cílios",
+    (x, c) =>
+      `<circle cx="${x}" cy="49" r="4" fill="${c}"/><path d="M${x - 6} 46Q${x} 40 ${x + 6} 46M${x - 5} 44l-2-3M${x + 5} 44l2-3" ${LINE}/>`,
+  ],
+];
+const MOUTHS = [
+  ["Sorriso", `<path d="M40 66Q50 75 60 66" ${LINE}/>`],
+  [
+    "Risada",
+    '<path d="M39 64H61Q59 77 50 77Q41 77 39 64Z" fill="#7a2230"/><path d="M42 65H58V68H42Z" fill="#fff"/>',
+  ],
+  ["Neutra", `<path d="M43 69H57" ${LINE}/>`],
+  ["Surpresa", '<ellipse cx="50" cy="69" rx="4.5" ry="6" fill="#7a2230"/>'],
+  [
+    "Língua",
+    `<path d="M40 66Q50 73 60 66" ${LINE}/><path d="M48 70Q48 79 54 78Q59 76 57 69Z" fill="#e8687a"/>`,
+  ],
+];
+const NOSES = [
+  ["Pequeno", `<path d="M47 58Q50 61 53 58" ${LINE}/>`],
+  ["Reto", `<path d="M51 50L47 59H52" ${LINE} stroke-linejoin="round"/>`],
+  [
+    "Redondo",
+    '<ellipse cx="50" cy="57" rx="5" ry="4" fill="rgba(90,30,10,.25)"/>',
+  ],
+  [
+    "Botão",
+    '<circle cx="47" cy="58" r="1.6" fill="#3a2218"/><circle cx="53" cy="58" r="1.6" fill="#3a2218"/>',
+  ],
+];
+// parte => [título, opções, é cor?]
+const PARTS = {
+  skin: ["Cor da pele", SKINS, true],
+  hair: ["Cabelo", HAIRS],
+  hairColor: ["Cor do cabelo", HAIRC, true],
+  eyes: ["Olhos", EYES],
+  eyeColor: ["Cor dos olhos", EYEC, true],
+  mouth: ["Boca", MOUTHS],
+  nose: ["Nariz", NOSES],
+};
+const AV0 = {
+  skin: 1,
+  hair: 1,
+  hairColor: 1,
+  eyes: 0,
+  eyeColor: 0,
+  mouth: 0,
+  nose: 0,
+};
+function avatarSVG(av) {
+  const a = { ...AV0, ...av },
+    skin = SKINS[a.skin],
+    [, back, front] = HAIRS[a.hair],
+    hc = HAIRC[a.hairColor];
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#bfe9ee"/>
+    <g fill="${hc}">${back}</g>
+    <path d="M18 100Q20 80 50 80Q80 80 82 100Z" fill="#00828f"/><rect x="43" y="70" width="14" height="15" rx="6" fill="${skin}"/>
+    <circle cx="24" cy="52" r="6" fill="${skin}"/><circle cx="76" cy="52" r="6" fill="${skin}"/>
+    <ellipse cx="50" cy="50" rx="27" ry="30" fill="${skin}"/>
+    ${EYES[a.eyes][1](39, EYEC[a.eyeColor])}${EYES[a.eyes][1](61, EYEC[a.eyeColor])}
+    ${NOSES[a.nose][1]}${MOUTHS[a.mouth][1]}
+    <g fill="${hc}">${front}</g></svg>`;
+}
+const setAv = (k, i) => {
+  S.av[k] = i;
+  draw();
+};
+async function saveAvatar() {
+  const r = await api("avatar", { avatar: S.av });
+  if (r.error) {
+    S.err = r.error;
+    return draw();
+  }
+  go("profile");
+}
+
 const head = (t, s) =>
   `<div class="row sp"><div><h1>${t}</h1><p class="sub">${s}</p></div><div class="mascot"><i></i></div></div>`;
 const err = () =>
@@ -265,7 +428,7 @@ const VIEWS = {
       pct = Math.min(100, (S.u.today / DAILY) * 100),
       nx = L.findIndex((l) => !l.every((a) => a.done));
     return `${head("Sua trilha", "Aprender vira criação.")}
-    <div class="row mt"><div class="pill"><img class="flame" src="flame.gif" alt="" width="32" height="32" /> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>
+    <div class="row mt"><div class="pill"><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>
     <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, DAILY)} / ${DAILY} etapas</span></div><div class="bar"><b style="width:${pct}%"></b></div>
     <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
     <h2 class="mt">${S.subject === "Inglês" ? "O inglês ao seu redor" : "A matemática ao seu redor"}</h2><p class="tag">UNIDADE 01 · ${S.subject.toUpperCase()}</p>
@@ -381,8 +544,26 @@ const VIEWS = {
     }`;
   },
 
-  profile: () => `${head(esc(S.u.name), esc(S.u.email))}
-    <div class="grid2"><div class="prod"><h2><img class="flame" src="flame.gif" alt="" width="32" height="32" /> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
+  avatar: () => `<h1>Meu personagem</h1><p class="sub">Monte do seu jeito.</p>
+    <div class="av-preview"><div class="avatar big">${avatarSVG(S.av)}</div></div>
+    ${Object.entries(PARTS)
+      .map(
+        ([k, [title, list, color]]) =>
+          `<p class="tag mt">${title.toUpperCase()}</p><div class="chips">${list
+            .map((o, i) =>
+              color
+                ? `<button class="swatch ${S.av[k] === i ? "on" : ""}" style="background:${o}" aria-label="${title} ${i + 1}" aria-pressed="${S.av[k] === i}" onclick="setAv('${k}',${i})"></button>`
+                : `<button class="chip ${S.av[k] === i ? "on" : ""}" aria-pressed="${S.av[k] === i}" onclick="setAv('${k}',${i})">${o[0]}</button>`,
+            )
+            .join("")}</div>`,
+      )
+      .join("")}
+    ${err()}<button class="btn" onclick="saveAvatar()">Salvar personagem</button><button class="btn alt" onclick="go('profile')">Cancelar</button>`,
+
+  profile:
+    () => `<div class="profile-head"><button class="avatar" aria-label="Editar personagem" onclick="go('avatar')">${avatarSVG(S.u.avatar)}</button><div><h1>${esc(S.u.name)}</h1><p class="sub">${esc(S.u.email)}</p></div></div>
+    <button class="btn alt" onclick="go('avatar')">Personalizar personagem</button>
+    <div class="grid2"><div class="prod"><h2><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
     <h2 class="mt">Seus interesses</h2><div class="chips">${S.u.tags.map((t) => `<span class="chip on">${S.meta[t]}</span>`).join("") || '<p class="sub">Nenhum interesse escolhido ainda.</p>'}</div>
     <button class="btn alt" onclick="go('interests')">Editar interesses</button><button class="btn alt" onclick="logout()">Sair</button>`,
 };

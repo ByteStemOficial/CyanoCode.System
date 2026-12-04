@@ -24,6 +24,11 @@ try { $db->exec("ALTER TABLE users ADD COLUMN combo INT DEFAULT 0"); } catch (Ex
 try { $db->exec("ALTER TABLE users ADD COLUMN area INT DEFAULT 8"); } catch (Exception $e) {} // largura do terreno (NxN)
 try { $db->exec("ALTER TABLE users ADD COLUMN maxh INT DEFAULT 4"); } catch (Exception $e) {} // altura máxima
 
+try { $db->exec("ALTER TABLE users ADD COLUMN avatar TEXT DEFAULT '{}'"); } catch (Exception $e) {} // personagem do perfil
+
+// Personagem: parte => quantidade de opções (mesma ordem das listas do app.js)
+$AVATAR = ['skin' => 6, 'hair' => 7, 'hairColor' => 8, 'eyes' => 5, 'eyeColor' => 5, 'mouth' => 5, 'nose' => 4];
+
 // Melhorias da loja: cada compra aumenta 1 nível, até o limite (coluna => [preço, máximo])
 $UPGRADES = ['maxh' => ['price' => 20, 'max' => 8], 'area' => ['price' => 20, 'max' => 12]];
 
@@ -154,8 +159,9 @@ function openChest($uid) {
 
 function state() {
   global $today;
-  $u = q("SELECT id,name,email,crystals,xp,streak,last_day,tags,build,world,combo,area,maxh FROM users WHERE id=?", [$_SESSION['uid'] ?? 0])->fetch();
+  $u = q("SELECT id,name,email,crystals,xp,streak,last_day,tags,build,world,combo,area,maxh,avatar FROM users WHERE id=?", [$_SESSION['uid'] ?? 0])->fetch();
   if (!$u) return null;
+  $u['avatar'] = (object) (json_decode($u['avatar'] ?? '{}', true) ?: []);
   $u['area'] = (int) $u['area'];
   $u['maxh'] = (int) $u['maxh'];
   $u['tags'] = json_decode($u['tags'], true);
@@ -193,6 +199,16 @@ if ($a === 'me') out($S);
 if ($a === 'interests') {
   $t = array_values(array_intersect(array_keys($INTERESTS), $in['tags'] ?? []));
   q("UPDATE users SET tags=? WHERE id=?", [json_encode($t), $uid]); out(['ok' => 1]);
+}
+
+if ($a === 'avatar') {
+  $av = [];
+  foreach ($AVATAR as $k => $n) {
+    $v = $in['avatar'][$k] ?? 0;
+    if (!is_int($v) || $v < 0 || $v >= $n) out(['error' => 'Personagem inválido.'], 422);
+    $av[$k] = $v;
+  }
+  q("UPDATE users SET avatar=? WHERE id=?", [json_encode($av), $uid]); out(['ok' => 1]);
 }
 
 if ($a === 'feed') {
