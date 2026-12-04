@@ -264,8 +264,8 @@ const VIEWS = {
       L = lessonsOf(S.subject),
       pct = Math.min(100, (S.u.today / DAILY) * 100),
       nx = L.findIndex((l) => !l.every((a) => a.done));
-    return `<h1>Sua trilha</h1><p class="sub">Aprender vira criação.</p>
-    <div class="row mt"><div class="pill"><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>
+    return `${head("Sua trilha", "Aprender vira criação.")}
+    <div class="row mt"><div class="pill"><img class="flame" src="flame.gif" alt="" width="32" height="32" /> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>
     <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, DAILY)} / ${DAILY} etapas</span></div><div class="bar"><b style="width:${pct}%"></b></div>
     <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
     <h2 class="mt">${S.subject === "Inglês" ? "O inglês ao seu redor" : "A matemática ao seu redor"}</h2><p class="tag">UNIDADE 01 · ${S.subject.toUpperCase()}</p>
@@ -309,7 +309,7 @@ const VIEWS = {
 
   practice: () => {
     const d = S.feed.filter((a) => a.done);
-    return `<h1>Praticar</h1><p class="sub">Revise o que já aprendeu, sem pressão e sem limite de tempo.</p>
+    return `${head("Praticar", "Revise o que já aprendeu, sem pressão e sem limite de tempo.")}
     ${
       d.length
         ? d
@@ -322,7 +322,7 @@ const VIEWS = {
     }`;
   },
 
-  shop: () => `<h1>Loja de blocos</h1><p class="sub">Troque cristais por blocos e construa no Ateliê.</p>
+  shop: () => `${head("Loja de blocos", "Troque cristais por blocos e construa no Ateliê.")}
     <div class="row mt"><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>${err()}
     ${CATS.map(
       ([cat, title]) =>
@@ -357,7 +357,7 @@ const VIEWS = {
       tb = top && S.blocks.find((b) => b.id == top[0]);
     const tool = ([k, l]) =>
       `<button class="${S.tool === k ? "on" : ""}" onclick="tool('${k}')">${l}</button>`;
-    return `<h1>Meu Ateliê</h1>
+    return `${head("Meu Ateliê", "Construa do seu jeito.")}
     <div class="row"><input id="wn" maxlength="40" aria-label="Nome do mundo" value="${esc(S.world)}" oninput="S.world=this.value;queueSave()"><button class="btn" style="width:auto;margin:10px 0 0;padding:14px 22px" onclick="saveWorld()">Salvar</button></div>
     <div class="stage">${worldHTML()}</div>
     <div class="tools">${[
@@ -381,8 +381,8 @@ const VIEWS = {
     }`;
   },
 
-  profile: () => `<h1>${esc(S.u.name)}</h1><p class="sub">${esc(S.u.email)}</p>
-    <div class="grid2"><div class="prod"><h2><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
+  profile: () => `${head(esc(S.u.name), esc(S.u.email))}
+    <div class="grid2"><div class="prod"><h2><img class="flame" src="flame.gif" alt="" width="32" height="32" /> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
     <h2 class="mt">Seus interesses</h2><div class="chips">${S.u.tags.map((t) => `<span class="chip on">${S.meta[t]}</span>`).join("") || '<p class="sub">Nenhum interesse escolhido ainda.</p>'}</div>
     <button class="btn alt" onclick="go('interests')">Editar interesses</button><button class="btn alt" onclick="logout()">Sair</button>`,
 };
