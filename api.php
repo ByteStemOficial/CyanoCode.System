@@ -192,4 +192,4 @@ if ($a === 'save') {
   q("UPDATE users SET build=?,world=? WHERE id=?", [json_encode($in['build'] ?? []), mb_substr(trim($in['name'] ?? ''), 0, 40) ?: 'Meu mundo', $uid]); out(['ok' => 1]);
 }
 out(['error' => 'Ação inválida.'], 400);
-//teste
+//teste 2
