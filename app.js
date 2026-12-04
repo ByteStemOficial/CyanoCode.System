@@ -23,7 +23,6 @@ const S = {
   tool: "place",
   blk: null,
   rot: 0,
-  lvl: 0,
   hist: [],
   build: [],
 };
@@ -169,7 +168,7 @@ const worldHTML = () =>
       (c, i) =>
         `<div class="cell" role="button" tabindex="0" aria-label="Casa ${i + 1}" onclick="cell(${i},event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cell(${i})}">${c
           .map((id, h) => {
-            if (id == null) return "";
+            if (id == null) return ""; // camada vazia (bloco flutuando acima)
             const b = S.blocks.find((x) => x.id === id);
             return `<span class="blk${tx(b)}${S.pop === i + "-" + h ? " new" : ""}" data-h="${h}" style="--c:${b.color};--h:${h}">${FACES}</span>`;
           })
@@ -346,8 +345,7 @@ const VIEWS = {
       .join(
         "",
       )}<button onclick="S.rot++;draw()">↻ Girar</button><button onclick="undo()">↩ Desfazer</button></div>
-    <div class="layers" role="group" aria-label="Camada de altura"><span>Camada</span>${[0, 1, 2, 3, 4].map((n) => `<button class="${S.lvl === n ? "on" : ""}" aria-pressed="${S.lvl === n}" onclick="S.lvl=${n};draw()">${n || "Topo"}</button>`).join("")}</div>
-    <p class="sub layer-hint">${S.lvl ? `Camada ${S.lvl}: o bloco vai nessa altura, mesmo sem nada embaixo. Toque no quadrado azul.` : "Topo: o bloco vai em cima da pilha. Escolha uma camada para colocar ao lado de outro bloco."}</p>
+    <p class="sub layer-hint">Clique no topo de um bloco para empilhar ou na lateral dele para colocar ao lado. Clique no chão para começar.</p>
     <div class="note"><b>O que esta criação mostra</b><br>${tb ? `Você usou ${top[1]} ${top[1] > 1 ? "blocos" : "bloco"} de ${tb.name}!` : "Coloque seu primeiro bloco."}<br><span class="sub">Crie seu próprio mundo.</span></div>
     ${err()}${
       has.length
@@ -479,7 +477,6 @@ const DIRS = {
   rt: [0, 1, 0],
   lf: [0, -1, 0],
 };
-
 function cell(i, e) {
   const c = S.build[i],
     id = S.blk,
@@ -497,7 +494,7 @@ function cell(i, e) {
   if (S.tool === "place") {
     let j = i,
       h = e ? 0 : c.length; // chão = altura 0; teclado = topo da pilha
-    if (f) {
+    if (f && dir) {
       const [dr, dc, dh] = DIRS[dir],
         r = Math.floor(i / 8) + dr,
         k = (i % 8) + dc;

@@ -1234,51 +1234,13 @@ body::before {
   }
 }
 
-/* ===== ateliê: camadas (blocos ao lado, sem nada embaixo) ===== */
-.layers {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-}
-.layers span {
-  font-weight: 700;
-  color: var(--mut);
-  font-size: 14px;
-  margin-right: 2px;
-}
-.layers button {
-  flex: 1;
-  padding: 9px 2px;
-  border-radius: 14px;
-  border: 1.5px solid var(--line);
-  background: #fff;
-  font-size: 14px;
-  transition:
-    transform 0.15s,
-    background-color 0.2s,
-    border-color 0.2s;
-}
-.layers .on {
-  background: var(--soft);
-  border-color: var(--cyd);
-  font-weight: 700;
-}
-.layers button:active {
-  transform: scale(0.95);
-}
+/* ===== ateliê: dica e destaque da face sob o mouse ===== */
 .layer-hint {
   font-size: 14px;
   margin-top: 8px;
 }
-/* quadrado azul flutuando na altura da camada escolhida: é nele que se toca */
-.guide {
-  position: absolute;
-  inset: 0;
-  transform: translateZ(calc(var(--h) * var(--s) + 1px));
-  background: rgba(0, 184, 200, 0.14);
-  box-shadow: inset 0 0 0 1px rgba(0, 130, 143, 0.6);
-}
-.cell:hover .guide {
-  background: rgba(0, 184, 200, 0.45);
+@media (hover: hover) {
+  .blk .f:hover {
+    filter: brightness(1.2);
+  }
 }
