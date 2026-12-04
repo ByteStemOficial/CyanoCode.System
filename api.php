@@ -74,6 +74,38 @@ if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 2) {
   $db->exec('PRAGMA user_version = 2');
 }
 
+// Migração 3: novas atividades (vale para bancos novos e antigos).
+if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 3) {
+  $db->exec('BEGIN IMMEDIATE');
+  if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 3) {
+    // [matéria, título, pergunta, opções, índice da resposta, tags]
+    $more = [
+      ['Matemática','Soma de dezenas','Quanto é 24 + 13?',[27,36,37,47],2,'steps,logic,pace'],
+      ['Matemática','Subtração de dezenas','Quanto é 50 − 20?',[20,30,40,70],1,'simple,focus,short'],
+      ['Matemática','Dobro','Qual é o dobro de 9?',[11,16,18,19],2,'simple,positive,logic'],
+      ['Matemática','Tabuada do 7','Quanto é 7 × 8?',[48,54,56,64],2,'logic,steps,interactive'],
+      ['Matemática','Repartir','12 balas divididas igualmente entre 4 amigos. Quantas cada um recebe?',[2,3,4,8],1,'practical,context,visual'],
+      ['Matemática','Metade','Qual é a metade de 30?',[10,12,15,20],2,'simple,slow,positive'],
+      ['Matemática','Formas','Quantos lados tem um triângulo?',[2,3,4,5],1,'visual,images,sensory'],
+      ['Matemática','Horas','Quantos minutos há em 2 horas?',[60,100,120,200],2,'practical,context,steps'],
+      ['Matemática','Frações','Uma pizza tem 4 fatias iguais e você come 1. Que fração você comeu?',['1/2','1/3','1/4','4/1'],2,'visual,images,context'],
+      ['Inglês','Família','Como se diz "mãe" em inglês?',['Father','Mother','Sister','Brother'],1,'simple,context,positive'],
+      ['Inglês','Frutas','Qual é "maçã" em inglês?',['Banana','Grape','Apple','Orange'],2,'images,visual,simple'],
+      ['Inglês','Escola','O que significa "book"?',['Caneta','Livro','Mesa','Mochila'],1,'practical,short,focus'],
+      ['Inglês','Dias da semana','Como se diz "segunda-feira" em inglês?',['Sunday','Monday','Friday','Tuesday'],1,'steps,slow,pace'],
+      ['Inglês','Pronomes','Qual pronome significa "ela"?',['He','She','It','They'],1,'logic,simple,steps'],
+      ['Inglês','He e She','Complete: She ___ my friend.',['am','is','are','be'],1,'logic,focus,interactive'],
+      ['Inglês','Perguntas','O que significa "What is your name?"',['Quantos anos você tem?','Qual é o seu nome?','Onde você mora?','Como você está?'],1,'context,practical,interactive'],
+      ['Inglês','Educação','Como se diz "obrigado" em inglês?',['Please','Sorry','Thank you','Hello'],2,'positive,practical,short'],
+      ['Inglês','Corpo','Qual é "mão" em inglês?',['Foot','Head','Hand','Eye'],2,'images,sensory,visual'],
+    ];
+    $st = $db->prepare("INSERT INTO activities(subject,title,q,options,answer,tags) VALUES(?,?,?,?,?,?)");
+    foreach ($more as $s) { $s[3] = json_encode($s[3], JSON_UNESCAPED_UNICODE); $st->execute($s); }
+    $db->exec('PRAGMA user_version = 3');
+  }
+  $db->exec('COMMIT');
+}
+
 function out($d, $code = 200) { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 function q($sql, $p = []) { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
 $in = json_decode(file_get_contents('php://input'), true) ?: [];
@@ -143,7 +175,7 @@ if ($a === 'feed') {
   $mine = $S['user']['tags'];
   $done = array_column(q("SELECT activity_id FROM done WHERE user_id=?", [$uid])->fetchAll(), 'activity_id');
   $list = [];
-  $LES = ['Matemática' => ['Operações do dia a dia', 'Padrões e compras'], 'Inglês' => ['Primeiras palavras', 'Frases e números']]; $n = [];
+  $LES = ['Matemática' => ['Operações do dia a dia', 'Padrões e compras', 'Contas maiores', 'Multiplicar e repartir', 'Formas, tempo e frações'], 'Inglês' => ['Primeiras palavras', 'Frases e números', 'Família, frutas e escola', 'Dias e pronomes', 'Conversas e corpo']]; $n = [];
   foreach (q("SELECT id,subject,title,q,options,tags FROM activities ORDER BY id")->fetchAll() as $r) {
     $k = $n[$r['subject']] = ($n[$r['subject']] ?? -1) + 1; // cada lição = 3 etapas
     $r['lesson'] = intdiv($k, 3); $r['ltitle'] = $LES[$r['subject']][$r['lesson']] ?? 'Lição';
