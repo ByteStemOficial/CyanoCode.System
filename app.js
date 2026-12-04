@@ -167,15 +167,13 @@ const worldHTML = () =>
   `<div class="world" style="--sfr:${shade(90)};--srt:${shade(0)};--sbk:${shade(270)};--slf:${shade(180)};transform:translateY(18px) rotateX(55deg) rotateZ(${45 + S.rot * 90}deg)">${S.build
     .map(
       (c, i) =>
-        `<div class="cell" role="button" tabindex="0" aria-label="Casa ${i + 1}" onclick="cell(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cell(${i})}">${c
+        `<div class="cell" role="button" tabindex="0" aria-label="Casa ${i + 1}" onclick="cell(${i},event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cell(${i})}">${c
           .map((id, h) => {
-            if (id == null) return ""; // camada vazia (bloco flutuando acima)
+            if (id == null) return "";
             const b = S.blocks.find((x) => x.id === id);
-            return `<span class="blk${tx(b)}${S.pop === i + "-" + h ? " new" : ""}" style="--c:${b.color};--h:${h}">${FACES}</span>`;
+            return `<span class="blk${tx(b)}${S.pop === i + "-" + h ? " new" : ""}" data-h="${h}" style="--c:${b.color};--h:${h}">${FACES}</span>`;
           })
-          .join(
-            "",
-          )}${S.lvl ? `<i class="guide" style="--h:${S.lvl - 1}"></i>` : ""}</div>`,
+          .join("")}</div>`,
     )
     .join("")}</div>`;
 
@@ -473,30 +471,52 @@ function flashBuy(id) {
 const trim = (c) => {
   while (c.length && c[c.length - 1] == null) c.pop();
 };
-function cell(i) {
+// direção de cada face no mundo: [linha, coluna, altura]
+const DIRS = {
+  t: [0, 0, 1],
+  fr: [1, 0, 0],
+  bk: [-1, 0, 0],
+  rt: [0, 1, 0],
+  lf: [0, -1, 0],
+};
+
+function cell(i, e) {
   const c = S.build[i],
     id = S.blk,
     used = S.build.reduce((n, x) => n + x.filter((y) => y === id).length, 0),
     ok = id && used < (S.inv[id] || 0),
-    lv = S.lvl ? S.lvl - 1 : null, // null = topo da pilha
-    at = lv ?? c.length - 1; // camada alvo ao remover / pintar
+    f = e && e.target.closest ? e.target.closest(".f") : null, // face clicada
+    fh = f ? +f.parentElement.dataset.h : null,
+    dir = f ? [...f.classList].find((k) => DIRS[k]) : null,
+    at = f ? fh : c.length - 1; // bloco alvo ao remover / pintar (teclado = topo)
   S.err = "";
   const snap = () => {
     S.hist.push(JSON.stringify(S.build));
     queueSave();
   };
   if (S.tool === "place") {
+    let j = i,
+      h = e ? 0 : c.length; // chão = altura 0; teclado = topo da pilha
+    if (f) {
+      const [dr, dc, dh] = DIRS[dir],
+        r = Math.floor(i / 8) + dr,
+        k = (i % 8) + dc;
+      if (r < 0 || r > 7 || k < 0 || k > 7) {
+        S.err = "Fora da área de construção.";
+        return draw();
+      }
+      j = r * 8 + k;
+      h = fh + dh;
+    }
+    const t = S.build[j];
     if (!ok) S.err = "Sem blocos desse tipo. Compre mais na loja.";
-    else if (lv === null && c.length >= MAXH)
-      S.err = "Altura máxima: 4 blocos.";
-    else if (lv !== null && c[lv] != null)
-      S.err = "Já existe um bloco nesta camada. Use Pintar ou Remover.";
+    else if (h >= MAXH) S.err = "Altura máxima: 4 blocos.";
+    else if (t[h] != null) S.err = "Já existe um bloco aí.";
     else {
       snap();
-      const h = lv ?? c.length;
-      while (c.length < h) c.push(null); // camadas vazias embaixo: bloco flutuando
-      c[h] = id;
-      S.pop = i + "-" + h;
+      while (t.length < h) t.push(null);
+      t[h] = id;
+      S.pop = j + "-" + h;
     }
   } else if (S.tool === "remove") {
     if (c[at] != null) {
@@ -504,11 +524,7 @@ function cell(i) {
       c[at] = null;
       trim(c);
     }
-  } else if (c[at] == null)
-    S.err =
-      lv === null
-        ? "Coloque um bloco antes de pintar."
-        : "Não há bloco nesta camada para pintar.";
+  } else if (c[at] == null) S.err = "Clique em um bloco para pintar.";
   else if (!ok) S.err = "Sem blocos desse tipo. Compre mais na loja.";
   else {
     snap();
