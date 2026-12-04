@@ -23,6 +23,7 @@ const S = {
   tool: "place",
   blk: null,
   rot: 0,
+  tilt: 55,
   hist: [],
   build: [],
 };
@@ -164,7 +165,7 @@ const cubeIcon = (b) =>
 const shade = (base) =>
   (((base + 45 + S.rot * 90) % 360) + 360) % 360 < 90 ? 0.3 : 0.15;
 const worldHTML = () =>
-  `<div class="world" style="--sfr:${shade(90)};--srt:${shade(0)};--sbk:${shade(270)};--slf:${shade(180)};transform:translateY(18px) rotateX(55deg) rotateZ(${45 + S.rot * 90}deg)">${S.build
+  `<div class="world" style="--sfr:${shade(90)};--srt:${shade(0)};--sbk:${shade(270)};--slf:${shade(180)};transform:translateY(18px) rotateX(${S.tilt}deg) rotateZ(${45 + S.rot * 90}deg)">${S.build
     .map(
       (c, i) =>
         `<div class="cell" role="button" tabindex="0" aria-label="Casa ${i + 1}" onclick="cell(${i},event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cell(${i})}">${c
@@ -558,23 +559,36 @@ let drag = null,
 app.addEventListener("pointerdown", (e) => {
   const st = e.target.closest(".stage");
   if (!st || (e.pointerType === "mouse" && e.button !== 0)) return;
-  drag = { id: e.pointerId, x: e.clientX, r: S.rot, on: false, st };
+  const b = st.getBoundingClientRect();
+  drag = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    r: S.rot,
+    t: S.tilt,
+    // arrastar pela metade de baixo inverte o sentido do giro (como girar um prato)
+    dir: e.clientY > b.top + b.height / 2 ? -1 : 1,
+    on: false,
+    st,
+  };
 });
 addEventListener("pointermove", (e) => {
   if (!drag || e.pointerId !== drag.id) return;
-  const dx = e.clientX - drag.x;
+  const dx = e.clientX - drag.x,
+    dy = e.clientY - drag.y;
   if (!drag.on) {
-    if (Math.abs(dx) < 6) return; // abaixo disso ainda é um clique
+    if (Math.hypot(dx, dy) < 6) return; // abaixo disso ainda é um clique
     drag.on = true;
     drag.st.classList.add("drag");
     try {
       drag.st.setPointerCapture(e.pointerId);
     } catch (_) {}
   }
-  S.rot = drag.r + dx / PX_TURN;
+  S.rot = drag.r + (drag.dir * dx) / PX_TURN;
+  S.tilt = Math.min(80, Math.max(30, drag.t - dy * 0.3)); // arrastar para baixo = visão mais de cima
   const w = drag.st.querySelector(".world");
   if (!w) return;
-  w.style.transform = `translateY(18px) rotateX(55deg) rotateZ(${45 + S.rot * 90}deg)`;
+  w.style.transform = `translateY(18px) rotateX(${S.tilt}deg) rotateZ(${45 + S.rot * 90}deg)`;
   [
     ["--sfr", 90],
     ["--srt", 0],

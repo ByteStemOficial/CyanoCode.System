@@ -1248,7 +1248,7 @@ body::before {
 /* ===== ateliê: arrastar o mundo para girar ===== */
 .stage {
   cursor: grab;
-  touch-action: pan-y; /* arrasto horizontal gira; rolagem vertical da página continua */
+  touch-action: none; /* arrasto em qualquer direção gira/inclina o mundo */
   user-select: none;
   -webkit-user-select: none;
 }
