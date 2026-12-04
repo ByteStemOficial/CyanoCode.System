@@ -21,6 +21,11 @@ CREATE TABLE IF NOT EXISTS blocks(id INTEGER PRIMARY KEY,name,color,price INT);
 CREATE TABLE IF NOT EXISTS inv(user_id INT,block_id INT,qty INT,PRIMARY KEY(user_id,block_id));");
 try { $db->exec("ALTER TABLE users ADD COLUMN world TEXT DEFAULT 'Meu mundo'"); } catch (Exception $e) {}
 try { $db->exec("ALTER TABLE users ADD COLUMN combo INT DEFAULT 0"); } catch (Exception $e) {} // acertos seguidos (5 = baú)
+try { $db->exec("ALTER TABLE users ADD COLUMN area INT DEFAULT 8"); } catch (Exception $e) {} // largura do terreno (NxN)
+try { $db->exec("ALTER TABLE users ADD COLUMN maxh INT DEFAULT 4"); } catch (Exception $e) {} // altura máxima
+
+// Melhorias da loja: cada compra aumenta 1 nível, até o limite (coluna => [preço, máximo])
+$UPGRADES = ['maxh' => ['price' => 20, 'max' => 8], 'area' => ['price' => 20, 'max' => 12]];
 
 // Interesses (tag => rótulo) – fonte única, enviada ao front
 $INTERESTS = ['slow'=>'Vídeos mais lentos','short'=>'Vídeos mais curtos','logic'=>'Atividades mais lógicas','interactive'=>'Exercícios interativos','visual'=>'Explicações visuais','practical'=>'Exemplos práticos','focus'=>'Modo foco','steps'=>'Quebra de tarefas','simple'=>'Linguagem simples','positive'=>'Reforço positivo','pace'=>'Personalização de ritmo','images'=>'Conteúdo com imagens','sensory'=>'Apoio sensorial','context'=>'Conteúdo contextualizado'];
@@ -92,8 +97,10 @@ function openChest($uid) {
 
 function state() {
   global $today;
-  $u = q("SELECT id,name,email,crystals,xp,streak,last_day,tags,build,world,combo FROM users WHERE id=?", [$_SESSION['uid'] ?? 0])->fetch();
+  $u = q("SELECT id,name,email,crystals,xp,streak,last_day,tags,build,world,combo,area,maxh FROM users WHERE id=?", [$_SESSION['uid'] ?? 0])->fetch();
   if (!$u) return null;
+  $u['area'] = (int) $u['area'];
+  $u['maxh'] = (int) $u['maxh'];
   $u['tags'] = json_decode($u['tags'], true);
   $u['build'] = json_decode($u['build'], true);
   // sequência quebrada se passou mais de 1 dia sem atividade
@@ -101,7 +108,8 @@ function state() {
   $u['today'] = (int) q("SELECT COUNT(*) FROM done WHERE user_id=? AND day=?", [$u['id'], $today])->fetchColumn();
   $inv = [];
   foreach (q("SELECT block_id,qty FROM inv WHERE user_id=?", [$u['id']])->fetchAll() as $r) $inv[$r['block_id']] = (int) $r['qty'];
-  return ['user' => $u, 'inv' => $inv, 'blocks' => q("SELECT * FROM blocks ORDER BY id")->fetchAll()];
+  global $UPGRADES;
+  return ['user' => $u, 'inv' => $inv, 'upgrades' => $UPGRADES, 'blocks' => q("SELECT * FROM blocks ORDER BY id")->fetchAll()];
 }
 
 if ($a === 'register') {
@@ -184,7 +192,30 @@ if ($a === 'buy') {
   out(['ok' => 1]);
 }
 
+if ($a === 'upgrade') {
+  $k = $in['type'] ?? '';
+  if (!is_string($k) || !isset($UPGRADES[$k])) out(['error' => 'Melhoria inexistente.'], 404);
+  ['price' => $price, 'max' => $max] = $UPGRADES[$k];
+  $db->exec('BEGIN IMMEDIATE');
+  $u = q("SELECT crystals,area,maxh,build FROM users WHERE id=?", [$uid])->fetch();
+  $error = $u[$k] >= $max ? 'Essa melhoria já está no nível máximo.' : ($u['crystals'] < $price ? 'Cristais insuficientes. Faça mais atividades!' : null);
+  if ($error) { $db->exec('ROLLBACK'); out(['error' => $error], 422); }
+  q("UPDATE users SET crystals=crystals-?,$k=$k+1 WHERE id=?", [$price, $uid]); // $k vem da lista fixa acima
+  if ($k === 'area') {
+    // reposiciona os blocos para que continuem na mesma linha e coluna no terreno maior
+    $n = (int) $u['area']; $new = array_fill(0, ($n + 1) * ($n + 1), []);
+    foreach (json_decode($u['build'], true) ?: [] as $i => $cell) if ($i < $n * $n) $new[intdiv($i, $n) * ($n + 1) + $i % $n] = $cell;
+    q("UPDATE users SET build=? WHERE id=?", [json_encode($new), $uid]);
+  }
+  $db->exec('COMMIT');
+  out(['ok' => 1]);
+}
+
 if ($a === 'save') {
+  // Respeita o tamanho do terreno e a altura que o usuário possui
+  $build = $in['build'] ?? [];
+  if (!is_array($build) || count($build) > $S['user']['area'] ** 2) out(['error' => 'Construção maior que o seu terreno.'], 422);
+  foreach ($build as $cell) if (!is_array($cell) || count($cell) > $S['user']['maxh']) out(['error' => 'Construção acima da sua altura máxima.'], 422);
   // Só salva se a construção usa apenas blocos que o usuário possui
   $use = [];
   foreach ($in['build'] ?? [] as $cell) foreach ((array) $cell as $id) { if ($id === null) continue; /* camada vazia */ $use[$id] = ($use[$id] ?? 0) + 1; }

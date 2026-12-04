@@ -34,9 +34,12 @@ const NAV = [
   ["atelier", "🧱", "Ateliê"],
   ["profile", "🙂", "Perfil"],
 ];
-const DAILY = 5,
-  SIZE = 64,
-  MAXH = 4;
+const DAILY = 5;
+// melhorias vendidas na loja: [chave, ícone, título, texto do nível atual]
+const UPS = [
+  ["maxh", "↕️", "Altura máxima", (n) => `${n} blocos`],
+  ["area", "↔️", "Distância máxima", (n) => `${n} × ${n} casas`],
+];
 
 let saveT = null;
 const queueSave = () => {
@@ -67,10 +70,15 @@ async function load() {
   await flush();
   const r = await api("me");
   if (r.error) return go("auth");
-  Object.assign(S, { u: r.user, inv: r.inv, blocks: r.blocks });
+  Object.assign(S, {
+    u: r.user,
+    inv: r.inv,
+    blocks: r.blocks,
+    upgrades: r.upgrades,
+  });
   if (!S.unsaved) {
     S.world = r.user.world;
-    S.build = Array.from({ length: SIZE }, (_, i) =>
+    S.build = Array.from({ length: r.user.area ** 2 }, (_, i) =>
       (r.user.build[i] || []).slice(),
     );
   }
@@ -164,8 +172,14 @@ const cubeIcon = (b) =>
   `<span class="ico${tx(b)}" style="--c:${b.color}"><span class="cb">${FACES}</span></span>`;
 const shade = (base) =>
   (((base + 45 + S.rot * 90) % 360) + 360) % 360 < 90 ? 0.3 : 0.15;
+// o mundo desce um pouco a cada nível de altura, para o topo continuar visível
+const worldTransform = () =>
+  `translateY(${18 + (S.u.maxh - 4) * 12}px) rotateX(${S.tilt}deg) rotateZ(${45 + S.rot * 90}deg)`;
+// as casas encolhem conforme o terreno cresce, para caber na tela
+const worldSize = (n) =>
+  `--s:min(${224 / n}px, calc(((100vw - 40px) / 1.414 - ${2 * n + 10}px) / ${n}));grid-template-columns:repeat(${n},var(--s))`;
 const worldHTML = () =>
-  `<div class="world" style="--sfr:${shade(90)};--srt:${shade(0)};--sbk:${shade(270)};--slf:${shade(180)};transform:translateY(18px) rotateX(${S.tilt}deg) rotateZ(${45 + S.rot * 90}deg)">${S.build
+  `<div class="world" style="${worldSize(S.u.area)};--sfr:${shade(90)};--srt:${shade(0)};--sbk:${shade(270)};--slf:${shade(180)};transform:${worldTransform()}">${S.build
     .map(
       (c, i) =>
         `<div class="cell" role="button" tabindex="0" aria-label="Casa ${i + 1}" data-i="${i}" onclick="cell(${i},event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cell(${i})}">${c
@@ -310,6 +324,14 @@ const VIEWS = {
 
   shop: () => `<h1>Loja de blocos</h1><p class="sub">Troque cristais por blocos e construa no Ateliê.</p>
     <div class="row mt"><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>${err()}
+    <h2 class="mt">Melhorias</h2><div class="grid2">${UPS.map(
+      ([k, i, t, txt]) => {
+        const { price, max } = S.upgrades[k],
+          full = S.u[k] >= max;
+        return `<div class="prod"><span class="prize-ico">${i}</span><br><b>${t}</b><br><small class="sub">Atual: ${txt(S.u[k])}</small>
+      <button data-up="${k}" ${full ? 'disabled style="opacity:.55"' : ""} onclick="buyUpgrade('${k}')">${full ? "Nível máximo" : `💎 ${price}`}</button></div>`;
+      },
+    ).join("")}</div>
     ${CATS.map(
       ([cat, title]) =>
         `<h2 class="mt">${title}</h2><div class="grid2">${S.blocks
@@ -450,11 +472,23 @@ async function buy(id) {
   S.err = r.error || "";
   await load();
   draw();
-  if (!r.error) flashBuy(id);
+  if (!r.error) flashBuy(`[data-buy="${id}"]`);
+}
+async function buyUpgrade(type) {
+  await flush();
+  // o terreno só pode ser ampliado com a construção já salva no servidor
+  if (S.unsaved) await saveWorld(true);
+  if (S.unsaved) return draw();
+  const r = await api("upgrade", { type });
+  await load();
+  if (!r.error) S.hist = []; // o desfazer antigo usa o tamanho anterior
+  S.err = r.error || "";
+  draw();
+  if (!r.error) flashBuy(`[data-up="${type}"]`);
 }
 // botão pisca em verde por 1s após a compra
-function flashBuy(id) {
-  const b = app.querySelector(`[data-buy="${id}"]`);
+function flashBuy(selector) {
+  const b = app.querySelector(selector);
   if (!b) return;
   const t = b.innerHTML;
   b.classList.add("bought");
@@ -487,6 +521,8 @@ function cell(i, e) {
     dir = f ? [...f.classList].find((k) => DIRS[k]) : null,
     at = f ? fh : c.length - 1; // bloco alvo ao remover / pintar (teclado = topo)
   S.err = "";
+  const n = S.u.area,
+    maxh = S.u.maxh;
   const snap = () => {
     S.hist.push(JSON.stringify(S.build));
     queueSave();
@@ -496,18 +532,19 @@ function cell(i, e) {
       h = e ? 0 : c.length; // chão = altura 0; teclado = topo da pilha
     if (f && dir) {
       const [dr, dc, dh] = DIRS[dir],
-        r = Math.floor(i / 8) + dr,
-        k = (i % 8) + dc;
-      if (r < 0 || r > 7 || k < 0 || k > 7) {
+        r = Math.floor(i / n) + dr,
+        k = (i % n) + dc;
+      if (r < 0 || r >= n || k < 0 || k >= n) {
         S.err = "Fora da área de construção.";
         return draw();
       }
-      j = r * 8 + k;
+      j = r * n + k;
       h = fh + dh;
     }
     const t = S.build[j];
     if (!ok) S.err = "Sem blocos desse tipo. Compre mais na loja.";
-    else if (h >= MAXH) S.err = "Altura máxima: 4 blocos.";
+    else if (h >= maxh)
+      S.err = `Altura máxima: ${maxh} blocos. Veja as melhorias na loja.`;
     else if (t[h] != null) S.err = "Já existe um bloco aí.";
     else {
       snap();
@@ -586,7 +623,7 @@ addEventListener("pointermove", (e) => {
   S.tilt = Math.min(80, Math.max(30, drag.t - dy * 0.3)); // arrastar para baixo = visão mais de cima
   const w = drag.st.querySelector(".world");
   if (!w) return;
-  w.style.transform = `translateY(18px) rotateX(${S.tilt}deg) rotateZ(${45 + S.rot * 90}deg)`;
+  w.style.transform = worldTransform();
   [
     ["--sfr", 90],
     ["--srt", 0],
