@@ -1016,73 +1016,240 @@ body::before {
   color: var(--mut);
   font-size: 14px;
 }
-.chest {
-  background: #fff;
-  border: 1.5px solid var(--line);
-  border-radius: 20px;
-  padding: 16px;
-  margin-top: 16px;
-  animation: up 0.4s backwards;
-}
-.chest-stage {
+/* ===== baú em tela cheia ===== */
+.chest-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-}
-.chest-prize {
-  min-height: 104px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
   text-align: center;
-  animation: prize 0.6s 1.1s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  cursor: pointer;
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgba(20, 70, 90, 0.88),
+    rgba(6, 20, 30, 0.95)
+  );
+  backdrop-filter: blur(4px);
+  animation: fadein 0.3s;
 }
-.chest-prize .ico {
-  --s: 34px;
-  width: 72px;
-  margin-bottom: 6px;
+.chest-overlay:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -8px;
 }
-.prize-ico {
-  font-size: 44px;
-  line-height: 1.2;
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
+}
+.chest-title {
+  color: var(--gold);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.chest-scene {
+  position: relative;
+  width: min(76vw, 280px, 40vh);
+  aspect-ratio: 200 / 240;
+}
+.chest-glow,
+.chest-rays {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.chest-glow {
+  width: 170%;
+  aspect-ratio: 1;
+  margin: -85% 0 0 -85%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 236, 140, 0.9) 0,
+    rgba(255, 199, 87, 0.4) 30%,
+    transparent 62%
+  );
+  animation: glowpulse 2s ease-in-out infinite;
+}
+.chest-rays {
+  width: 230%;
+  aspect-ratio: 1;
+  margin: -115% 0 0 -115%;
+  background: repeating-conic-gradient(
+    rgba(255, 230, 140, 0.4) 0 8deg,
+    transparent 8deg 20deg
+  );
+  -webkit-mask: radial-gradient(circle, #000 8%, transparent 62%);
+  mask: radial-gradient(circle, #000 8%, transparent 62%);
+  animation: raysspin 20s linear infinite;
+}
+@keyframes glowpulse {
+  50% {
+    transform: scale(1.12);
+    opacity: 0.75;
+  }
+}
+@keyframes raysspin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .chest-box {
-  width: 96px;
-  height: auto;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
   overflow: visible;
-  animation: chestshake 0.9s ease-in-out;
+  filter: drop-shadow(0 0 14px rgba(255, 214, 90, 0.75));
+  animation: chestbob 2.2s ease-in-out infinite;
 }
-.chest-lid {
-  transform-origin: 6px 28px;
-  animation: lid 0.45s 0.9s ease-out forwards;
+@keyframes chestbob {
+  50% {
+    transform: translateY(-5px);
+  }
 }
-@keyframes chestshake {
+.chest-box g,
+.chest-box ellipse,
+.chest-box polygon {
+  transform-box: fill-box;
+}
+/* fechadura tremendo */
+.chest-lock {
+  transform-origin: 50% 15%;
+  animation: lockshake 1.3s ease-in-out infinite;
+}
+@keyframes lockshake {
   0%,
+  55%,
   100% {
     transform: none;
   }
-  15%,
-  45%,
-  75% {
-    transform: translateX(-5px) rotate(-5deg);
+  10%,
+  30% {
+    transform: rotate(-12deg) translateX(-1.5px);
   }
-  30%,
-  60%,
-  90% {
-    transform: translateX(5px) rotate(5deg);
+  20%,
+  40% {
+    transform: rotate(12deg) translateX(1.5px);
+  }
+  47% {
+    transform: rotate(-6deg);
   }
 }
-@keyframes lid {
+/* partes do baú: fechado x aberto */
+.chest-lid {
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.45s ease-in,
+    opacity 0.2s 0.2s;
+}
+.chest-lid-in {
+  opacity: 0;
+  transform-origin: 50% 100%;
+  transform: scaleY(0.1);
+  transition:
+    transform 0.6s 0.2s cubic-bezier(0.3, 1.6, 0.5, 1),
+    opacity 0.2s 0.2s;
+}
+.chest-beam,
+.chest-light {
+  opacity: 0;
+  transition: opacity 0.4s 0.25s;
+}
+.chest-overlay.open .chest-lid {
+  transform: translateY(-14px) scaleY(0.12);
+  opacity: 0;
+}
+.chest-overlay.open .chest-lid-in {
+  opacity: 1;
+  transform: translateY(-20px) scaleY(0.62);
+}
+.chest-overlay.open .chest-light {
+  opacity: 1;
+}
+.chest-overlay.open .chest-beam {
+  opacity: 0.85;
+  animation: beampulse 1.6s ease-in-out infinite alternate;
+}
+@keyframes beampulse {
+  from {
+    opacity: 0.55;
+  }
   to {
-    transform: rotate(-38deg);
+    opacity: 0.95;
   }
 }
-@keyframes prize {
+.chest-overlay.open .chest-lock {
+  opacity: 0;
+  animation: lockfall 0.6s ease-in both;
+}
+@keyframes lockfall {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(46px) rotate(35deg);
+  }
+}
+.chest-overlay.open .chest-glow {
+  animation-duration: 1.2s;
+  filter: brightness(1.25);
+}
+/* prêmio sobe do baú */
+.chest-prize {
+  position: absolute;
+  left: 50%;
+  bottom: 64%;
+  width: 100%;
+  transform: translateX(-50%);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  color: #fff;
+  z-index: 2;
+}
+.chest-overlay.open .chest-prize {
+  display: flex;
+  animation: prizeup 0.8s 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+@keyframes prizeup {
   from {
     opacity: 0;
-    transform: translateY(26px) scale(0.5);
+    transform: translate(-50%, 70px) scale(0.3);
+  }
+}
+.chest-prize b {
+  font-size: 22px;
+}
+.chest-prize small {
+  color: #bfe9ee;
+}
+.chest-prize .ico {
+  --s: 40px;
+  width: 90px;
+  margin: 0 auto 8px;
+}
+.prize-ico {
+  font-size: 58px;
+  line-height: 1.15;
+}
+.chest-hint {
+  color: #d5eef1;
+  animation: hint 1.6s ease-in-out infinite;
+}
+.chest-overlay.open .h-closed,
+.chest-overlay:not(.open) .h-open {
+  display: none;
+}
+@keyframes hint {
+  50% {
+    opacity: 0.45;
   }
 }
