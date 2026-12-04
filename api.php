@@ -55,11 +55,17 @@ if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 1) {
     $st = $db->prepare("UPDATE blocks SET tex=? WHERE name=?");
     foreach (['Pedra'=>'stone','Grama'=>'grass','Madeira'=>'wood','Água'=>'water','Vidro'=>'glass','Tijolo'=>'brick','Ouro'=>'gold'] as $name => $tex) $st->execute([$tex, $name]);
     $db->exec("UPDATE blocks SET name='Ciano', cat='color' WHERE name='Cor ciano'");
-    $st = $db->prepare("INSERT INTO blocks(name,color,price,cat) VALUES(?,?,5,'color')");
+    $st = $db->prepare("INSERT INTO blocks(name,color,price,cat) VALUES(?,?,1,'color')");
     foreach ([['Vermelho','#e5484d'],['Laranja','#f5832a'],['Amarelo','#f7d231'],['Verde','#35a853'],['Azul','#3563d9'],['Roxo','#8b55c9'],['Rosa','#ee7fb2'],['Marrom','#8a5a3b'],['Branco','#f4f6f7'],['Cinza','#8b959c'],['Preto','#33383d']] as $b) $st->execute($b);
     $db->exec('PRAGMA user_version = 1');
   }
   $db->exec('COMMIT');
+}
+
+// Migração 2: blocos de cor passam a custar 1 cristal (vale para bancos novos e antigos).
+if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 2) {
+  $db->exec("UPDATE blocks SET price=1 WHERE cat='color'");
+  $db->exec('PRAGMA user_version = 2');
 }
 
 function out($d, $code = 200) { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
