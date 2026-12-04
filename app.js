@@ -161,7 +161,8 @@ const CATS = [
 ];
 const cubeIcon = (b) =>
   `<span class="ico${tx(b)}" style="--c:${b.color}"><span class="cb">${FACES}</span></span>`;
-const shade = (base) => ((base + 45 + S.rot * 90) % 360 < 90 ? 0.3 : 0.15);
+const shade = (base) =>
+  (((base + 45 + S.rot * 90) % 360) + 360) % 360 < 90 ? 0.3 : 0.15;
 const worldHTML = () =>
   `<div class="world" style="--sfr:${shade(90)};--srt:${shade(0)};--sbk:${shade(270)};--slf:${shade(180)};transform:translateY(18px) rotateX(55deg) rotateZ(${45 + S.rot * 90}deg)">${S.build
     .map(
@@ -344,7 +345,7 @@ const VIEWS = {
       .map(tool)
       .join(
         "",
-      )}<button onclick="S.rot++;draw()">↻ Girar</button><button onclick="undo()">↩ Desfazer</button></div>
+      )}<button onclick="S.rot=Math.round(S.rot)+1;draw()">↻ Girar</button><button onclick="undo()">↩ Desfazer</button></div>
     <p class="sub layer-hint">Clique no topo de um bloco para empilhar ou na lateral dele para colocar ao lado. Clique no chão para começar.</p>
     <div class="note"><b>O que esta criação mostra</b><br>${tb ? `Você usou ${top[1]} ${top[1] > 1 ? "blocos" : "bloco"} de ${tb.name}!` : "Coloque seu primeiro bloco."}<br><span class="sub">Crie seu próprio mundo.</span></div>
     ${err()}${
@@ -549,6 +550,60 @@ async function saveWorld(silent) {
   if (!silent || (r.error && S.view === "atelier")) draw();
   if (!silent && !r.error) alert("Seu mundo foi salvo!");
 }
+
+// Arrastar o mundo (mouse ou dedo) para mudar o ângulo. Clique simples continua colocando/removendo/pintando.
+const PX_TURN = 220; // pixels arrastados para girar 90°
+let drag = null,
+  wasDrag = false;
+app.addEventListener("pointerdown", (e) => {
+  const st = e.target.closest(".stage");
+  if (!st || (e.pointerType === "mouse" && e.button !== 0)) return;
+  drag = { id: e.pointerId, x: e.clientX, r: S.rot, on: false, st };
+});
+addEventListener("pointermove", (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x;
+  if (!drag.on) {
+    if (Math.abs(dx) < 6) return; // abaixo disso ainda é um clique
+    drag.on = true;
+    drag.st.classList.add("drag");
+    try {
+      drag.st.setPointerCapture(e.pointerId);
+    } catch (_) {}
+  }
+  S.rot = drag.r + dx / PX_TURN;
+  const w = drag.st.querySelector(".world");
+  if (!w) return;
+  w.style.transform = `translateY(18px) rotateX(55deg) rotateZ(${45 + S.rot * 90}deg)`;
+  [
+    ["--sfr", 90],
+    ["--srt", 0],
+    ["--sbk", 270],
+    ["--slf", 180],
+  ].forEach(([k, b]) => w.style.setProperty(k, shade(b)));
+});
+const endDrag = (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (drag.on) {
+    drag.st.classList.remove("drag");
+    wasDrag = true; // evita que o fim do arrasto conte como clique em um bloco
+    setTimeout(() => (wasDrag = false), 60);
+  }
+  drag = null;
+};
+addEventListener("pointerup", endDrag);
+addEventListener("pointercancel", endDrag);
+app.addEventListener(
+  "click",
+  (e) => {
+    if (wasDrag) {
+      e.stopPropagation();
+      e.preventDefault();
+      wasDrag = false;
+    }
+  },
+  true,
+);
 
 load().then((ok) => ok && go("trail"));
 draw();

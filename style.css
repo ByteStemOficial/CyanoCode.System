@@ -1244,3 +1244,17 @@ body::before {
     filter: brightness(1.2);
   }
 }
+
+/* ===== ateliê: arrastar o mundo para girar ===== */
+.stage {
+  cursor: grab;
+  touch-action: pan-y; /* arrasto horizontal gira; rolagem vertical da página continua */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage.drag {
+  cursor: grabbing;
+}
+.stage.drag .world {
+  transition: none;
+}
