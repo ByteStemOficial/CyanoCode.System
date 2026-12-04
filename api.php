@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS done(user_id INT,activity_id INT,day TEXT,PRIMARY KEY
 CREATE TABLE IF NOT EXISTS blocks(id INTEGER PRIMARY KEY,name,color,price INT);
 CREATE TABLE IF NOT EXISTS inv(user_id INT,block_id INT,qty INT,PRIMARY KEY(user_id,block_id));");
 try { $db->exec("ALTER TABLE users ADD COLUMN world TEXT DEFAULT 'Meu mundo'"); } catch (Exception $e) {}
+try { $db->exec("ALTER TABLE users ADD COLUMN combo INT DEFAULT 0"); } catch (Exception $e) {} // acertos seguidos (5 = baú)
 
 // Interesses (tag => rótulo) – fonte única, enviada ao front
 $INTERESTS = ['slow'=>'Vídeos mais lentos','short'=>'Vídeos mais curtos','logic'=>'Atividades mais lógicas','interactive'=>'Exercícios interativos','visual'=>'Explicações visuais','practical'=>'Exemplos práticos','focus'=>'Modo foco','steps'=>'Quebra de tarefas','simple'=>'Linguagem simples','positive'=>'Reforço positivo','pace'=>'Personalização de ritmo','images'=>'Conteúdo com imagens','sensory'=>'Apoio sensorial','context'=>'Conteúdo contextualizado'];
@@ -74,9 +75,24 @@ $in = json_decode(file_get_contents('php://input'), true) ?: [];
 $a = $_GET['a'] ?? '';
 $today = date('Y-m-d');
 
+// Baú dos 5 acertos seguidos: sorteia entre bloco de construção, bloco de cor ou 1 a 50 cristais.
+function openChest($uid) {
+  $t = ['block', 'color', 'crystals'][random_int(0, 2)];
+  if ($t !== 'crystals') {
+    $b = q("SELECT id,name,color,tex,cat FROM blocks WHERE cat=? ORDER BY RANDOM() LIMIT 1", [$t === 'color' ? 'color' : 'build'])->fetch();
+    if ($b) {
+      q("INSERT INTO inv VALUES(?,?,1) ON CONFLICT(user_id,block_id) DO UPDATE SET qty=qty+1", [$uid, $b['id']]);
+      return ['type' => $t, 'block' => $b];
+    }
+  }
+  $n = random_int(1, 50);
+  q("UPDATE users SET crystals=crystals+? WHERE id=?", [$n, $uid]);
+  return ['type' => 'crystals', 'amount' => $n];
+}
+
 function state() {
   global $today;
-  $u = q("SELECT id,name,email,crystals,xp,streak,last_day,tags,build,world FROM users WHERE id=?", [$_SESSION['uid'] ?? 0])->fetch();
+  $u = q("SELECT id,name,email,crystals,xp,streak,last_day,tags,build,world,combo FROM users WHERE id=?", [$_SESSION['uid'] ?? 0])->fetch();
   if (!$u) return null;
   $u['tags'] = json_decode($u['tags'], true);
   $u['build'] = json_decode($u['build'], true);
@@ -151,6 +167,11 @@ if ($a === 'answer') {
     $r['crystals'] = 1;
     q("UPDATE users SET crystals=crystals+1 WHERE id=?", [$uid]);
   }
+  // sequência de acertos: errar zera; no 5º acerto seguido abre o baú e recomeça
+  $combo = $ok ? (int) $S['user']['combo'] + 1 : 0;
+  if ($combo >= 5) { $combo = 0; $r['chest'] = openChest($uid); }
+  q("UPDATE users SET combo=? WHERE id=?", [$combo, $uid]);
+  $r['combo'] = $combo;
   out($r);
 }
 

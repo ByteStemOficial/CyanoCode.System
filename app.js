@@ -174,6 +174,19 @@ const worldHTML = () =>
     )
     .join("")}</div>`;
 
+const comboHTML = () => {
+  const c = (S.u && S.u.combo) || 0;
+  return `<div class="combo" aria-label="${c} de 5 acertos seguidos">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < c ? "on" : ""}"></i>`).join("")}<span>${c ? `${c}/5 · ` : ""}5 acertos seguidos = baú</span></div>`;
+};
+const chestHTML = (c) => {
+  const prize =
+    c.type === "crystals"
+      ? `<span class="prize-ico">💎</span><b>+${c.amount} cristais</b>`
+      : `${cubeIcon(c.block)}<b>${esc(c.block.name)}</b><small class="sub">${c.type === "color" ? "Bloco de cor" : "Bloco de construção"}</small>`;
+  return `<div class="chest" role="status"><p class="tag center">BAÚ DE 5 ACERTOS SEGUIDOS!</p><div class="chest-stage"><div class="chest-prize">${prize}</div>
+    <svg class="chest-box" viewBox="0 0 64 56" aria-hidden="true"><rect x="6" y="28" width="52" height="24" rx="4" fill="#a8672f"/><rect x="6" y="28" width="52" height="5" fill="#f2b84b"/><g class="chest-lid"><path d="M6 28V22C6 6 58 6 58 22V28Z" fill="#c9843f"/><rect x="6" y="22" width="52" height="5" fill="#f2b84b"/></g><rect x="26" y="25" width="12" height="12" rx="2" fill="#ffc757" stroke="#8a5a20" stroke-width="1.5"/><rect x="30" y="29" width="4" height="5" fill="#8a5a20"/></svg></div></div>`;
+};
+
 const VIEWS = {
   auth: () => `<p class="tag">CyanoCode</p>${head("Seu jeito, seu começo", S.reg ? "Crie sua conta para começar." : "Entre para continuar sua trilha.")}
     <div class="mt">${S.reg ? '<input id="n" placeholder="Seu nome" autocomplete="name">' : ""}
@@ -198,7 +211,7 @@ const VIEWS = {
       pct = Math.min(100, (S.u.today / DAILY) * 100),
       nx = L.findIndex((l) => !l.every((a) => a.done));
     return `<h1>Sua trilha</h1><p class="sub">Aprender vira criação.</p>
-    <div class="row mt"><div class="pill">🔥 ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>
+    <div class="row mt"><div class="pill"><span class="flame">🔥</span> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>
     <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, DAILY)} / ${DAILY} etapas</span></div><div class="bar"><b style="width:${pct}%"></b></div>
     <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
     <h2 class="mt">${S.subject === "Inglês" ? "O inglês ao seu redor" : "A matemática ao seu redor"}</h2><p class="tag">UNIDADE 01 · ${S.subject.toUpperCase()}</p>
@@ -218,9 +231,9 @@ const VIEWS = {
       n = l.items.length,
       last = l.i === n - 1;
     return `<div class="row sp"><span class="tag">${a.subject.toUpperCase()}</span><button class="pill" style="flex:none" onclick="go('${l.practice ? "practice" : "trail"}')">Pausar</button></div>
-    <h2 class="mt">${esc(a.ltitle)}</h2><p class="sub">Etapa ${l.i + 1} de ${n}</p><div class="bar"><b style="width:${((l.i + (r ? 1 : 0)) / n) * 100}%"></b></div>
+    <h2 class="mt">${esc(a.ltitle)}</h2><p class="sub">Etapa ${l.i + 1} de ${n}</p><div class="bar"><b style="width:${((l.i + (r ? 1 : 0)) / n) * 100}%"></b></div>${comboHTML()}
     <p class="q">${esc(a.q)}</p><p class="sub">Toque na resposta.</p>
-    <div class="opts">${a.options.map((o, i) => `<button class="opt ${r ? (i === r.right ? "ok" : i === r.pick ? "no" : "") : ""}" ${r ? "disabled" : ""} onclick="answer(${i})">${esc(o)}</button>`).join("")}</div>
+    <div class="opts">${a.options.map((o, i) => `<button class="opt ${r ? (i === r.right ? "ok" : i === r.pick ? "no" : "") : ""}" ${r ? "disabled" : ""} onclick="answer(${i})">${esc(o)}</button>`).join("")}</div>${r && r.chest ? chestHTML(r.chest) : ""}
     ${
       r
         ? `<div class="note">${r.correct ? `<b>Muito bem!</b> ${r.crystals ? `+${r.crystals} ${r.crystals > 1 ? "cristais" : "cristal"}${r.xp ? ` · +${r.xp} XP` : ""}` : ""}` : "<b>Quase lá.</b> A resposta certa está em verde."}</div>
@@ -265,7 +278,7 @@ const VIEWS = {
             (
               b,
             ) => `<div class="prod">${cubeIcon(b)}<b>${b.name}</b><br><small class="sub">Você tem ×${S.inv[b.id] || 0}</small>
-      <button onclick="buy(${b.id})">💎 ${b.price}</button></div>`,
+      <button data-buy="${b.id}" onclick="buy(${b.id})">💎 ${b.price}</button></div>`,
           )
           .join("")}</div>`,
     ).join("")}`,
@@ -306,7 +319,7 @@ const VIEWS = {
   },
 
   profile: () => `<h1>${esc(S.u.name)}</h1><p class="sub">${esc(S.u.email)}</p>
-    <div class="grid2"><div class="prod"><h2>🔥 ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
+    <div class="grid2"><div class="prod"><h2><span class="flame">🔥</span> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
     <h2 class="mt">Seus interesses</h2><div class="chips">${S.u.tags.map((t) => `<span class="chip on">${S.meta[t]}</span>`).join("") || '<p class="sub">Nenhum interesse escolhido ainda.</p>'}</div>
     <button class="btn alt" onclick="go('interests')">Editar interesses</button><button class="btn alt" onclick="logout()">Sair</button>`,
 };
@@ -372,7 +385,9 @@ async function answer(i) {
   S.les.xp += r.xp;
   S.les.ok += r.correct ? 1 : 0;
   S.res = { ...r, pick: i };
+  S.u.combo = r.combo || 0;
   draw();
+  if (r.chest) setTimeout(burst, 1100);
 }
 async function finish() {
   await load();
@@ -389,6 +404,21 @@ async function buy(id) {
   S.err = r.error || "";
   await load();
   draw();
+  if (!r.error) flashBuy(id);
+}
+// botão pisca em verde por 1s após a compra
+function flashBuy(id) {
+  const b = app.querySelector(`[data-buy="${id}"]`);
+  if (!b) return;
+  const t = b.innerHTML;
+  b.classList.add("bought");
+  b.textContent = "✓ Comprado";
+  setTimeout(() => {
+    if (b.isConnected) {
+      b.classList.remove("bought");
+      b.innerHTML = t;
+    }
+  }, 1000);
 }
 function cell(i) {
   const c = S.build[i],
