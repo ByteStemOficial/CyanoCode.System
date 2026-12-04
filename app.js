@@ -23,6 +23,7 @@ const S = {
   tool: "place",
   blk: null,
   rot: 0,
+  lvl: 0,
   hist: [],
   build: [],
 };
@@ -34,7 +35,8 @@ const NAV = [
   ["profile", "🙂", "Perfil"],
 ];
 const DAILY = 5,
-  SIZE = 64;
+  SIZE = 64,
+  MAXH = 4;
 
 let saveT = null;
 const queueSave = () => {
@@ -167,10 +169,13 @@ const worldHTML = () =>
       (c, i) =>
         `<div class="cell" role="button" tabindex="0" aria-label="Casa ${i + 1}" onclick="cell(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cell(${i})}">${c
           .map((id, h) => {
+            if (id == null) return ""; // camada vazia (bloco flutuando acima)
             const b = S.blocks.find((x) => x.id === id);
             return `<span class="blk${tx(b)}${S.pop === i + "-" + h ? " new" : ""}" style="--c:${b.color};--h:${h}">${FACES}</span>`;
           })
-          .join("")}</div>`,
+          .join(
+            "",
+          )}${S.lvl ? `<i class="guide" style="--h:${S.lvl - 1}"></i>` : ""}</div>`,
     )
     .join("")}</div>`;
 
@@ -247,7 +252,7 @@ const VIEWS = {
       pct = Math.min(100, (S.u.today / DAILY) * 100),
       nx = L.findIndex((l) => !l.every((a) => a.done));
     return `<h1>Sua trilha</h1><p class="sub">Aprender vira criação.</p>
-    <div class="row mt"><div class="pill"><span class="flame">🔥</span> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>
+    <div class="row mt"><div class="pill"><img class="flame" src="flame.gif" alt="" width="32" height="32" /> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>
     <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, DAILY)} / ${DAILY} etapas</span></div><div class="bar"><b style="width:${pct}%"></b></div>
     <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
     <h2 class="mt">${S.subject === "Inglês" ? "O inglês ao seu redor" : "A matemática ao seu redor"}</h2><p class="tag">UNIDADE 01 · ${S.subject.toUpperCase()}</p>
@@ -324,7 +329,9 @@ const VIEWS = {
         S.build.reduce((n, c) => n + c.filter((x) => x === id).length, 0),
       has = S.blocks.filter((b) => S.inv[b.id]);
     const cnt = {};
-    S.build.forEach((c) => c.forEach((id) => (cnt[id] = (cnt[id] || 0) + 1)));
+    S.build.forEach((c) =>
+      c.forEach((id) => id != null && (cnt[id] = (cnt[id] || 0) + 1)),
+    );
     const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0],
       tb = top && S.blocks.find((b) => b.id == top[0]);
     const tool = ([k, l]) =>
@@ -341,6 +348,8 @@ const VIEWS = {
       .join(
         "",
       )}<button onclick="S.rot++;draw()">↻ Girar</button><button onclick="undo()">↩ Desfazer</button></div>
+    <div class="layers" role="group" aria-label="Camada de altura"><span>Camada</span>${[0, 1, 2, 3, 4].map((n) => `<button class="${S.lvl === n ? "on" : ""}" aria-pressed="${S.lvl === n}" onclick="S.lvl=${n};draw()">${n || "Topo"}</button>`).join("")}</div>
+    <p class="sub layer-hint">${S.lvl ? `Camada ${S.lvl}: o bloco vai nessa altura, mesmo sem nada embaixo. Toque no quadrado azul.` : "Topo: o bloco vai em cima da pilha. Escolha uma camada para colocar ao lado de outro bloco."}</p>
     <div class="note"><b>O que esta criação mostra</b><br>${tb ? `Você usou ${top[1]} ${top[1] > 1 ? "blocos" : "bloco"} de ${tb.name}!` : "Coloque seu primeiro bloco."}<br><span class="sub">Crie seu próprio mundo.</span></div>
     ${err()}${
       has.length
@@ -355,7 +364,7 @@ const VIEWS = {
   },
 
   profile: () => `<h1>${esc(S.u.name)}</h1><p class="sub">${esc(S.u.email)}</p>
-    <div class="grid2"><div class="prod"><h2><span class="flame">🔥</span> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
+    <div class="grid2"><div class="prod"><h2><img class="flame" src="flame.gif" alt="" width="32" height="32" /> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
     <h2 class="mt">Seus interesses</h2><div class="chips">${S.u.tags.map((t) => `<span class="chip on">${S.meta[t]}</span>`).join("") || '<p class="sub">Nenhum interesse escolhido ainda.</p>'}</div>
     <button class="btn alt" onclick="go('interests')">Editar interesses</button><button class="btn alt" onclick="logout()">Sair</button>`,
 };
@@ -461,11 +470,16 @@ function flashBuy(id) {
     }
   }, 1000);
 }
+const trim = (c) => {
+  while (c.length && c[c.length - 1] == null) c.pop();
+};
 function cell(i) {
   const c = S.build[i],
     id = S.blk,
     used = S.build.reduce((n, x) => n + x.filter((y) => y === id).length, 0),
-    ok = id && used < (S.inv[id] || 0);
+    ok = id && used < (S.inv[id] || 0),
+    lv = S.lvl ? S.lvl - 1 : null, // null = topo da pilha
+    at = lv ?? c.length - 1; // camada alvo ao remover / pintar
   S.err = "";
   const snap = () => {
     S.hist.push(JSON.stringify(S.build));
@@ -473,22 +487,32 @@ function cell(i) {
   };
   if (S.tool === "place") {
     if (!ok) S.err = "Sem blocos desse tipo. Compre mais na loja.";
-    else if (c.length >= 4) S.err = "Altura máxima: 4 blocos.";
+    else if (lv === null && c.length >= MAXH)
+      S.err = "Altura máxima: 4 blocos.";
+    else if (lv !== null && c[lv] != null)
+      S.err = "Já existe um bloco nesta camada. Use Pintar ou Remover.";
     else {
       snap();
-      c.push(id);
-      S.pop = i + "-" + (c.length - 1);
+      const h = lv ?? c.length;
+      while (c.length < h) c.push(null); // camadas vazias embaixo: bloco flutuando
+      c[h] = id;
+      S.pop = i + "-" + h;
     }
   } else if (S.tool === "remove") {
-    if (c.length) {
+    if (c[at] != null) {
       snap();
-      c.pop();
+      c[at] = null;
+      trim(c);
     }
-  } else if (!c.length) S.err = "Coloque um bloco antes de pintar.";
+  } else if (c[at] == null)
+    S.err =
+      lv === null
+        ? "Coloque um bloco antes de pintar."
+        : "Não há bloco nesta camada para pintar.";
   else if (!ok) S.err = "Sem blocos desse tipo. Compre mais na loja.";
   else {
     snap();
-    c[c.length - 1] = id;
+    c[at] = id;
   }
   draw();
 }

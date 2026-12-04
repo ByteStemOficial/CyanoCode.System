@@ -187,7 +187,7 @@ if ($a === 'buy') {
 if ($a === 'save') {
   // Só salva se a construção usa apenas blocos que o usuário possui
   $use = [];
-  foreach ($in['build'] ?? [] as $cell) foreach ((array) $cell as $id) $use[$id] = ($use[$id] ?? 0) + 1;
+  foreach ($in['build'] ?? [] as $cell) foreach ((array) $cell as $id) { if ($id === null) continue; /* camada vazia */ $use[$id] = ($use[$id] ?? 0) + 1; }
   foreach ($use as $id => $n) if ($n > ($S['inv'][$id] ?? 0)) out(['error' => 'Você usou blocos que não possui.'], 422);
   q("UPDATE users SET build=?,world=? WHERE id=?", [json_encode($in['build'] ?? []), mb_substr(trim($in['name'] ?? ''), 0, 40) ?: 'Meu mundo', $uid]); out(['ok' => 1]);
 }
