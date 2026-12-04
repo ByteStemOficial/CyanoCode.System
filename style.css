@@ -908,14 +908,25 @@ body::before {
   }
 }
 
-/* ateliê: bloco novo "cai" no lugar */
+/* ateliê: bloco novo cai girando, pequeno (como no inventário), e cresce ao encaixar */
 .blk.new {
-  animation: drop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+  animation: drop 0.7s linear;
 }
+/* sem opacity aqui: ela achataria o cubo 3D. 0.57 = 16px do inventário / 28px do mundo */
 @keyframes drop {
-  from {
-    transform: translateZ(calc(var(--h) * var(--s) + var(--s) * 3));
-    opacity: 0;
+  0% {
+    transform: translateZ(calc(var(--h) * var(--s) + var(--s) * 4))
+      rotateZ(-540deg) scale3d(0.57, 0.57, 0.57);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.9, 0.55);
+  }
+  80% {
+    transform: translateZ(calc(var(--h) * var(--s))) rotateZ(0deg)
+      scale3d(0.57, 0.57, 0.57);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: translateZ(calc(var(--h) * var(--s))) rotateZ(0deg)
+      scale3d(1, 1, 1);
   }
 }
 .cell {
