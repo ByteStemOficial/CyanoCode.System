@@ -25,7 +25,6 @@ const S = {
   rot: 0,
   tilt: 55,
   hist: [],
-  falls: {},
   build: [],
 };
 const NAV = [
@@ -33,14 +32,10 @@ const NAV = [
   ["practice", "🔁", "Praticar"],
   ["shop", "💎", "Loja"],
   ["atelier", "🧱", "Ateliê"],
-  ["profile", "🙂", "Perfil"],
 ];
-const DAILY = 5;
-// melhorias vendidas na loja: [chave, ícone, título, texto do nível atual]
-const UPS = [
-  ["maxh", "↕️", "Altura máxima", (n) => `${n} blocos`],
-  ["area", "↔️", "Distância máxima", (n) => `${n} × ${n} casas`],
-];
+const DAILY = 5,
+  SIZE = 64,
+  MAXH = 4;
 
 let saveT = null;
 const queueSave = () => {
@@ -71,15 +66,10 @@ async function load() {
   await flush();
   const r = await api("me");
   if (r.error) return go("auth");
-  Object.assign(S, {
-    u: r.user,
-    inv: r.inv,
-    blocks: r.blocks,
-    upgrades: r.upgrades,
-  });
+  Object.assign(S, { u: r.user, inv: r.inv, blocks: r.blocks });
   if (!S.unsaved) {
     S.world = r.user.world;
-    S.build = Array.from({ length: r.user.area ** 2 }, (_, i) =>
+    S.build = Array.from({ length: SIZE }, (_, i) =>
       (r.user.build[i] || []).slice(),
     );
   }
@@ -98,7 +88,6 @@ async function go(v) {
   if ((v === "interests" || v === "profile") && !S.meta)
     S.meta = (await (await fetch("api.php?a=meta")).json()).interests;
   if (v === "interests") S.sel = new Set(S.u.tags);
-  if (v === "avatar") S.av = { ...AV0, ...S.u.avatar };
   draw();
 }
 function draw(top) {
@@ -119,7 +108,8 @@ function draw(top) {
       `<button class="${v === k ? "on" : ""}" onclick="go('${k}')">${i}<br>${l}</button>`,
   ).join("");
   app.className = same && !top ? "" : "enter";
-  app.innerHTML = VIEWS[v]();
+  app.innerHTML = (nav.hidden ? "" : topbar()) + VIEWS[v]();
+  S.pop = null;
   window.scrollTo(0, top || !same ? 0 : y);
   if (same)
     app.querySelectorAll(".inv").forEach((e, i) => (e.scrollLeft = sx[i] || 0));
@@ -156,170 +146,13 @@ function burst() {
   document.body.append(w);
   setTimeout(() => w.remove(), 2000);
 }
-// ===== Personagem do perfil (desenhado em SVG) =====
-const SKINS = [
-  "#ffe0c4",
-  "#f5c6a0",
-  "#e0a878",
-  "#c2855a",
-  "#8d5a3b",
-  "#5c3826",
-];
-const HAIRC = [
-  "#1f1a17",
-  "#5a3820",
-  "#a0622d",
-  "#e8c15a",
-  "#c9452c",
-  "#9aa0a6",
-  "#3563d9",
-  "#ee7fb2",
-];
-const EYEC = ["#3b2618", "#7a4a22", "#2f7d4f", "#2f6fc4", "#68757d"];
-const LINE =
-  'fill="none" stroke="#3a2218" stroke-width="2.5" stroke-linecap="round"';
-// cada cabelo: [nome, parte de trás, parte da frente]
-const HAIRS = [
-  ["Careca", "", ""],
-  [
-    "Curto",
-    "",
-    '<path d="M24 46Q22 16 50 16Q78 16 76 46Q70 30 50 30Q30 30 24 46Z"/>',
-  ],
-  [
-    "Franja",
-    "",
-    '<path d="M23 50Q18 15 50 15Q82 15 77 50L72 36Q56 40 44 30Q38 40 28 38Z"/>',
-  ],
-  [
-    "Longo",
-    '<path d="M20 88Q14 14 50 14Q86 14 80 88Z"/>',
-    '<path d="M25 44Q28 20 52 21Q72 22 75 44Q60 38 52 27Q44 40 25 44Z"/>',
-  ],
-  [
-    "Cacheado",
-    "",
-    [
-      [27, 42],
-      [28, 29],
-      [38, 21],
-      [50, 18],
-      [62, 21],
-      [72, 29],
-      [73, 42],
-      [41, 28],
-      [59, 28],
-    ]
-      .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9"/>`)
-      .join(""),
-  ],
-  [
-    "Coque",
-    '<circle cx="50" cy="13" r="11"/>',
-    '<path d="M24 47Q21 18 50 18Q79 18 76 47Q68 29 50 29Q32 29 24 47Z"/>',
-  ],
-  [
-    "Moicano",
-    "",
-    '<path d="M41 32L39 12L47 18L51 6L56 18L63 13L59 32Q50 27 41 32Z"/>',
-  ],
-];
-const EYES = [
-  [
-    "Redondos",
-    (x, c) =>
-      `<circle cx="${x}" cy="48" r="5" fill="#fff"/><circle cx="${x}" cy="48" r="3" fill="${c}"/>`,
-  ],
-  [
-    "Grandes",
-    (x, c) =>
-      `<ellipse cx="${x}" cy="48" rx="6" ry="7" fill="#fff"/><circle cx="${x}" cy="49" r="4.2" fill="${c}"/><circle cx="${x + 1.5}" cy="47" r="1.3" fill="#fff"/>`,
-  ],
-  ["Pontinhos", (x, c) => `<circle cx="${x}" cy="48" r="3.2" fill="${c}"/>`],
-  [
-    "Felizes",
-    (x, c) =>
-      `<path d="M${x - 5} 50Q${x} 42 ${x + 5} 50" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`,
-  ],
-  [
-    "Cílios",
-    (x, c) =>
-      `<circle cx="${x}" cy="49" r="4" fill="${c}"/><path d="M${x - 6} 46Q${x} 40 ${x + 6} 46M${x - 5} 44l-2-3M${x + 5} 44l2-3" ${LINE}/>`,
-  ],
-];
-const MOUTHS = [
-  ["Sorriso", `<path d="M40 66Q50 75 60 66" ${LINE}/>`],
-  [
-    "Risada",
-    '<path d="M39 64H61Q59 77 50 77Q41 77 39 64Z" fill="#7a2230"/><path d="M42 65H58V68H42Z" fill="#fff"/>',
-  ],
-  ["Neutra", `<path d="M43 69H57" ${LINE}/>`],
-  ["Surpresa", '<ellipse cx="50" cy="69" rx="4.5" ry="6" fill="#7a2230"/>'],
-  [
-    "Língua",
-    `<path d="M40 66Q50 73 60 66" ${LINE}/><path d="M48 70Q48 79 54 78Q59 76 57 69Z" fill="#e8687a"/>`,
-  ],
-];
-const NOSES = [
-  ["Pequeno", `<path d="M47 58Q50 61 53 58" ${LINE}/>`],
-  ["Reto", `<path d="M51 50L47 59H52" ${LINE} stroke-linejoin="round"/>`],
-  [
-    "Redondo",
-    '<ellipse cx="50" cy="57" rx="5" ry="4" fill="rgba(90,30,10,.25)"/>',
-  ],
-  [
-    "Botão",
-    '<circle cx="47" cy="58" r="1.6" fill="#3a2218"/><circle cx="53" cy="58" r="1.6" fill="#3a2218"/>',
-  ],
-];
-// parte => [título, opções, é cor?]
-const PARTS = {
-  skin: ["Cor da pele", SKINS, true],
-  hair: ["Cabelo", HAIRS],
-  hairColor: ["Cor do cabelo", HAIRC, true],
-  eyes: ["Olhos", EYES],
-  eyeColor: ["Cor dos olhos", EYEC, true],
-  mouth: ["Boca", MOUTHS],
-  nose: ["Nariz", NOSES],
-};
-const AV0 = {
-  skin: 1,
-  hair: 1,
-  hairColor: 1,
-  eyes: 0,
-  eyeColor: 0,
-  mouth: 0,
-  nose: 0,
-};
-function avatarSVG(av) {
-  const a = { ...AV0, ...av },
-    skin = SKINS[a.skin],
-    [, back, front] = HAIRS[a.hair],
-    hc = HAIRC[a.hairColor];
-  return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#bfe9ee"/>
-    <g fill="${hc}">${back}</g>
-    <path d="M18 100Q20 80 50 80Q80 80 82 100Z" fill="#00828f"/><rect x="43" y="70" width="14" height="15" rx="6" fill="${skin}"/>
-    <circle cx="24" cy="52" r="6" fill="${skin}"/><circle cx="76" cy="52" r="6" fill="${skin}"/>
-    <ellipse cx="50" cy="50" rx="27" ry="30" fill="${skin}"/>
-    ${EYES[a.eyes][1](39, EYEC[a.eyeColor])}${EYES[a.eyes][1](61, EYEC[a.eyeColor])}
-    ${NOSES[a.nose][1]}${MOUTHS[a.mouth][1]}
-    <g fill="${hc}">${front}</g></svg>`;
-}
-const setAv = (k, i) => {
-  S.av[k] = i;
-  draw();
-};
-async function saveAvatar() {
-  const r = await api("avatar", { avatar: S.av });
-  if (r.error) {
-    S.err = r.error;
-    return draw();
-  }
-  go("profile");
-}
-
 const head = (t, s) =>
-  `<div class="row sp"><div><h1>${t}</h1><p class="sub">${s}</p></div><div class="mascot"><i></i></div></div>`;
+  `<div class="row sp"><div><h1>${t}</h1><p class="sub">${s}</p></div></div>`;
+// Barra superior: perfil (ícone do personagem) no canto esquerdo + sequência e cristais
+const topbar = () =>
+  `<div class="topbar"><button class="avatar ${S.view === "profile" ? "on" : ""}" onclick="go('profile')" aria-label="Meu perfil"><i></i></button>
+  <div class="stat"><img class="flame" src="flame.gif" alt="" width="28" height="28" /> ${S.u.streak}<span class="sr"> ${S.u.streak === 1 ? "dia" : "dias"} seguidos</span></div><div class="stat sun">💎 ${S.u.crystals}<span class="sr"> cristais</span></div></div>`;
+const OFF = [0, 46, 70, 46, 0, -46, -70, -46];
 const err = () =>
   S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : "";
 
@@ -335,28 +168,15 @@ const cubeIcon = (b) =>
   `<span class="ico${tx(b)}" style="--c:${b.color}"><span class="cb">${FACES}</span></span>`;
 const shade = (base) =>
   (((base + 45 + S.rot * 90) % 360) + 360) % 360 < 90 ? 0.3 : 0.15;
-// o mundo desce um pouco a cada nível de altura, para o topo continuar visível
-const worldTransform = () =>
-  `translateY(${18 + (S.u.maxh - 4) * 12}px) rotateX(${S.tilt}deg) rotateZ(${45 + S.rot * 90}deg)`;
-// as casas encolhem conforme o terreno cresce, para caber na tela
-const worldSize = (n) =>
-  `--s:min(${224 / n}px, calc(((100vw - 40px) / 1.414 - ${2 * n + 10}px) / ${n}));grid-template-columns:repeat(${n},var(--s))`;
-// blocos caindo: "casa-altura" => hora em que foi colocado. Cada redesenho retoma a queda do mesmo ponto.
-const DROP_MS = 2400; // mesma duração da animação "drop" no style.css
-const falling = (key) => {
-  const t = Date.now() - (S.falls[key] || 0);
-  return t < DROP_MS ? t : null;
-};
 const worldHTML = () =>
-  `<div class="world" style="${worldSize(S.u.area)};--sfr:${shade(90)};--srt:${shade(0)};--sbk:${shade(270)};--slf:${shade(180)};transform:${worldTransform()}">${S.build
+  `<div class="world" style="--sfr:${shade(90)};--srt:${shade(0)};--sbk:${shade(270)};--slf:${shade(180)};transform:translateY(18px) rotateX(${S.tilt}deg) rotateZ(${45 + S.rot * 90}deg)">${S.build
     .map(
       (c, i) =>
         `<div class="cell" role="button" tabindex="0" aria-label="Casa ${i + 1}" data-i="${i}" onclick="cell(${i},event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cell(${i})}">${c
           .map((id, h) => {
             if (id == null) return ""; // camada vazia (bloco flutuando acima)
             const b = S.blocks.find((x) => x.id === id);
-            const t = falling(i + "-" + h);
-            return `<span class="blk${tx(b)}${t != null ? " new" : ""}" data-h="${h}" style="--c:${b.color};--h:${h}${t != null ? `;animation-delay:-${t}ms` : ""}">${FACES}</span>`;
+            return `<span class="blk${tx(b)}${S.pop === i + "-" + h ? " new" : ""}" data-h="${h}" style="--c:${b.color};--h:${h}">${FACES}</span>`;
           })
           .join("")}</div>`,
     )
@@ -434,18 +254,25 @@ const VIEWS = {
       L = lessonsOf(S.subject),
       pct = Math.min(100, (S.u.today / DAILY) * 100),
       nx = L.findIndex((l) => !l.every((a) => a.done));
-    return `${head("Sua trilha", "Aprender vira criação.")}
-    <div class="row mt"><div class="pill"><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>
-    <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, DAILY)} / ${DAILY} etapas</span></div><div class="bar"><b style="width:${pct}%"></b></div>
+    let n = 0;
+    const path = L.map((l, k) => {
+      const dn = l.every((a) => a.done),
+        sc = l.reduce((t, a) => t + a.score, 0),
+        cur = l.findIndex((a) => !a.done);
+      const nodes = l
+        .map((a, j) => {
+          const st = a.done ? "dn" : k === nx && j === cur ? "go" : "up",
+            ic = a.done ? "✓" : j === l.length - 1 ? "🏆" : "★",
+            x = OFF[n++ % OFF.length];
+          return `<div class="pn" style="--x:${x}px">${st === "go" ? '<span class="start">COMEÇAR</span>' : ""}<button class="pbtn ${st}" onclick="start(${k},${j})" aria-label="${esc(a.title)}, etapa ${j + 1} de ${l.length}${a.done ? ", concluída" : ""}">${ic}</button></div>`;
+        })
+        .join("");
+      return `<section class="unit"><div class="ubanner"><span><small>LIÇÃO ${k + 1} · ${S.subject.toUpperCase()}${sc && !dn ? " · PARA VOCÊ" : ""}</small><b>${esc(l[0].ltitle)}</b></span><span class="uic" aria-hidden="true">${dn ? "✓" : "📒"}</span></div>${nodes}</section>`;
+    }).join("");
+    return `<h1 class="sr">Sua trilha</h1>
+    <div class="row sp"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, DAILY)} / ${DAILY} etapas</span></div><div class="bar"><b style="width:${pct}%"></b></div>
     <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
-    <h2 class="mt">${S.subject === "Inglês" ? "O inglês ao seu redor" : "A matemática ao seu redor"}</h2><p class="tag">UNIDADE 01 · ${S.subject.toUpperCase()}</p>
-    ${L.map((l, k) => {
-      const d = l.every((a) => a.done),
-        sc = l.reduce((n, a) => n + a.score, 0);
-      return `<button class="step ${d ? "dn" : k === nx ? "go" : ""}" onclick="start(${k})"><span class="node">${d ? "✓" : "▶"}</span>
-      <span><b>${esc(l[0].ltitle)}</b>${sc && !d ? '<span class="badge">Para você</span>' : ""}<small>${d ? "Concluído · refazer vale +1 cristal por acerto" : l.length + " etapas · +" + l.length * 2 + " cristais"}</small></span></button>`;
-    }).join("")}
-    <button class="btn" style="background:var(--ink);color:#fff;text-align:left" onclick="go('atelier')"><b>Ir para o meu Ateliê</b><br><small>Seu mundo está esperando.</small></button>`;
+    <div class="path">${path}<section class="unit"><div class="pn" style="--x:${OFF[n % OFF.length]}px"><button class="pbtn atl" onclick="go('atelier')" aria-label="Ir para o meu Ateliê">🧱</button></div><p class="plabel">Ateliê · seu mundo está esperando</p></section></div>`;
   },
 
   act: () => {
@@ -479,7 +306,7 @@ const VIEWS = {
 
   practice: () => {
     const d = S.feed.filter((a) => a.done);
-    return `${head("Praticar", "Revise o que já aprendeu, sem pressão e sem limite de tempo.")}
+    return `<h1>Praticar</h1><p class="sub">Revise o que já aprendeu, sem pressão e sem limite de tempo.</p>
     ${
       d.length
         ? d
@@ -492,7 +319,7 @@ const VIEWS = {
     }`;
   },
 
-  shop: () => `${head("Loja de blocos", "Troque cristais por blocos e construa no Ateliê.")}
+  shop: () => `<h1>Loja de blocos</h1><p class="sub">Troque cristais por blocos e construa no Ateliê.</p>
     <div class="row mt"><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>${err()}
     ${CATS.map(
       ([cat, title]) =>
@@ -505,15 +332,7 @@ const VIEWS = {
       <button data-buy="${b.id}" onclick="buy(${b.id})">💎 ${b.price}</button></div>`,
           )
           .join("")}</div>`,
-    ).join("")}
-    <h2 class="mt">Melhorias</h2><div class="grid2">${UPS.map(
-      ([k, i, t, txt]) => {
-        const { price, max } = S.upgrades[k],
-          full = S.u[k] >= max;
-        return `<div class="prod"><span class="prize-ico">${i}</span><br><b>${t}</b><br><small class="sub">Atual: ${txt(S.u[k])}</small>
-      <button data-up="${k}" ${full ? 'disabled style="opacity:.55"' : ""} onclick="buyUpgrade('${k}')">${full ? "Nível máximo" : `💎 ${price}`}</button></div>`;
-      },
-    ).join("")}</div>`,
+    ).join("")}`,
 
   atelier: () => {
     const used = (id) =>
@@ -527,7 +346,7 @@ const VIEWS = {
       tb = top && S.blocks.find((b) => b.id == top[0]);
     const tool = ([k, l]) =>
       `<button class="${S.tool === k ? "on" : ""}" onclick="tool('${k}')">${l}</button>`;
-    return `${head("Meu Ateliê", "Construa do seu jeito.")}
+    return `<h1>Meu Ateliê</h1>
     <div class="row"><input id="wn" maxlength="40" aria-label="Nome do mundo" value="${esc(S.world)}" oninput="S.world=this.value;queueSave()"><button class="btn" style="width:auto;margin:10px 0 0;padding:14px 22px" onclick="saveWorld()">Salvar</button></div>
     <div class="stage">${worldHTML()}</div>
     <div class="tools">${[
@@ -551,26 +370,8 @@ const VIEWS = {
     }`;
   },
 
-  avatar: () => `<h1>Meu personagem</h1><p class="sub">Monte do seu jeito.</p>
-    <div class="av-preview"><div class="avatar big">${avatarSVG(S.av)}</div></div>
-    ${Object.entries(PARTS)
-      .map(
-        ([k, [title, list, color]]) =>
-          `<p class="tag mt">${title.toUpperCase()}</p><div class="chips">${list
-            .map((o, i) =>
-              color
-                ? `<button class="swatch ${S.av[k] === i ? "on" : ""}" style="background:${o}" aria-label="${title} ${i + 1}" aria-pressed="${S.av[k] === i}" onclick="setAv('${k}',${i})"></button>`
-                : `<button class="chip ${S.av[k] === i ? "on" : ""}" aria-pressed="${S.av[k] === i}" onclick="setAv('${k}',${i})">${o[0]}</button>`,
-            )
-            .join("")}</div>`,
-      )
-      .join("")}
-    ${err()}<button class="btn" onclick="saveAvatar()">Salvar personagem</button><button class="btn alt" onclick="go('profile')">Cancelar</button>`,
-
-  profile:
-    () => `<div class="profile-head"><button class="avatar" aria-label="Editar personagem" onclick="go('avatar')">${avatarSVG(S.u.avatar)}</button><div><h1>${esc(S.u.name)}</h1><p class="sub">${esc(S.u.email)}</p></div></div>
-    <button class="btn alt" onclick="go('avatar')">Personalizar personagem</button>
-    <div class="grid2"><div class="prod"><h2><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
+  profile: () => `<h1>${esc(S.u.name)}</h1><p class="sub">${esc(S.u.email)}</p>
+    <div class="grid2"><div class="prod"><h2><img class="flame" src="flame.gif" alt="" width="32" height="32" /> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
     <h2 class="mt">Seus interesses</h2><div class="chips">${S.u.tags.map((t) => `<span class="chip on">${S.meta[t]}</span>`).join("") || '<p class="sub">Nenhum interesse escolhido ainda.</p>'}</div>
     <button class="btn alt" onclick="go('interests')">Editar interesses</button><button class="btn alt" onclick="logout()">Sair</button>`,
 };
@@ -611,8 +412,8 @@ const lessonsOf = (s) => {
         y.reduce((n, a) => n + a.score, 0) - x.reduce((n, a) => n + a.score, 0),
     );
 };
-const start = (k) => {
-  S.les = { items: lessonsOf(S.subject)[k], i: 0, cr: 0, xp: 0, ok: 0 };
+const start = (k, j = 0) => {
+  S.les = { items: lessonsOf(S.subject)[k], i: j, cr: 0, xp: 0, ok: 0 };
   S.res = null;
   S.view = "act";
   draw();
@@ -660,26 +461,11 @@ async function buy(id) {
   S.err = r.error || "";
   await load();
   draw();
-  if (!r.error) flashBuy(`[data-buy="${id}"]`);
-}
-async function buyUpgrade(type) {
-  await flush();
-  // o terreno só pode ser ampliado com a construção já salva no servidor
-  if (S.unsaved) await saveWorld(true);
-  if (S.unsaved) return draw();
-  const r = await api("upgrade", { type });
-  await load();
-  if (!r.error) {
-    S.hist = []; // o desfazer antigo usa o tamanho anterior
-    S.falls = {};
-  }
-  S.err = r.error || "";
-  draw();
-  if (!r.error) flashBuy(`[data-up="${type}"]`);
+  if (!r.error) flashBuy(id);
 }
 // botão pisca em verde por 1s após a compra
-function flashBuy(selector) {
-  const b = app.querySelector(selector);
+function flashBuy(id) {
+  const b = app.querySelector(`[data-buy="${id}"]`);
   if (!b) return;
   const t = b.innerHTML;
   b.classList.add("bought");
@@ -712,8 +498,6 @@ function cell(i, e) {
     dir = f ? [...f.classList].find((k) => DIRS[k]) : null,
     at = f ? fh : c.length - 1; // bloco alvo ao remover / pintar (teclado = topo)
   S.err = "";
-  const n = S.u.area,
-    maxh = S.u.maxh;
   const snap = () => {
     S.hist.push(JSON.stringify(S.build));
     queueSave();
@@ -723,31 +507,29 @@ function cell(i, e) {
       h = e ? 0 : c.length; // chão = altura 0; teclado = topo da pilha
     if (f && dir) {
       const [dr, dc, dh] = DIRS[dir],
-        r = Math.floor(i / n) + dr,
-        k = (i % n) + dc;
-      if (r < 0 || r >= n || k < 0 || k >= n) {
+        r = Math.floor(i / 8) + dr,
+        k = (i % 8) + dc;
+      if (r < 0 || r > 7 || k < 0 || k > 7) {
         S.err = "Fora da área de construção.";
         return draw();
       }
-      j = r * n + k;
+      j = r * 8 + k;
       h = fh + dh;
     }
     const t = S.build[j];
     if (!ok) S.err = "Sem blocos desse tipo. Compre mais na loja.";
-    else if (h >= maxh)
-      S.err = `Altura máxima: ${maxh} blocos. Veja as melhorias na loja.`;
+    else if (h >= MAXH) S.err = "Altura máxima: 4 blocos.";
     else if (t[h] != null) S.err = "Já existe um bloco aí.";
     else {
       snap();
       while (t.length < h) t.push(null);
       t[h] = id;
-      S.falls[j + "-" + h] = Date.now();
+      S.pop = j + "-" + h;
     }
   } else if (S.tool === "remove") {
     if (c[at] != null) {
       snap();
       c[at] = null;
-      delete S.falls[i + "-" + at];
       trim(c);
     }
   } else if (c[at] == null) S.err = "Clique em um bloco para pintar.";
@@ -765,7 +547,6 @@ const tool = (t) => {
 const undo = () => {
   if (S.hist.length) {
     S.build = JSON.parse(S.hist.pop());
-    S.falls = {};
     queueSave();
   }
   draw();
@@ -816,7 +597,7 @@ addEventListener("pointermove", (e) => {
   S.tilt = Math.min(80, Math.max(30, drag.t - dy * 0.3)); // arrastar para baixo = visão mais de cima
   const w = drag.st.querySelector(".world");
   if (!w) return;
-  w.style.transform = worldTransform();
+  w.style.transform = `translateY(18px) rotateX(${S.tilt}deg) rotateZ(${45 + S.rot * 90}deg)`;
   [
     ["--sfr", 90],
     ["--srt", 0],
