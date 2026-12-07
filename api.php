@@ -21,16 +21,6 @@ CREATE TABLE IF NOT EXISTS blocks(id INTEGER PRIMARY KEY,name,color,price INT);
 CREATE TABLE IF NOT EXISTS inv(user_id INT,block_id INT,qty INT,PRIMARY KEY(user_id,block_id));");
 try { $db->exec("ALTER TABLE users ADD COLUMN world TEXT DEFAULT 'Meu mundo'"); } catch (Exception $e) {}
 try { $db->exec("ALTER TABLE users ADD COLUMN combo INT DEFAULT 0"); } catch (Exception $e) {} // acertos seguidos (5 = baú)
-try { $db->exec("ALTER TABLE users ADD COLUMN area INT DEFAULT 8"); } catch (Exception $e) {} // largura do terreno (NxN)
-try { $db->exec("ALTER TABLE users ADD COLUMN maxh INT DEFAULT 4"); } catch (Exception $e) {} // altura máxima
-
-try { $db->exec("ALTER TABLE users ADD COLUMN avatar TEXT DEFAULT '{}'"); } catch (Exception $e) {} // personagem do perfil
-
-// Personagem: parte => quantidade de opções (mesma ordem das listas do app.js)
-$AVATAR = ['skin' => 6, 'hair' => 7, 'hairColor' => 8, 'eyes' => 5, 'eyeColor' => 5, 'mouth' => 5, 'nose' => 4];
-
-// Melhorias da loja: cada compra aumenta 1 nível, até o limite (coluna => [preço, máximo])
-$UPGRADES = ['maxh' => ['price' => 20, 'max' => 8], 'area' => ['price' => 20, 'max' => 12]];
 
 // Interesses (tag => rótulo) – fonte única, enviada ao front
 $INTERESTS = ['slow'=>'Vídeos mais lentos','short'=>'Vídeos mais curtos','logic'=>'Atividades mais lógicas','interactive'=>'Exercícios interativos','visual'=>'Explicações visuais','practical'=>'Exemplos práticos','focus'=>'Modo foco','steps'=>'Quebra de tarefas','simple'=>'Linguagem simples','positive'=>'Reforço positivo','pace'=>'Personalização de ritmo','images'=>'Conteúdo com imagens','sensory'=>'Apoio sensorial','context'=>'Conteúdo contextualizado'];
@@ -79,59 +69,26 @@ if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 2) {
   $db->exec('PRAGMA user_version = 2');
 }
 
-// Migração 3: novas atividades (vale para bancos novos e antigos).
+// Migração 3: lições de 5 etapas (mais 8 atividades) + 1 bloco especial desbloqueado por lição concluída.
 if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 3) {
   $db->exec('BEGIN IMMEDIATE');
   if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 3) {
-    // [matéria, título, pergunta, opções, índice da resposta, tags]
+    try { $db->exec("ALTER TABLE blocks ADD COLUMN lesson_key TEXT"); } catch (Exception $e) {}
     $more = [
-      ['Matemática','Soma de dezenas','Quanto é 24 + 13?',[27,36,37,47],2,'steps,logic,pace'],
-      ['Matemática','Subtração de dezenas','Quanto é 50 − 20?',[20,30,40,70],1,'simple,focus,short'],
-      ['Matemática','Dobro','Qual é o dobro de 9?',[11,16,18,19],2,'simple,positive,logic'],
-      ['Matemática','Tabuada do 7','Quanto é 7 × 8?',[48,54,56,64],2,'logic,steps,interactive'],
-      ['Matemática','Repartir','12 balas divididas igualmente entre 4 amigos. Quantas cada um recebe?',[2,3,4,8],1,'practical,context,visual'],
-      ['Matemática','Metade','Qual é a metade de 30?',[10,12,15,20],2,'simple,slow,positive'],
-      ['Matemática','Formas','Quantos lados tem um triângulo?',[2,3,4,5],1,'visual,images,sensory'],
-      ['Matemática','Horas','Quantos minutos há em 2 horas?',[60,100,120,200],2,'practical,context,steps'],
-      ['Matemática','Frações','Uma pizza tem 4 fatias iguais e você come 1. Que fração você comeu?',['1/2','1/3','1/4','4/1'],2,'visual,images,context'],
-      ['Inglês','Família','Como se diz "mãe" em inglês?',['Father','Mother','Sister','Brother'],1,'simple,context,positive'],
-      ['Inglês','Frutas','Qual é "maçã" em inglês?',['Banana','Grape','Apple','Orange'],2,'images,visual,simple'],
-      ['Inglês','Escola','O que significa "book"?',['Caneta','Livro','Mesa','Mochila'],1,'practical,short,focus'],
-      ['Inglês','Dias da semana','Como se diz "segunda-feira" em inglês?',['Sunday','Monday','Friday','Tuesday'],1,'steps,slow,pace'],
-      ['Inglês','Pronomes','Qual pronome significa "ela"?',['He','She','It','They'],1,'logic,simple,steps'],
-      ['Inglês','He e She','Complete: She ___ my friend.',['am','is','are','be'],1,'logic,focus,interactive'],
-      ['Inglês','Perguntas','O que significa "What is your name?"',['Quantos anos você tem?','Qual é o seu nome?','Onde você mora?','Como você está?'],1,'context,practical,interactive'],
-      ['Inglês','Educação','Como se diz "obrigado" em inglês?',['Please','Sorry','Thank you','Hello'],2,'positive,practical,short'],
-      ['Inglês','Corpo','Qual é "mão" em inglês?',['Foot','Head','Hand','Eye'],2,'images,sensory,visual'],
+      ['Matemática','Dobro','Qual é o dobro de 9?',[16,18,19,81],1,'simple,logic,focus'],
+      ['Matemática','Metade','Qual é a metade de 20?',[5,10,15,40],1,'visual,simple,images'],
+      ['Matemática','Dezenas','Quanto é 30 + 20?',[40,50,60,70],1,'simple,steps,short'],
+      ['Matemática','Troco','Você paga R$ 20 em algo que custa R$ 12. Qual é o troco?',['R$ 6','R$ 8','R$ 10','R$ 12'],1,'practical,context,positive'],
+      ['Inglês','Frutas','Como se diz "maçã" em inglês?',['Apple','Banana','Grape','Orange'],0,'images,visual,simple'],
+      ['Inglês','Família','Qual é "mãe" em inglês?',['Father','Sister','Mother','Brother'],2,'context,simple,positive'],
+      ['Inglês','Dias da semana','Como se diz "segunda-feira" em inglês?',['Sunday','Monday','Tuesday','Friday'],1,'steps,pace,logic'],
+      ['Inglês','Contrações','Qual é a contração de "I am"?',["I'm","I'd","I'll","I've"],0,'steps,logic,focus'],
     ];
-    $st = $db->prepare("INSERT INTO activities(subject,title,q,options,answer,tags) VALUES(?,?,?,?,?,?)");
-    foreach ($more as $s) { $s[3] = json_encode($s[3], JSON_UNESCAPED_UNICODE); $st->execute($s); }
+    $st = $db->prepare("INSERT INTO activities(subject,title,q,options,answer,tags) SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM activities WHERE subject=? AND title=?)");
+    foreach ($more as $m) { $m[3] = json_encode($m[3], JSON_UNESCAPED_UNICODE); $st->execute([$m[0],$m[1],$m[2],$m[3],$m[4],$m[5],$m[0],$m[1]]); }
+    $st = $db->prepare("INSERT INTO blocks(name,color,price,cat,lesson_key) SELECT ?,?,0,'special',? WHERE NOT EXISTS (SELECT 1 FROM blocks WHERE lesson_key=?)");
+    foreach ([['Esmeralda','#2fbf71','Matemática:0'],['Rubi','#d6334b','Matemática:1'],['Safira','#3b6cf0','Inglês:0'],['Ametista','#9b5de5','Inglês:1']] as $b) $st->execute([$b[0],$b[1],$b[2],$b[2]]);
     $db->exec('PRAGMA user_version = 3');
-  }
-  $db->exec('COMMIT');
-}
-
-// Migração 4: novos blocos de construção com textura.
-if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 4) {
-  $db->exec('BEGIN IMMEDIATE');
-  if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 4) {
-    // [nome, cor, preço, textura]
-    $st = $db->prepare("INSERT INTO blocks(name,color,price,tex,cat) VALUES(?,?,?,?,'build')");
-    foreach ([
-      ['Terra','#8a5f3c',2,'dirt'],
-      ['Areia','#e6d39a',3,'sand'],
-      ['Folhas','#3f8a3a',3,'leaves'],
-      ['Tábuas','#c4915a',4,'planks'],
-      ['Neve','#f3f8fb',4,'snow'],
-      ['Gelo','#a8dcf5',5,'ice'],
-      ['Carvão','#596064',5,'coal'],
-      ['Cacto','#3f8f45',5,'cactus'],
-      ['Abóbora','#e8861e',6,'pumpkin'],
-      ['Lava','#e8581a',8,'lava'],
-      ['Obsidiana','#1d1530',9,'obsidian'],
-      ['Diamante','#3fd6dc',12,'diamond'],
-    ] as $b) $st->execute($b);
-    $db->exec('PRAGMA user_version = 4');
   }
   $db->exec('COMMIT');
 }
@@ -159,11 +116,8 @@ function openChest($uid) {
 
 function state() {
   global $today;
-  $u = q("SELECT id,name,email,crystals,xp,streak,last_day,tags,build,world,combo,area,maxh,avatar FROM users WHERE id=?", [$_SESSION['uid'] ?? 0])->fetch();
+  $u = q("SELECT id,name,email,crystals,xp,streak,last_day,tags,build,world,combo FROM users WHERE id=?", [$_SESSION['uid'] ?? 0])->fetch();
   if (!$u) return null;
-  $u['avatar'] = (object) (json_decode($u['avatar'] ?? '{}', true) ?: []);
-  $u['area'] = (int) $u['area'];
-  $u['maxh'] = (int) $u['maxh'];
   $u['tags'] = json_decode($u['tags'], true);
   $u['build'] = json_decode($u['build'], true);
   // sequência quebrada se passou mais de 1 dia sem atividade
@@ -171,8 +125,7 @@ function state() {
   $u['today'] = (int) q("SELECT COUNT(*) FROM done WHERE user_id=? AND day=?", [$u['id'], $today])->fetchColumn();
   $inv = [];
   foreach (q("SELECT block_id,qty FROM inv WHERE user_id=?", [$u['id']])->fetchAll() as $r) $inv[$r['block_id']] = (int) $r['qty'];
-  global $UPGRADES;
-  return ['user' => $u, 'inv' => $inv, 'upgrades' => $UPGRADES, 'blocks' => q("SELECT * FROM blocks ORDER BY id")->fetchAll()];
+  return ['user' => $u, 'inv' => $inv, 'blocks' => q("SELECT * FROM blocks ORDER BY id")->fetchAll()];
 }
 
 if ($a === 'register') {
@@ -201,25 +154,15 @@ if ($a === 'interests') {
   q("UPDATE users SET tags=? WHERE id=?", [json_encode($t), $uid]); out(['ok' => 1]);
 }
 
-if ($a === 'avatar') {
-  $av = [];
-  foreach ($AVATAR as $k => $n) {
-    $v = $in['avatar'][$k] ?? 0;
-    if (!is_int($v) || $v < 0 || $v >= $n) out(['error' => 'Personagem inválido.'], 422);
-    $av[$k] = $v;
-  }
-  q("UPDATE users SET avatar=? WHERE id=?", [json_encode($av), $uid]); out(['ok' => 1]);
-}
-
 if ($a === 'feed') {
   // Algoritmo: pontua cada atividade pelas tags em comum com os interesses; mais relevantes primeiro.
   $mine = $S['user']['tags'];
   $done = array_column(q("SELECT activity_id FROM done WHERE user_id=?", [$uid])->fetchAll(), 'activity_id');
   $list = [];
-  $LES = ['Matemática' => ['Operações do dia a dia', 'Padrões e compras', 'Contas maiores', 'Multiplicar e repartir', 'Formas, tempo e frações'], 'Inglês' => ['Primeiras palavras', 'Frases e números', 'Família, frutas e escola', 'Dias e pronomes', 'Conversas e corpo']]; $n = [];
+  $LES = ['Matemática' => ['Operações do dia a dia', 'Compras e números'], 'Inglês' => ['Primeiras palavras', 'Frases do dia a dia']]; $n = [];
   foreach (q("SELECT id,subject,title,q,options,tags FROM activities ORDER BY id")->fetchAll() as $r) {
-    $k = $n[$r['subject']] = ($n[$r['subject']] ?? -1) + 1; // cada lição = 3 etapas
-    $r['lesson'] = intdiv($k, 3); $r['ltitle'] = $LES[$r['subject']][$r['lesson']] ?? 'Lição';
+    $k = $n[$r['subject']] = ($n[$r['subject']] ?? -1) + 1; // cada lição = 5 etapas
+    $r['lesson'] = intdiv($k, 5); $r['ltitle'] = $LES[$r['subject']][$r['lesson']] ?? 'Lição';
     $tags = explode(',', $r['tags']);
     $r['options'] = json_decode($r['options'], true);
     $r['match'] = array_values(array_intersect($tags, $mine));
@@ -243,6 +186,20 @@ if ($a === 'answer') {
     $r['crystals'] = 2; $r['xp'] = 10;
     q("INSERT INTO done VALUES(?,?,?)", [$uid, $act['id'], $today]);
     q("UPDATE users SET crystals=crystals+2,xp=xp+10,streak=?,last_day=? WHERE id=?", [$streak, $today, $uid]);
+    // lição concluída (todas as etapas feitas) -> desbloqueia o bloco especial dela
+    $ids = array_map('intval', array_column(q("SELECT id FROM activities WHERE subject=? ORDER BY id", [$act['subject']])->fetchAll(), 'id'));
+    $pos = array_search((int) $act['id'], $ids, true);
+    if ($pos !== false) {
+      $les = intdiv($pos, 5); $grp = array_slice($ids, $les * 5, 5);
+      $nd = (int) q("SELECT COUNT(*) FROM done WHERE user_id=? AND activity_id IN (" . implode(',', $grp) . ")", [$uid])->fetchColumn();
+      if ($nd === count($grp)) {
+        $sb = q("SELECT id,name,color,tex,cat FROM blocks WHERE lesson_key=?", [$act['subject'] . ':' . $les])->fetch();
+        if ($sb && !q("SELECT 1 FROM inv WHERE user_id=? AND block_id=?", [$uid, $sb['id']])->fetch()) {
+          q("INSERT INTO inv VALUES(?,?,1)", [$uid, $sb['id']]);
+          $r['unlock'] = $sb;
+        }
+      }
+    }
   } elseif ($ok) {
     // prática (já concluída antes): +1 cristal por acerto, sem XP
     $r['crystals'] = 1;
@@ -259,36 +216,14 @@ if ($a === 'answer') {
 if ($a === 'buy') {
   $b = q("SELECT * FROM blocks WHERE id=?", [$in['id'] ?? 0])->fetch();
   if (!$b) out(['error' => 'Bloco inexistente.'], 404);
+  if ($b['cat'] === 'special') out(['error' => 'Este bloco é desbloqueado ao concluir uma lição.'], 403);
   if ($S['user']['crystals'] < $b['price']) out(['error' => 'Cristais insuficientes. Faça mais atividades!'], 402);
   q("UPDATE users SET crystals=crystals-? WHERE id=?", [$b['price'], $uid]);
   q("INSERT INTO inv VALUES(?,?,1) ON CONFLICT(user_id,block_id) DO UPDATE SET qty=qty+1", [$uid, $b['id']]);
   out(['ok' => 1]);
 }
 
-if ($a === 'upgrade') {
-  $k = $in['type'] ?? '';
-  if (!is_string($k) || !isset($UPGRADES[$k])) out(['error' => 'Melhoria inexistente.'], 404);
-  ['price' => $price, 'max' => $max] = $UPGRADES[$k];
-  $db->exec('BEGIN IMMEDIATE');
-  $u = q("SELECT crystals,area,maxh,build FROM users WHERE id=?", [$uid])->fetch();
-  $error = $u[$k] >= $max ? 'Essa melhoria já está no nível máximo.' : ($u['crystals'] < $price ? 'Cristais insuficientes. Faça mais atividades!' : null);
-  if ($error) { $db->exec('ROLLBACK'); out(['error' => $error], 422); }
-  q("UPDATE users SET crystals=crystals-?,$k=$k+1 WHERE id=?", [$price, $uid]); // $k vem da lista fixa acima
-  if ($k === 'area') {
-    // reposiciona os blocos para que continuem na mesma linha e coluna no terreno maior
-    $n = (int) $u['area']; $new = array_fill(0, ($n + 1) * ($n + 1), []);
-    foreach (json_decode($u['build'], true) ?: [] as $i => $cell) if ($i < $n * $n) $new[intdiv($i, $n) * ($n + 1) + $i % $n] = $cell;
-    q("UPDATE users SET build=? WHERE id=?", [json_encode($new), $uid]);
-  }
-  $db->exec('COMMIT');
-  out(['ok' => 1]);
-}
-
 if ($a === 'save') {
-  // Respeita o tamanho do terreno e a altura que o usuário possui
-  $build = $in['build'] ?? [];
-  if (!is_array($build) || count($build) > $S['user']['area'] ** 2) out(['error' => 'Construção maior que o seu terreno.'], 422);
-  foreach ($build as $cell) if (!is_array($cell) || count($cell) > $S['user']['maxh']) out(['error' => 'Construção acima da sua altura máxima.'], 422);
   // Só salva se a construção usa apenas blocos que o usuário possui
   $use = [];
   foreach ($in['build'] ?? [] as $cell) foreach ((array) $cell as $id) { if ($id === null) continue; /* camada vazia */ $use[$id] = ($use[$id] ?? 0) + 1; }
