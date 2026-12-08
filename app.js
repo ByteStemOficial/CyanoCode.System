@@ -452,12 +452,11 @@ const VIEWS = {
         cls = d ? "dn" : cur ? "cur" : "open";
       return `<div class="pn ${x > 0 ? "ml" : "mr"}" style="--x:${x}px">
         ${cur ? '<span class="start">CONTINUAR</span>' : ""}
-        <button class="node-btn ${cls}" onclick="start(${k})" aria-label="${esc(l[0].ltitle)}${d ? ", concluída" : ""}"><span aria-hidden="true">${d ? "✓" : "★"}</span></button>
-        <span class="pl">${esc(l[0].ltitle)}${sc && !d ? '<span class="badge">Para você</span>' : ""}<small>${d ? "Concluído · refazer vale +1 cristal por acerto" : l.length + " etapas · +" + l.length * 2 + " cristais"}</small></span>
-        ${cur ? '<img class="path-mascot" src="public/mascote.gif" alt="" width="76" height="76" />' : ""}
+        <button class="node-btn ${cls}" onclick="start(${k})" aria-label="${esc(l[0].ltitle)}${d ? ", concluída" : ""}"><span aria-hidden="true">${d ? "✓" : cur ? "★" : "?"}</span></button>
+        <span class="pl">${esc(l[0].ltitle)}${sc && !d ? '<span class="badge">Para você</span>' : ""}</span>
       </div>`;
     }).join("")}
-      <div class="pn mr" style="--x:0px"><button class="node-btn chest" onclick="go('atelier')" aria-label="Ir para o meu Ateliê"><span aria-hidden="true">🧱</span></button><span class="pl">Meu Ateliê<small>Seu mundo está esperando.</small></span></div>
+      <div class="pn mr" style="--x:0px"><button class="node-btn chest" onclick="go('atelier')" aria-label="Ir para o meu Ateliê"><span aria-hidden="true">🧱</span></button><span class="pl">Meu Ateliê</span></div>
     </div>`;
   },
 
