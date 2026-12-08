@@ -1551,3 +1551,90 @@ body.dragging-blk * {
     transform: translate(-50%, -20%) scale(0.2);
   }
 }
+
+/* ===== personagem customizável ===== */
+.avatar {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  box-shadow: none;
+  font-size: inherit;
+}
+.avatar:active {
+  box-shadow: none;
+}
+.av {
+  --sz: 48px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--sz);
+  height: var(--sz);
+  border-radius: 28%;
+  background: var(--bg);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+  font-size: calc(var(--sz) * 0.62);
+  line-height: 1;
+}
+.av.big {
+  --sz: 112px;
+}
+.av-x {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  line-height: 1;
+}
+.av-x.top {
+  top: -20%;
+  font-size: 0.62em;
+}
+.av-x.eyes {
+  top: 26%;
+  font-size: 0.7em;
+}
+.prof-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 10px 0 16px;
+}
+.prof-head h1 {
+  margin: 0;
+}
+.av-stage {
+  display: grid;
+  place-items: center;
+  padding: 36px 0 22px;
+}
+.av-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.av-opt {
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  border-radius: 16px;
+  background: #fff;
+  border: 2px solid var(--line);
+  box-shadow: 0 3px 0 var(--line);
+}
+.av-opt.on {
+  border-color: var(--cyd);
+  background: var(--soft);
+  box-shadow: 0 3px 0 var(--cyd);
+}
+.av-opt .sw {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.12);
+}

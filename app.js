@@ -85,8 +85,12 @@ async function go(v) {
   }
   if (v === "trail" || v === "practice")
     S.feed = await (await fetch("api.php?a=feed")).json();
-  if ((v === "interests" || v === "profile") && !S.meta)
-    S.meta = (await (await fetch("api.php?a=meta")).json()).interests;
+  if ((v === "interests" || v === "profile" || v === "customize") && !S.meta) {
+    const m = await (await fetch("api.php?a=meta")).json();
+    S.meta = m.interests;
+    S.avOpts = m.avatar;
+  }
+  if (v === "customize") S.avDraft = { ...avOf() };
   if (v === "interests") S.sel = new Set(S.u.tags);
   draw();
 }
@@ -148,9 +152,28 @@ function burst() {
 }
 const head = (t, s) =>
   `<div class="row sp"><div><h1>${t}</h1><p class="sub">${s}</p></div></div>`;
+// Personagem (avatar): animal + cor de fundo + acessório, salvo na conta
+const AV0 = { animal: "🐵", bg: "#00b8c8", acc: "" };
+const ACC_POS = { "👓": "eyes", "🕶️": "eyes" };
+const avOf = () => ({ ...AV0, ...((S.u && S.u.avatar) || {}) });
+const avatarHTML = (a, cls = "") =>
+  `<span class="av ${cls}" style="--bg:${a.bg}" aria-hidden="true"><span class="av-a">${a.animal}</span>${a.acc ? `<span class="av-x ${ACC_POS[a.acc] || "top"}">${a.acc}</span>` : ""}</span>`;
+function pickAv(k, i) {
+  S.avDraft[{ animals: "animal", colors: "bg", accs: "acc" }[k]] =
+    S.avOpts[k][i][0];
+  draw();
+}
+async function saveAv() {
+  const r = await api("avatar", S.avDraft);
+  if (r.error) {
+    S.err = r.error;
+    return draw();
+  }
+  go("profile");
+}
 // Barra superior: perfil (ícone do personagem) no canto esquerdo + sequência e cristais
 const topbar = () =>
-  `<div class="topbar"><button class="avatar ${S.view === "profile" ? "on" : ""}" onclick="go('profile')" aria-label="Meu perfil">🙂</button>
+  `<div class="topbar"><button class="avatar ${S.view === "profile" ? "on" : ""}" onclick="go('profile')" aria-label="Meu perfil e personagem">${avatarHTML(avOf())}</button>
   <div class="stat"><img class="flame" src="public/flame.gif" alt="" width="28" height="28" /> ${S.u.streak}<span class="sr"> ${S.u.streak === 1 ? "dia" : "dias"} seguidos</span></div><div class="stat sun">💎 ${S.u.crystals}<span class="sr"> cristais</span></div></div>`;
 const OFF = [0, 46, 70, 46, 0, -46, -70, -46];
 const err = () =>
@@ -387,7 +410,27 @@ const VIEWS = {
     }`;
   },
 
-  profile: () => `<h1>${esc(S.u.name)}</h1><p class="sub">${esc(S.u.email)}</p>
+  customize: () => {
+    const d = S.avDraft,
+      o = S.avOpts,
+      opts = (k, key, fn) =>
+        o[k]
+          .map(
+            ([v, l], i) =>
+              `<button class="av-opt ${d[key] === v ? "on" : ""}" aria-pressed="${d[key] === v}" aria-label="${esc(l)}" onclick="pickAv('${k}',${i})">${fn(v)}</button>`,
+          )
+          .join("");
+    return `<h1>Seu personagem</h1><p class="sub">Escolha como você aparece no app.</p>
+    <div class="av-stage">${avatarHTML(d, "big")}</div>
+    <h2>Personagem</h2><div class="av-opts">${opts("animals", "animal", (v) => v)}</div>
+    <h2 class="mt">Cor de fundo</h2><div class="av-opts">${opts("colors", "bg", (v) => `<span class="sw" style="background:${v}"></span>`)}</div>
+    <h2 class="mt">Acessório</h2><div class="av-opts">${opts("accs", "acc", (v) => v || "✕")}</div>
+    ${err()}<button class="btn mt" onclick="saveAv()">Salvar personagem</button><button class="btn alt" onclick="go('profile')">Cancelar</button>`;
+  },
+
+  profile:
+    () => `<div class="prof-head">${avatarHTML(avOf(), "big")}<div><h1>${esc(S.u.name)}</h1><p class="sub">${esc(S.u.email)}</p></div></div>
+    <button class="btn" onclick="go('customize')">🎨 Customizar personagem</button>
     <div class="grid2"><div class="prod"><h2><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
     <h2 class="mt">Seus interesses</h2><div class="chips">${S.u.tags.map((t) => `<span class="chip on">${S.meta[t]}</span>`).join("") || '<p class="sub">Nenhum interesse escolhido ainda.</p>'}</div>
     <button class="btn alt" onclick="go('interests')">Editar interesses</button><button class="btn alt" onclick="logout()">Sair</button>`,

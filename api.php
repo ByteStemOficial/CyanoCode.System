@@ -20,10 +20,18 @@ CREATE TABLE IF NOT EXISTS done(user_id INT,activity_id INT,day TEXT,PRIMARY KEY
 CREATE TABLE IF NOT EXISTS blocks(id INTEGER PRIMARY KEY,name,color,price INT);
 CREATE TABLE IF NOT EXISTS inv(user_id INT,block_id INT,qty INT,PRIMARY KEY(user_id,block_id));");
 try { $db->exec("ALTER TABLE users ADD COLUMN world TEXT DEFAULT 'Meu mundo'"); } catch (Exception $e) {}
-try { $db->exec("ALTER TABLE users ADD COLUMN combo INT DEFAULT 0"); } catch (Exception $e) {} // acertos seguidos (5 = baú)
+try { $db->exec("ALTER TABLE users ADD COLUMN combo INT DEFAULT 0"); } catch (Exception $e) {}
+try { $db->exec("ALTER TABLE users ADD COLUMN avatar TEXT DEFAULT '{}'"); } catch (Exception $e) {} // personagem: {animal,bg,acc} // acertos seguidos (5 = baú)
 
 // Interesses (tag => rótulo) – fonte única, enviada ao front
 $INTERESTS = ['slow'=>'Vídeos mais lentos','short'=>'Vídeos mais curtos','logic'=>'Atividades mais lógicas','interactive'=>'Exercícios interativos','visual'=>'Explicações visuais','practical'=>'Exemplos práticos','focus'=>'Modo foco','steps'=>'Quebra de tarefas','simple'=>'Linguagem simples','positive'=>'Reforço positivo','pace'=>'Personalização de ritmo','images'=>'Conteúdo com imagens','sensory'=>'Apoio sensorial','context'=>'Conteúdo contextualizado'];
+
+// Opções do personagem [valor, rótulo] – fonte única, enviada ao front
+$AVATAR = [
+  'animals' => [['🐵','Macaco'],['🐶','Cachorro'],['🐱','Gato'],['🐼','Panda'],['🦊','Raposa'],['🐸','Sapo'],['🦁','Leão'],['🐯','Tigre'],['🐰','Coelho'],['🐻','Urso'],['🐨','Coala'],['🐷','Porquinho'],['🐧','Pinguim'],['🦄','Unicórnio'],['🐙','Polvo'],['🤖','Robô']],
+  'colors' => [['#00b8c8','Ciano'],['#ffc757','Dourado'],['#ff8fb1','Rosa'],['#7bd88f','Verde'],['#b58cf2','Roxo'],['#ff9b54','Laranja'],['#6ea8ff','Azul'],['#ff6b6b','Vermelho'],['#8fa3ad','Cinza']],
+  'accs' => [['','Nenhum'],['🎩','Cartola'],['👑','Coroa'],['🧢','Boné'],['🎀','Laço'],['🎧','Fones'],['👓','Óculos'],['🕶️','Óculos escuros']],
+];
 
 if (!$db->query("SELECT 1 FROM activities LIMIT 1")->fetch()) {
   // [matéria, título, pergunta, opções, índice da resposta, tags]
@@ -116,10 +124,11 @@ function openChest($uid) {
 
 function state() {
   global $today;
-  $u = q("SELECT id,name,email,crystals,xp,streak,last_day,tags,build,world,combo FROM users WHERE id=?", [$_SESSION['uid'] ?? 0])->fetch();
+  $u = q("SELECT id,name,email,crystals,xp,streak,last_day,tags,build,world,combo,avatar FROM users WHERE id=?", [$_SESSION['uid'] ?? 0])->fetch();
   if (!$u) return null;
   $u['tags'] = json_decode($u['tags'], true);
   $u['build'] = json_decode($u['build'], true);
+  $u['avatar'] = json_decode($u['avatar'] ?: '{}', true) ?: (object) [];
   // sequência quebrada se passou mais de 1 dia sem atividade
   if ($u['last_day'] && $u['last_day'] < date('Y-m-d', strtotime('-1 day'))) $u['streak'] = 0;
   $u['today'] = (int) q("SELECT COUNT(*) FROM done WHERE user_id=? AND day=?", [$u['id'], $today])->fetchColumn();
@@ -141,7 +150,7 @@ if ($a === 'login') {
   $_SESSION['uid'] = $u['id']; out(['ok' => 1]);
 }
 if ($a === 'logout') { session_destroy(); out(['ok' => 1]); }
-if ($a === 'meta') out(['interests' => $INTERESTS]);
+if ($a === 'meta') out(['interests' => $INTERESTS, 'avatar' => $AVATAR]);
 
 $S = state();
 if (!$S) out(['error' => 'auth'], 401);
@@ -152,6 +161,16 @@ if ($a === 'me') out($S);
 if ($a === 'interests') {
   $t = array_values(array_intersect(array_keys($INTERESTS), $in['tags'] ?? []));
   q("UPDATE users SET tags=? WHERE id=?", [json_encode($t), $uid]); out(['ok' => 1]);
+}
+
+if ($a === 'avatar') {
+  global $AVATAR; $v = [];
+  foreach (['animal' => 'animals', 'bg' => 'colors', 'acc' => 'accs'] as $k => $list) {
+    $val = $in[$k] ?? null;
+    if (!is_string($val) || !in_array($val, array_column($AVATAR[$list], 0), true)) out(['error' => 'Opção de personagem inválida.'], 422);
+    $v[$k] = $val;
+  }
+  q("UPDATE users SET avatar=? WHERE id=?", [json_encode($v, JSON_UNESCAPED_UNICODE), $uid]); out(['ok' => 1]);
 }
 
 if ($a === 'feed') {
