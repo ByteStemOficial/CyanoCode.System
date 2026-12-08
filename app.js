@@ -443,15 +443,15 @@ const VIEWS = {
     <div class="row"><div class="pill"><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>
     <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, DAILY)} / ${DAILY} etapas</span></div><div class="bar"><b style="width:${pct}%"></b></div>
     <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
-    <div class="unit"><div><small>UNIDADE 01 · ${S.subject.toUpperCase()}</small><b>${unitTitle}</b></div><span class="unit-ico" aria-hidden="true">📘</span></div>
-    <div class="path">${L.map((l, k) => {
+    <button class="unit" aria-expanded="${!S.closed}" aria-controls="path" onclick="S.closed=!S.closed;draw()"><span class="unit-txt"><small>UNIDADE 01 · ${S.subject.toUpperCase()}</small><b>${unitTitle}</b></span><span class="unit-ico" aria-hidden="true">${S.closed ? "📁" : "📂"}</span></button>
+    <div class="path" id="path"${S.closed ? " hidden" : ""}>${L.map((l, k) => {
       const d = l.every((a) => a.done),
         cur = k === nx,
         x = OFF[k % OFF.length],
         sc = l.reduce((n, a) => n + a.score, 0),
         cls = d ? "dn" : cur ? "cur" : "open";
       return `<div class="pn ${x > 0 ? "ml" : "mr"}" style="--x:${x}px">
-        ${cur ? '<span class="start">COMEÇAR</span>' : ""}
+        ${cur ? '<span class="start">CONTINUAR</span>' : ""}
         <button class="node-btn ${cls}" onclick="start(${k})" aria-label="${esc(l[0].ltitle)}${d ? ", concluída" : ""}"><span aria-hidden="true">${d ? "✓" : "★"}</span></button>
         <span class="pl">${esc(l[0].ltitle)}${sc && !d ? '<span class="badge">Para você</span>' : ""}<small>${d ? "Concluído · refazer vale +1 cristal por acerto" : l.length + " etapas · +" + l.length * 2 + " cristais"}</small></span>
         ${cur ? '<img class="path-mascot" src="public/mascote.gif" alt="" width="76" height="76" />' : ""}

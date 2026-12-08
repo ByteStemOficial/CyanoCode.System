@@ -1501,9 +1501,11 @@ body.dragging-blk * {
   white-space: nowrap;
 }
 .unit {
-  position: sticky;
-  top: 8px;
-  z-index: 5;
+  width: 100%;
+  border: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1514,6 +1516,13 @@ body.dragging-blk * {
   background: var(--cyd);
   color: #fff;
   box-shadow: 0 5px 0 #006a75;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
+}
+.unit:active {
+  transform: translateY(4px) !important;
+  box-shadow: 0 1px 0 #006a75 !important;
 }
 .unit small {
   display: block;
@@ -1549,10 +1558,10 @@ body.dragging-blk * {
   transform: translateX(var(--x));
 }
 .node-btn {
-  width: 80px;
-  height: 72px;
+  width: 76px;
+  height: 76px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 22px;
   display: grid;
   place-items: center;
   font-size: 32px;
@@ -1565,8 +1574,8 @@ body.dragging-blk * {
     box-shadow 0.12s;
 }
 .node-btn.dn {
-  background: var(--gold);
-  box-shadow: 0 8px 0 #d99a1f;
+  background: var(--cy);
+  box-shadow: 0 8px 0 var(--cyd);
 }
 .node-btn.cur {
   background: var(--cy);
@@ -1656,4 +1665,10 @@ body.dragging-blk * {
 }
 .pn.mr .path-mascot {
   left: calc(50% + 78px);
+}
+.path[hidden] {
+  display: none;
+}
+.path {
+  animation: up 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
