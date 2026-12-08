@@ -431,21 +431,34 @@ const VIEWS = {
 
   trail: () => {
     const subs = [...new Set(S.feed.map((a) => a.subject))],
-      L = lessonsOf(S.subject),
+      L = pathOf(S.subject),
       pct = Math.min(100, (S.u.today / DAILY) * 100),
-      nx = L.findIndex((l) => !l.every((a) => a.done));
-    return `${head("Sua trilha", "Aprender vira criação.")}
-    <div class="row mt"><div class="pill"><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>
+      nx = L.findIndex((l) => !l.every((a) => a.done)),
+      OFF = [0, 44, 64, 44, 0, -44, -64, -44],
+      unitTitle =
+        S.subject === "Inglês"
+          ? "O inglês ao seu redor"
+          : "A matemática ao seu redor";
+    return `<h1 class="sr">Sua trilha</h1>
+    <div class="row"><div class="pill"><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>
     <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, DAILY)} / ${DAILY} etapas</span></div><div class="bar"><b style="width:${pct}%"></b></div>
     <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
-    <h2 class="mt">${S.subject === "Inglês" ? "O inglês ao seu redor" : "A matemática ao seu redor"}</h2><p class="tag">UNIDADE 01 · ${S.subject.toUpperCase()}</p>
-    ${L.map((l, k) => {
+    <div class="unit"><div><small>UNIDADE 01 · ${S.subject.toUpperCase()}</small><b>${unitTitle}</b></div><span class="unit-ico" aria-hidden="true">📘</span></div>
+    <div class="path">${L.map((l, k) => {
       const d = l.every((a) => a.done),
-        sc = l.reduce((n, a) => n + a.score, 0);
-      return `<button class="step ${d ? "dn" : k === nx ? "go" : ""}" onclick="start(${k})"><span class="node">${d ? "✓" : "▶"}</span>
-      <span><b>${esc(l[0].ltitle)}</b>${sc && !d ? '<span class="badge">Para você</span>' : ""}<small>${d ? "Concluído · refazer vale +1 cristal por acerto" : l.length + " etapas · +" + l.length * 2 + " cristais"}</small></span></button>`;
+        cur = k === nx,
+        x = OFF[k % OFF.length],
+        sc = l.reduce((n, a) => n + a.score, 0),
+        cls = d ? "dn" : cur ? "cur" : "open";
+      return `<div class="pn ${x > 0 ? "ml" : "mr"}" style="--x:${x}px">
+        ${cur ? '<span class="start">COMEÇAR</span>' : ""}
+        <button class="node-btn ${cls}" onclick="start(${k})" aria-label="${esc(l[0].ltitle)}${d ? ", concluída" : ""}"><span aria-hidden="true">${d ? "✓" : "★"}</span></button>
+        <span class="pl">${esc(l[0].ltitle)}${sc && !d ? '<span class="badge">Para você</span>' : ""}<small>${d ? "Concluído · refazer vale +1 cristal por acerto" : l.length + " etapas · +" + l.length * 2 + " cristais"}</small></span>
+        ${cur ? '<img class="path-mascot" src="public/mascote.gif" alt="" width="76" height="76" />' : ""}
+      </div>`;
     }).join("")}
-    <button class="btn" style="background:var(--ink);color:#fff;text-align:left" onclick="go('atelier')"><b>Ir para o meu Ateliê</b><br><small>Seu mundo está esperando.</small></button>`;
+      <div class="pn mr" style="--x:0px"><button class="node-btn chest" onclick="go('atelier')" aria-label="Ir para o meu Ateliê"><span aria-hidden="true">🧱</span></button><span class="pl">Meu Ateliê<small>Seu mundo está esperando.</small></span></div>
+    </div>`;
   },
 
   act: () => {
@@ -611,8 +624,10 @@ const lessonsOf = (s) => {
         y.reduce((n, a) => n + a.score, 0) - x.reduce((n, a) => n + a.score, 0),
     );
 };
+// trilha na ordem das lições (como um caminho); o selo "Para você" continua indicando o que combina com os interesses
+const pathOf = (s) => lessonsOf(s).sort((x, y) => x[0].lesson - y[0].lesson);
 const start = (k) => {
-  S.les = { items: lessonsOf(S.subject)[k], i: 0, cr: 0, xp: 0, ok: 0 };
+  S.les = { items: pathOf(S.subject)[k], i: 0, cr: 0, xp: 0, ok: 0 };
   S.res = null;
   S.view = "act";
   draw();
