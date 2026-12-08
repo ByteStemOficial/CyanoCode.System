@@ -85,12 +85,8 @@ async function go(v) {
   }
   if (v === "trail" || v === "practice")
     S.feed = await (await fetch("api.php?a=feed")).json();
-  if ((v === "interests" || v === "profile" || v === "customize") && !S.meta) {
-    const m = await (await fetch("api.php?a=meta")).json();
-    S.meta = m.interests;
-    S.avOpts = m.avatar;
-  }
-  if (v === "customize") S.avDraft = { ...avOf() };
+  if ((v === "interests" || v === "profile") && !S.meta)
+    S.meta = (await (await fetch("api.php?a=meta")).json()).interests;
   if (v === "interests") S.sel = new Set(S.u.tags);
   draw();
 }
@@ -152,29 +148,10 @@ function burst() {
 }
 const head = (t, s) =>
   `<div class="row sp"><div><h1>${t}</h1><p class="sub">${s}</p></div></div>`;
-// Personagem (avatar): animal + cor de fundo + acessório, salvo na conta
-const AV0 = { animal: "🐵", bg: "#00b8c8", acc: "" };
-const ACC_POS = { "👓": "eyes", "🕶️": "eyes" };
-const avOf = () => ({ ...AV0, ...((S.u && S.u.avatar) || {}) });
-const avatarHTML = (a, cls = "") =>
-  `<span class="av ${cls}" style="--bg:${a.bg}" aria-hidden="true"><span class="av-a">${a.animal}</span>${a.acc ? `<span class="av-x ${ACC_POS[a.acc] || "top"}">${a.acc}</span>` : ""}</span>`;
-function pickAv(k, i) {
-  S.avDraft[{ animals: "animal", colors: "bg", accs: "acc" }[k]] =
-    S.avOpts[k][i][0];
-  draw();
-}
-async function saveAv() {
-  const r = await api("avatar", S.avDraft);
-  if (r.error) {
-    S.err = r.error;
-    return draw();
-  }
-  go("profile");
-}
 // Barra superior: perfil (ícone do personagem) no canto esquerdo + sequência e cristais
 const topbar = () =>
-  `<div class="topbar"><button class="avatar ${S.view === "profile" ? "on" : ""}" onclick="go('profile')" aria-label="Meu perfil e personagem">${avatarHTML(avOf())}</button>
-  <div class="stat"><img class="flame" src="public/flame.gif" alt="" width="28" height="28" /> ${S.u.streak}<span class="sr"> ${S.u.streak === 1 ? "dia" : "dias"} seguidos</span></div><div class="stat sun">💎 ${S.u.crystals}<span class="sr"> cristais</span></div></div>`;
+  `<div class="topbar"><button class="avatar ${S.view === "profile" ? "on" : ""}" onclick="go('profile')" aria-label="Meu perfil"><i></i></button>
+  <div class="stat"><img class="flame" src="flame.gif" alt="" width="28" height="28" /> ${S.u.streak}<span class="sr"> ${S.u.streak === 1 ? "dia" : "dias"} seguidos</span></div><div class="stat sun">💎 ${S.u.crystals}<span class="sr"> cristais</span></div></div>`;
 const OFF = [0, 46, 70, 46, 0, -46, -70, -46];
 const err = () =>
   S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : "";
@@ -238,19 +215,6 @@ const chestHTML = (c) => {
     <p class="chest-hint"><span class="h-closed">Toque em qualquer lugar para abrir</span><span class="h-open">Toque para continuar</span></p>
   </div>`;
 };
-// Fim de lição: bloco especial aparece girando, sem baú
-const unlockHTML = (b) =>
-  `<div class="chest-overlay open unlock" role="button" tabindex="0" aria-label="Novo bloco especial desbloqueado: ${esc(b.name)}. Toque para continuar." onclick="unlockTap()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();unlockTap()}">
-    <p class="chest-title">LIÇÃO CONCLUÍDA!</p>
-    <div class="chest-scene"><span class="chest-rays"></span><span class="chest-glow"></span>
-      <div class="chest-prize">${cubeIcon(b)}<b>${esc(b.name)}</b><small>Novo bloco especial desbloqueado</small></div></div>
-    <p class="chest-hint">Toque para continuar</p>
-  </div>`;
-function unlockTap() {
-  if (Date.now() - (S.unlockAt || 0) < 900) return;
-  S.unlockDone = true;
-  draw();
-}
 // toque no baú: 1º abre, 2º fecha a tela do prêmio
 function chestTap() {
   const o = document.querySelector(".chest-overlay");
@@ -298,12 +262,12 @@ const VIEWS = {
       const nodes = l
         .map((a, j) => {
           const st = a.done ? "dn" : k === nx && j === cur ? "go" : "up",
-            ic = j === l.length - 1 ? "🏆" : a.done ? "✓" : "★",
+            ic = a.done ? "✓" : j === l.length - 1 ? "🏆" : "★",
             x = OFF[n++ % OFF.length];
           return `<div class="pn" style="--x:${x}px">${st === "go" ? '<span class="start">COMEÇAR</span>' : ""}<button class="pbtn ${st}" onclick="start(${k},${j})" aria-label="${esc(a.title)}, etapa ${j + 1} de ${l.length}${a.done ? ", concluída" : ""}">${ic}</button></div>`;
         })
         .join("");
-      return `<section class="unit"><div class="ubanner"><span><small>LIÇÃO ${l[0].lesson + 1} · ${S.subject.toUpperCase()}${sc && !dn ? " · PARA VOCÊ" : ""}</small><b>${esc(l[0].ltitle)}</b></span><span class="uic" aria-hidden="true">${cubeIcon({ color: "#2b3036" })}</span></div>${nodes}</section>`;
+      return `<section class="unit"><div class="ubanner"><span><small>LIÇÃO ${k + 1} · ${S.subject.toUpperCase()}${sc && !dn ? " · PARA VOCÊ" : ""}</small><b>${esc(l[0].ltitle)}</b></span><span class="uic" aria-hidden="true">${dn ? "✓" : "📒"}</span></div>${nodes}</section>`;
     }).join("");
     return `<h1 class="sr">Sua trilha</h1>
     <div class="row sp"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, DAILY)} / ${DAILY} etapas</span></div><div class="bar"><b style="width:${pct}%"></b></div>
@@ -332,9 +296,7 @@ const VIEWS = {
   reward: () => {
     const l = S.les,
       go_ = Object.keys(S.inv).length ? "atelier" : "shop";
-    if (l.unlock && !S.unlockDone && S.shown !== "reward")
-      S.unlockAt = Date.now();
-    return `${l.unlock && !S.unlockDone ? unlockHTML(l.unlock) : ""}<div class="center"><span class="pill" style="display:inline-flex;flex:none">✓ Lição concluída!</span><div class="cube">${FACES}</div>
+    return `<div class="center"><span class="pill" style="display:inline-flex;flex:none">✓ Lição concluída!</span><div class="cube">${FACES}</div>
     <h1 class="mt">Mais uma ideia<br>para construir.</h1><span class="xp">+${l.xp} XP</span></div>
     <p class="tag mt">SEU NOVO MATERIAL</p><div class="grid2"><div class="prod"><h2>💎 +${l.cr}</h2>Cristais</div><div class="prod"><h2>✔ ${l.ok}/${l.items.length}</h2>Acertos</div></div>
     <p class="sub mt">Agora você tem ${S.u.crystals} cristais para criar.</p>
@@ -398,40 +360,18 @@ const VIEWS = {
       )}<button onclick="S.rot=Math.round(S.rot)+1;draw()">↻ Girar</button><button onclick="undo()">↩ Desfazer</button></div>
     ${err()}${
       has.length
-        ? [...CATS, ["special", "Blocos especiais"]]
-            .map(([cat, title]) => {
-              const list = has.filter((b) => b.cat === cat);
-              return list.length
-                ? `<p class="tag mt">${title.toUpperCase()}</p><div class="inv">${list.map((b) => `<button class="${S.blk === b.id ? "on" : ""}" aria-pressed="${S.blk === b.id}" data-blk="${b.id}" onclick="S.blk=${b.id};draw()">${cubeIcon(b)}${b.name} ×${S.inv[b.id] - used(b.id)}</button>`).join("")}</div>`
-                : "";
-            })
-            .join("")
+        ? CATS.map(([cat, title]) => {
+            const list = has.filter((b) => b.cat === cat);
+            return list.length
+              ? `<p class="tag mt">${title.toUpperCase()}</p><div class="inv">${list.map((b) => `<button class="${S.blk === b.id ? "on" : ""}" aria-pressed="${S.blk === b.id}" data-blk="${b.id}" onclick="S.blk=${b.id};draw()">${cubeIcon(b)}${b.name} ×${S.inv[b.id] - used(b.id)}</button>`).join("")}</div>`
+              : "";
+          }).join("")
         : `<div class="note">Você ainda não tem blocos. Faça atividades, ganhe cristais e compre na loja.</div><button class="btn" onclick="go('shop')">Ir para a loja</button>`
     }`;
   },
 
-  customize: () => {
-    const d = S.avDraft,
-      o = S.avOpts,
-      opts = (k, key, fn) =>
-        o[k]
-          .map(
-            ([v, l], i) =>
-              `<button class="av-opt ${d[key] === v ? "on" : ""}" aria-pressed="${d[key] === v}" aria-label="${esc(l)}" onclick="pickAv('${k}',${i})">${fn(v)}</button>`,
-          )
-          .join("");
-    return `<h1>Seu personagem</h1><p class="sub">Escolha como você aparece no app.</p>
-    <div class="av-stage">${avatarHTML(d, "big")}</div>
-    <h2>Personagem</h2><div class="av-opts">${opts("animals", "animal", (v) => v)}</div>
-    <h2 class="mt">Cor de fundo</h2><div class="av-opts">${opts("colors", "bg", (v) => `<span class="sw" style="background:${v}"></span>`)}</div>
-    <h2 class="mt">Acessório</h2><div class="av-opts">${opts("accs", "acc", (v) => v || "✕")}</div>
-    ${err()}<button class="btn mt" onclick="saveAv()">Salvar personagem</button><button class="btn alt" onclick="go('profile')">Cancelar</button>`;
-  },
-
-  profile:
-    () => `<div class="prof-head">${avatarHTML(avOf(), "big")}<div><h1>${esc(S.u.name)}</h1><p class="sub">${esc(S.u.email)}</p></div></div>
-    <button class="btn" onclick="go('customize')">🎨 Customizar personagem</button>
-    <div class="grid2"><div class="prod"><h2><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
+  profile: () => `<h1>${esc(S.u.name)}</h1><p class="sub">${esc(S.u.email)}</p>
+    <div class="grid2"><div class="prod"><h2><img class="flame" src="flame.gif" alt="" width="32" height="32" /> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
     <h2 class="mt">Seus interesses</h2><div class="chips">${S.u.tags.map((t) => `<span class="chip on">${S.meta[t]}</span>`).join("") || '<p class="sub">Nenhum interesse escolhido ainda.</p>'}</div>
     <button class="btn alt" onclick="go('interests')">Editar interesses</button><button class="btn alt" onclick="logout()">Sair</button>`,
 };
@@ -474,7 +414,6 @@ const lessonsOf = (s) => {
 };
 const start = (k, j = 0) => {
   S.les = { items: lessonsOf(S.subject)[k], i: j, cr: 0, xp: 0, ok: 0 };
-  S.unlockDone = false;
   S.res = null;
   S.view = "act";
   draw();
@@ -497,7 +436,6 @@ async function answer(i) {
   S.les.cr += r.crystals;
   S.les.xp += r.xp;
   S.les.ok += r.correct ? 1 : 0;
-  if (r.unlock) S.les.unlock = r.unlock;
   S.res = { ...r, pick: i };
   S.u.combo = r.combo || 0;
   draw();
