@@ -1583,8 +1583,8 @@ body.dragging-blk * {
   font-size: 38px;
 }
 .node-btn.cur {
-  background: #3cc35a;
-  box-shadow: 0 8px 0 #2a9443;
+  background: #fffb00;
+  box-shadow: 0 8px 0 #c2bf00;
   animation: ring2 2s infinite;
 }
 .node-btn.chest {
