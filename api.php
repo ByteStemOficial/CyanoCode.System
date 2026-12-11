@@ -1,5 +1,10 @@
 <?php
 // CyanoCode – backend. Banco SQLite criado e populado automaticamente (cyano_data/data.sqlite).
+// Login com Google: defina o ID de cliente na variável de ambiente CYANCUBE_GOOGLE_CLIENT_ID
+// ou troque o texto abaixo. Sem ID válido, o botão do Google fica oculto e só o e-mail/senha funciona.
+$GCID = getenv('CYANCUBE_GOOGLE_CLIENT_ID') ?: 'COLE_SEU_CLIENT_ID.apps.googleusercontent.com';
+if (strpos($GCID, 'COLE_SEU') === 0) $GCID = '';
+
 date_default_timezone_set('America/Sao_Paulo'); // "dia" e sequência seguem o horário de Brasília
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
 session_start();
@@ -34,6 +39,9 @@ $UPGRADES = ['maxh' => ['price' => 20, 'max' => 8], 'area' => ['price' => 20, 'm
 
 // Interesses (tag => rótulo) – fonte única, enviada ao front
 $INTERESTS = ['slow'=>'Vídeos mais lentos','short'=>'Vídeos mais curtos','logic'=>'Atividades mais lógicas','interactive'=>'Exercícios interativos','visual'=>'Explicações visuais','practical'=>'Exemplos práticos','focus'=>'Modo foco','steps'=>'Quebra de tarefas','simple'=>'Linguagem simples','positive'=>'Reforço positivo','pace'=>'Personalização de ritmo','images'=>'Conteúdo com imagens','sensory'=>'Apoio sensorial','context'=>'Conteúdo contextualizado'];
+
+// Configurações de acessibilidade/preferências aceitas (chave => 'bool' ou lista de valores válidos)
+$SETTINGS = ['reducedMotion' => 'bool', 'sound' => 'bool', 'textSize' => ['m', 'g'], 'sessionLength' => ['short', 'medium', 'long']];
 
 if (!$db->query("SELECT 1 FROM activities LIMIT 1")->fetch()) {
   // [matéria, título, pergunta, opções, índice da resposta, tags]
@@ -136,11 +144,109 @@ if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 4) {
   $db->exec('COMMIT');
 }
 
+// Migração 5: contas (Google, papel, idade, consentimento, responsável), preferências/Torre e atividades por dados.
+// Esquema:
+//  users:      + role ('learner'|'guardian'), age, onboarded, consent_at/consent_by/consent_ver (LGPD art. 14),
+//                guardian_id (perfil acompanhado por um responsável), google_sub, is_author (adulto autorizado a criar conteúdo),
+//                settings (acessibilidade, JSON), tower (estado da Torre, JSON)
+//  activities: + type, theme, format, duration (min), content (JSON), active  → nova atividade = só preencher dados
+if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 5) {
+  $db->exec('BEGIN IMMEDIATE');
+  if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 5) {
+    foreach ([
+      "ALTER TABLE users ADD COLUMN role TEXT",
+      "ALTER TABLE users ADD COLUMN age INT",
+      "ALTER TABLE users ADD COLUMN onboarded INT DEFAULT 0",
+      "ALTER TABLE users ADD COLUMN consent_at TEXT",
+      "ALTER TABLE users ADD COLUMN consent_by TEXT",
+      "ALTER TABLE users ADD COLUMN consent_ver INT",
+      "ALTER TABLE users ADD COLUMN guardian_id INT",
+      "ALTER TABLE users ADD COLUMN google_sub TEXT",
+      "ALTER TABLE users ADD COLUMN is_author INT DEFAULT 0",
+      "ALTER TABLE users ADD COLUMN settings TEXT DEFAULT '{}'",
+      "ALTER TABLE users ADD COLUMN tower TEXT DEFAULT '{}'",
+      "ALTER TABLE activities ADD COLUMN type TEXT DEFAULT 'quiz'",
+      "ALTER TABLE activities ADD COLUMN theme TEXT",
+      "ALTER TABLE activities ADD COLUMN format TEXT DEFAULT 'multiple_choice'",
+      "ALTER TABLE activities ADD COLUMN duration INT DEFAULT 1",
+      "ALTER TABLE activities ADD COLUMN content TEXT",
+      "ALTER TABLE activities ADD COLUMN active INT DEFAULT 1",
+    ] as $sql) { try { $db->exec($sql); } catch (Exception $e) {} }
+    $db->exec("CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google_sub)");
+    $db->exec("CREATE INDEX IF NOT EXISTS users_guardian ON users(guardian_id)");
+    // contas que já existiam continuam funcionando sem passar pelo cadastro novo
+    $db->exec("UPDATE users SET role='learner', onboarded=1, consent_ver=0 WHERE role IS NULL AND guardian_id IS NULL");
+    // atividades antigas passam a ter tema e conteúdo em JSON
+    $st = $db->prepare("UPDATE activities SET theme=?, content=? WHERE id=?");
+    foreach ($db->query("SELECT id,subject,q,options,answer FROM activities WHERE content IS NULL")->fetchAll() as $r)
+      $st->execute([$r['subject'], json_encode(['q' => $r['q'], 'options' => json_decode($r['options'], true), 'answer' => (int) $r['answer']], JSON_UNESCAPED_UNICODE), $r['id']]);
+    $db->exec('PRAGMA user_version = 5');
+  }
+  $db->exec('COMMIT');
+}
+
 function out($d, $code = 200) { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 function q($sql, $p = []) { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
 $in = json_decode(file_get_contents('php://input'), true) ?: [];
 $a = $_GET['a'] ?? '';
 $today = date('Y-m-d');
+
+// Valida o token do Google no servidor (assinatura, público-alvo, emissor, validade e e-mail verificado).
+function googleVerify($tok, $cid) {
+  if (!$cid || !is_string($tok) || $tok === '' || strlen($tok) > 4096) return null;
+  $url = 'https://oauth2.googleapis.com/tokeninfo?id_token=' . urlencode($tok);
+  $body = null;
+  if (function_exists('curl_init')) {
+    $c = curl_init($url);
+    curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8, CURLOPT_SSL_VERIFYPEER => true]);
+    $body = curl_exec($c); $code = curl_getinfo($c, CURLINFO_HTTP_CODE); curl_close($c);
+    if ($code !== 200) $body = null;
+  } else {
+    $body = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8]]));
+  }
+  $d = $body ? json_decode($body, true) : null;
+  if (!is_array($d) || ($d['aud'] ?? '') !== $cid || empty($d['sub']) || empty($d['email'])) return null;
+  if (!in_array($d['iss'] ?? '', ['accounts.google.com', 'https://accounts.google.com'], true)) return null;
+  if ((int) ($d['exp'] ?? 0) < time()) return null;
+  $ev = $d['email_verified'] ?? false;
+  if (!($ev === true || $ev === 'true')) return null;
+  return $d;
+}
+
+// Conta que fez login (responsável ou aprendiz).
+function acct() {
+  $r = q("SELECT id,name,email,role,age,onboarded,is_author FROM users WHERE id=? AND guardian_id IS NULL", [$_SESSION['uid'] ?? 0])->fetch();
+  return $r ?: null;
+}
+// Perfil que está sendo usado: o próprio aprendiz, ou o perfil escolhido por um responsável.
+function activeProfile($ac) {
+  if ($ac['role'] !== 'guardian') return $ac['onboarded'] ? (int) $ac['id'] : null;
+  $p = (int) ($_SESSION['pid'] ?? 0);
+  if ($p && q("SELECT 1 FROM users WHERE id=? AND guardian_id=?", [$p, $ac['id']])->fetch()) return $p;
+  $f = q("SELECT id FROM users WHERE guardian_id=? ORDER BY id LIMIT 1", [$ac['id']])->fetchColumn();
+  $_SESSION['pid'] = $f ? (int) $f : null;
+  return $f ? (int) $f : null;
+}
+// Etapa de cadastro que falta (null = tudo pronto).
+function setupStep($ac, $pid) {
+  if (!$ac['role']) return 'who';
+  if ($ac['role'] === 'guardian') return $pid ? null : 'child';
+  if ($ac['onboarded']) return null;
+  if ($ac['age'] === null) return 'age';
+  return (int) $ac['age'] < 18 ? 'consent_guardian' : 'consent';
+}
+// Apaga perfis e tudo que é deles (direito de exclusão – LGPD).
+function wipe($ids) {
+  global $db;
+  $db->exec('BEGIN IMMEDIATE');
+  foreach ($ids as $i) {
+    q("DELETE FROM done WHERE user_id=?", [$i]);
+    q("DELETE FROM inv WHERE user_id=?", [$i]);
+    q("DELETE FROM users WHERE id=?", [$i]);
+  }
+  $db->exec('COMMIT');
+}
+function login($id) { session_regenerate_id(true); $_SESSION['uid'] = (int) $id; unset($_SESSION['pid']); }
 
 // Baú dos 5 acertos seguidos: sorteia entre bloco de construção, bloco de cor ou 1 a 50 cristais.
 function openChest($uid) {
@@ -157,11 +263,14 @@ function openChest($uid) {
   return ['type' => 'crystals', 'amount' => $n];
 }
 
-function state() {
+function state($pid) {
   global $today;
-  $u = q("SELECT id,name,email,crystals,xp,streak,last_day,tags,build,world,combo,area,maxh,avatar FROM users WHERE id=?", [$_SESSION['uid'] ?? 0])->fetch();
+  $u = q("SELECT id,name,email,age,crystals,xp,streak,last_day,tags,build,world,combo,area,maxh,avatar,settings,tower FROM users WHERE id=?", [$pid])->fetch();
   if (!$u) return null;
+  $u['id'] = (int) $u['id'];
   $u['avatar'] = (object) (json_decode($u['avatar'] ?? '{}', true) ?: []);
+  $u['settings'] = (object) (json_decode($u['settings'] ?? '{}', true) ?: []);
+  $u['tower'] = (object) (json_decode($u['tower'] ?? '{}', true) ?: []);
   $u['area'] = (int) $u['area'];
   $u['maxh'] = (int) $u['maxh'];
   $u['tags'] = json_decode($u['tags'], true);
@@ -177,28 +286,170 @@ function state() {
 
 if ($a === 'register') {
   $n = trim($in['name'] ?? ''); $e = strtolower(trim($in['email'] ?? '')); $p = $in['pass'] ?? '';
-  if (!$n || !filter_var($e, FILTER_VALIDATE_EMAIL) || strlen($p) < 6) out(['error' => 'Preencha nome, e-mail válido e senha com 6+ caracteres.'], 422);
+  if (!$n || !filter_var($e, FILTER_VALIDATE_EMAIL) || !is_string($p) || strlen($p) < 6) out(['error' => 'Preencha nome, e-mail válido e senha com 6+ caracteres.'], 422);
   if (q("SELECT 1 FROM users WHERE email=?", [$e])->fetch()) out(['error' => 'Este e-mail já tem cadastro.'], 409);
-  q("INSERT INTO users(name,email,pass) VALUES(?,?,?)", [$n, $e, password_hash($p, PASSWORD_DEFAULT)]);
-  $_SESSION['uid'] = $db->lastInsertId(); out(['ok' => 1]);
+  q("INSERT INTO users(name,email,pass) VALUES(?,?,?)", [mb_substr($n, 0, 40), $e, password_hash($p, PASSWORD_DEFAULT)]);
+  login($db->lastInsertId()); out(['ok' => 1]);
 }
 if ($a === 'login') {
-  $u = q("SELECT id,pass FROM users WHERE email=?", [strtolower(trim($in['email'] ?? ''))])->fetch();
-  if (!$u || !password_verify($in['pass'] ?? '', $u['pass'])) out(['error' => 'E-mail ou senha incorretos.'], 401);
-  $_SESSION['uid'] = $u['id']; out(['ok' => 1]);
+  $u = q("SELECT id,pass FROM users WHERE email=? AND guardian_id IS NULL", [strtolower(trim($in['email'] ?? ''))])->fetch();
+  if (!$u || !$u['pass'] || !password_verify((string) ($in['pass'] ?? ''), $u['pass'])) out(['error' => 'E-mail ou senha incorretos.'], 401);
+  login($u['id']); out(['ok' => 1]);
+}
+// Entrada com Google: no primeiro login o perfil é criado automaticamente, sem formulário.
+if ($a === 'google') {
+  $d = googleVerify($in['credential'] ?? '', $GCID);
+  if (!$d) out(['error' => 'Não foi possível entrar com o Google. Tente de novo.'], 401);
+  $sub = $d['sub']; $e = strtolower($d['email']);
+  $u = q("SELECT id FROM users WHERE google_sub=?", [$sub])->fetch();
+  if (!$u) {
+    $u = q("SELECT id FROM users WHERE email=? AND guardian_id IS NULL", [$e])->fetch();
+    if ($u) q("UPDATE users SET google_sub=? WHERE id=?", [$sub, $u['id']]); // mesma pessoa, e-mail verificado pelo Google
+    else {
+      $nm = mb_substr(trim($d['given_name'] ?? $d['name'] ?? '') ?: 'Você', 0, 40);
+      q("INSERT INTO users(name,email,google_sub) VALUES(?,?,?)", [$nm, $e, $sub]);
+      $u = ['id' => $db->lastInsertId()];
+    }
+  }
+  login($u['id']); out(['ok' => 1]);
 }
 if ($a === 'logout') { session_destroy(); out(['ok' => 1]); }
-if ($a === 'meta') out(['interests' => $INTERESTS]);
+if ($a === 'meta') out(['interests' => $INTERESTS, 'googleClientId' => $GCID]);
 
-$S = state();
-if (!$S) out(['error' => 'auth'], 401);
-$uid = $S['user']['id'];
+$acct = acct();
+if (!$acct) out(['error' => 'auth'], 401);
+$me = (int) $acct['id'];
+$pid = activeProfile($acct);
+$step = setupStep($acct, $pid);
 
-if ($a === 'me') out($S);
+if ($a === 'me') {
+  $o = ['account' => ['id' => $me, 'name' => $acct['name'], 'email' => $acct['email'], 'role' => $acct['role'], 'author' => (bool) $acct['is_author']], 'step' => $step];
+  if ($acct['role'] === 'guardian')
+    $o['profiles'] = array_map(fn($r) => ['id' => (int) $r['id'], 'name' => $r['name'], 'age' => $r['age'] === null ? null : (int) $r['age']], q("SELECT id,name,age FROM users WHERE guardian_id=? ORDER BY id", [$me])->fetchAll());
+  if ($step || !$pid) out($o);
+  out($o + state($pid));
+}
+
+// ===== Cadastro em telas curtas =====
+// 1) Quem vai usar? ("Eu mesmo" ou "Meu filho(a) / alguém que eu acompanho")
+if ($a === 'setup_role') {
+  if ($acct['role']) out(['error' => 'Essa escolha já foi feita.'], 409);
+  $r = $in['role'] ?? '';
+  if (!in_array($r, ['learner', 'guardian'], true)) out(['error' => 'Escolha uma opção.'], 422);
+  q("UPDATE users SET role=? WHERE id=?", [$r, $me]); out(['ok' => 1]);
+}
+// 2) Idade (quem usa por conta própria)
+if ($a === 'setup_age') {
+  if ($acct['role'] !== 'learner' || $acct['onboarded']) out(['error' => 'Etapa inválida.'], 409);
+  $age = $in['age'] ?? null;
+  if (!is_int($age) || $age < 3 || $age > 120) out(['error' => 'Digite uma idade válida.'], 422);
+  q("UPDATE users SET age=? WHERE id=?", [$age, $me]); out(['ok' => 1]);
+}
+// 3) Consentimento. Menor de 18: um responsável confirma (nome + aceite).
+if ($a === 'consent') {
+  if ($acct['role'] !== 'learner' || $acct['onboarded'] || $acct['age'] === null) out(['error' => 'Etapa inválida.'], 409);
+  if (($in['accept'] ?? false) !== true) out(['error' => 'Marque a opção para continuar.'], 422);
+  $by = 'self';
+  if ((int) $acct['age'] < 18) {
+    $g = trim((string) ($in['guardian'] ?? ''));
+    if (mb_strlen($g) < 2 || mb_strlen($g) > 60) out(['error' => 'Digite o nome do responsável.'], 422);
+    $by = 'guardian:' . $g;
+  }
+  q("UPDATE users SET consent_at=?,consent_by=?,consent_ver=1,onboarded=1 WHERE id=?", [date('c'), $by, $me]);
+  out(['ok' => 1, 'first' => 1]);
+}
+// Responsável cria o perfil de quem vai usar (o aceite é dele)
+if ($a === 'child_create') {
+  if ($acct['role'] !== 'guardian') out(['error' => 'Só responsáveis criam perfis.'], 403);
+  $n = trim((string) ($in['name'] ?? '')); $age = $in['age'] ?? null;
+  if ($n === '' || mb_strlen($n) > 40) out(['error' => 'Digite o nome (até 40 letras).'], 422);
+  if (!is_int($age) || $age < 3 || $age > 99) out(['error' => 'Digite uma idade válida.'], 422);
+  if (($in['accept'] ?? false) !== true) out(['error' => 'Marque a opção para continuar.'], 422);
+  if ((int) q("SELECT COUNT(*) FROM users WHERE guardian_id=?", [$me])->fetchColumn() >= 10) out(['error' => 'Limite de 10 perfis.'], 422);
+  q("INSERT INTO users(name,role,age,onboarded,consent_at,consent_by,consent_ver,guardian_id) VALUES(?,?,?,?,?,?,?,?)",
+    [$n, 'learner', $age, 1, date('c'), 'guardian:' . $me, 1, $me]);
+  $_SESSION['pid'] = (int) $db->lastInsertId();
+  out(['ok' => 1, 'first' => 1]);
+}
+if ($a === 'switch') {
+  if ($acct['role'] !== 'guardian') out(['error' => 'Ação inválida.'], 403);
+  $p = (int) ($in['id'] ?? 0);
+  if (!q("SELECT 1 FROM users WHERE id=? AND guardian_id=?", [$p, $me])->fetch()) out(['error' => 'Perfil não encontrado.'], 404);
+  $_SESSION['pid'] = $p; out(['ok' => 1]);
+}
+if ($a === 'delete_profile') {
+  $p = (int) ($in['id'] ?? 0);
+  if ($acct['role'] !== 'guardian' || !q("SELECT 1 FROM users WHERE id=? AND guardian_id=?", [$p, $me])->fetch()) out(['error' => 'Perfil não encontrado.'], 404);
+  wipe([$p]);
+  if ((int) ($_SESSION['pid'] ?? 0) === $p) unset($_SESSION['pid']);
+  out(['ok' => 1]);
+}
+if ($a === 'delete_account') {
+  if (($in['confirm'] ?? false) !== true) out(['error' => 'Confirme para apagar.'], 422);
+  $ids = array_map('intval', array_column(q("SELECT id FROM users WHERE guardian_id=?", [$me])->fetchAll(), 'id'));
+  $ids[] = $me;
+  wipe($ids); session_destroy(); out(['ok' => 1]);
+}
+
+// ===== Conteúdo: só adultos autorizados (is_author = 1, definido direto no banco) =====
+if ($a === 'activity_list' || $a === 'activity_save') {
+  if (!$acct['is_author']) out(['error' => 'Sem permissão.'], 403);
+}
+if ($a === 'activity_list') {
+  $l = q("SELECT id,type,subject,theme,title,format,duration,content,tags,active FROM activities ORDER BY id")->fetchAll();
+  foreach ($l as &$r) { $r['content'] = json_decode($r['content'] ?? 'null', true); $r['tags'] = $r['tags'] === '' ? [] : explode(',', $r['tags']); } unset($r);
+  out($l);
+}
+if ($a === 'activity_save') {
+  // {id?, type, subject, theme, title, format, duration, tags[], active, content:{q, options[], answer}}
+  if (($in['type'] ?? 'quiz') !== 'quiz') out(['error' => 'Por enquanto só existe o tipo "quiz".'], 422);
+  $c = is_array($in['content'] ?? null) ? $in['content'] : [];
+  $qq = trim((string) ($c['q'] ?? '')); $opts = $c['options'] ?? []; $ans = $c['answer'] ?? -1;
+  $subject = mb_substr(trim((string) ($in['subject'] ?? '')), 0, 40); $title = mb_substr(trim((string) ($in['title'] ?? '')), 0, 60);
+  if (!$qq || !$subject || !$title) out(['error' => 'Preencha matéria, título e pergunta.'], 422);
+  if (!is_array($opts) || count($opts) < 2 || count($opts) > 6) out(['error' => 'Use de 2 a 6 opções.'], 422);
+  $opts = array_values(array_map(fn($o) => trim((string) $o), $opts));
+  if (in_array('', $opts, true)) out(['error' => 'Há opções vazias.'], 422);
+  if (!is_int($ans) || $ans < 0 || $ans >= count($opts)) out(['error' => 'Resposta correta inválida.'], 422);
+  $tags = implode(',', array_values(array_intersect(array_keys($INTERESTS), (array) ($in['tags'] ?? []))));
+  $theme = mb_substr(trim((string) ($in['theme'] ?? '')) ?: $subject, 0, 40);
+  $format = mb_substr(trim((string) ($in['format'] ?? '')) ?: 'multiple_choice', 0, 40);
+  $dur = max(1, min(30, (int) ($in['duration'] ?? 1)));
+  $active = array_key_exists('active', $in) ? (int) !empty($in['active']) : 1;
+  $json = json_encode(['q' => $qq, 'options' => $opts, 'answer' => $ans], JSON_UNESCAPED_UNICODE);
+  $optj = json_encode($opts, JSON_UNESCAPED_UNICODE);
+  $id = (int) ($in['id'] ?? 0);
+  if ($id) {
+    if (!q("SELECT 1 FROM activities WHERE id=?", [$id])->fetch()) out(['error' => 'Atividade não encontrada.'], 404);
+    q("UPDATE activities SET type='quiz',subject=?,theme=?,title=?,format=?,duration=?,q=?,options=?,answer=?,content=?,tags=?,active=? WHERE id=?",
+      [$subject, $theme, $title, $format, $dur, $qq, $optj, $ans, $json, $tags, $active, $id]);
+  } else {
+    q("INSERT INTO activities(type,subject,theme,title,format,duration,q,options,answer,content,tags,active) VALUES('quiz',?,?,?,?,?,?,?,?,?,?,?)",
+      [$subject, $theme, $title, $format, $dur, $qq, $optj, $ans, $json, $tags, $active]);
+    $id = (int) $db->lastInsertId();
+  }
+  out(['ok' => 1, 'id' => $id]);
+}
+
+// ===== A partir daqui o cadastro precisa estar completo e há um perfil ativo =====
+if ($step || !$pid) out(['error' => 'setup'], 403);
+$uid = $pid;
+$S = state($pid);
 
 if ($a === 'interests') {
-  $t = array_values(array_intersect(array_keys($INTERESTS), $in['tags'] ?? []));
+  $t = array_values(array_intersect(array_keys($INTERESTS), (array) ($in['tags'] ?? [])));
   q("UPDATE users SET tags=? WHERE id=?", [json_encode($t), $uid]); out(['ok' => 1]);
+}
+
+if ($a === 'settings') {
+  $cur = (array) $S['user']['settings']; $new = is_array($in['settings'] ?? null) ? $in['settings'] : [];
+  foreach ($SETTINGS as $k => $rule) {
+    if (!array_key_exists($k, $new)) continue;
+    $v = $new[$k];
+    if ($rule === 'bool' ? !is_bool($v) : !in_array($v, $rule, true)) out(['error' => 'Configuração inválida.'], 422);
+    $cur[$k] = $v;
+  }
+  q("UPDATE users SET settings=? WHERE id=?", [json_encode($cur), $uid]); out(['ok' => 1]);
 }
 
 if ($a === 'avatar') {
@@ -217,7 +468,7 @@ if ($a === 'feed') {
   $done = array_column(q("SELECT activity_id FROM done WHERE user_id=?", [$uid])->fetchAll(), 'activity_id');
   $list = [];
   $LES = ['Matemática' => ['Operações do dia a dia', 'Padrões e compras', 'Contas maiores', 'Multiplicar e repartir', 'Formas, tempo e frações'], 'Inglês' => ['Primeiras palavras', 'Frases e números', 'Família, frutas e escola', 'Dias e pronomes', 'Conversas e corpo']]; $n = [];
-  foreach (q("SELECT id,subject,title,q,options,tags FROM activities ORDER BY id")->fetchAll() as $r) {
+  foreach (q("SELECT id,subject,title,q,options,tags FROM activities WHERE active=1 AND type='quiz' ORDER BY id")->fetchAll() as $r) {
     $k = $n[$r['subject']] = ($n[$r['subject']] ?? -1) + 1; // cada lição = 3 etapas
     $r['lesson'] = intdiv($k, 3); $r['ltitle'] = $LES[$r['subject']][$r['lesson']] ?? 'Lição';
     $tags = explode(',', $r['tags']);
@@ -232,7 +483,7 @@ if ($a === 'feed') {
 }
 
 if ($a === 'answer') {
-  $act = q("SELECT * FROM activities WHERE id=?", [$in['id'] ?? 0])->fetch();
+  $act = q("SELECT * FROM activities WHERE id=? AND active=1", [$in['id'] ?? 0])->fetch();
   if (!$act) out(['error' => 'Atividade não encontrada.'], 404);
   $ok = (int) ($in['choice'] ?? -1) === (int) $act['answer'];
   $first = !q("SELECT 1 FROM done WHERE user_id=? AND activity_id=?", [$uid, $act['id']])->fetch();
@@ -296,4 +547,3 @@ if ($a === 'save') {
   q("UPDATE users SET build=?,world=? WHERE id=?", [json_encode($in['build'] ?? []), mb_substr(trim($in['name'] ?? ''), 0, 40) ?: 'Meu mundo', $uid]); out(['ok' => 1]);
 }
 out(['error' => 'Ação inválida.'], 400);
-//teste 2

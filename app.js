@@ -10,7 +10,7 @@ const api = (a, d) =>
     .then(async (r) => ({ ok: r.ok, ...(await r.json()) }))
     .catch(() => ({ error: "Sem conexão com o servidor." }));
 const esc = (s) =>
-  String(s).replace(
+  String(s ?? "").replace(
     /[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
   );
@@ -27,6 +27,14 @@ const S = {
   hist: [],
   falls: {},
   build: [],
+  meta: {}, // interesses (tag => rótulo)
+  cfg: null, // configuração pública vinda do servidor
+  gid: "", // ID de cliente do Google
+  step: null, // etapa de cadastro que falta
+  acct: null, // conta que fez login
+  profiles: [], // perfis acompanhados (responsável)
+  f: {}, // valores digitados nas telas de cadastro
+  ck: false, // aceite marcado
 };
 const NAV = [
   ["trail", "🧭", "Trilha"],
@@ -67,10 +75,27 @@ addEventListener("pagehide", () => {
     );
 });
 
+// limpa o que é do perfil anterior (troca de conta ou de perfil)
+const resetLocal = () => {
+  S.unsaved = false;
+  S.hist = [];
+  S.falls = {};
+  S.blk = null;
+  S.res = null;
+  S.les = null;
+};
+
 async function load() {
   await flush();
   const r = await api("me");
   if (r.error) return go("auth");
+  S.step = r.step || null;
+  S.acct = r.account || null;
+  S.profiles = r.profiles || [];
+  if (!r.user) {
+    S.u = null; // cadastro incompleto: ainda não há perfil para usar
+    return true;
+  }
   Object.assign(S, {
     u: r.user,
     inv: r.inv,
@@ -89,14 +114,20 @@ async function load() {
 async function go(v) {
   S.err = "";
   S.view = v;
+  if (!S.cfg)
+    try {
+      S.cfg = await (await fetch("api.php?a=meta")).json();
+      S.meta = S.cfg.interests || {};
+      S.gid = S.cfg.googleClientId || "";
+    } catch (e) {}
   if (v !== "auth") {
-    if (!S.u && !(await load())) return;
-    await load();
+    if (!(await load())) return;
+    if (S.step)
+      v = S.view = "setup"; // cadastro incompleto: continua de onde parou
+    else if (v === "setup") v = S.view = "trail";
   }
   if (v === "trail" || v === "practice")
     S.feed = await (await fetch("api.php?a=feed")).json();
-  if ((v === "interests" || v === "profile") && !S.meta)
-    S.meta = (await (await fetch("api.php?a=meta")).json()).interests;
   if (v === "interests") S.sel = new Set(S.u.tags);
   if (v === "avatar") S.av = { ...AV0, ...S.u.avatar };
   draw();
@@ -124,6 +155,7 @@ function draw(top) {
   if (same)
     app.querySelectorAll(".inv").forEach((e, i) => (e.scrollLeft = sx[i] || 0));
   S.shown = v;
+  if (v === "auth") initGoogle();
   if (v === "reward" && !same) burst();
   if (idx >= 0) {
     // mantém o foco do teclado no mesmo elemento após redesenhar
@@ -411,12 +443,53 @@ function chestTap() {
   }
 }
 
+// guarda o que foi digitado antes de redesenhar a tela de cadastro
+const keep = () =>
+  ["ag", "gn", "cn", "ca"].forEach((i) => {
+    const e = document.getElementById(i);
+    if (e) S.f[i] = e.value;
+  });
+
 const VIEWS = {
   auth: () => `<p class="tag">CyanoCode</p>${head("Seu jeito, seu começo", S.reg ? "Crie sua conta para começar." : "Entre para continuar sua trilha.")}
-    <div class="mt">${S.reg ? '<input id="n" placeholder="Seu nome" autocomplete="name">' : ""}
+    <div class="mt">${S.gid ? '<div id="g" style="display:flex;justify-content:center;min-height:44px"></div><p class="sub center mt">ou use e-mail e senha</p>' : ""}${S.reg ? '<input id="n" placeholder="Seu nome" autocomplete="name">' : ""}
     <input id="e" type="email" placeholder="E-mail" autocomplete="email"><input id="p" type="password" placeholder="Senha (6+ caracteres)" autocomplete="${S.reg ? "new" : "current"}-password">
     ${err()}<button class="btn" onclick="auth()">${S.reg ? "Criar conta" : "Entrar"}</button>
     <button class="link" onclick="S.reg=!S.reg;S.err='';draw()">${S.reg ? "Já tenho conta" : "Criar uma conta"}</button></div>`,
+
+  // Cadastro em telas curtas (uma pergunta por tela)
+  setup: () => {
+    const F = S.f,
+      ck = (t) =>
+        `<div class="chips"><button class="chip ${S.ck ? "on" : ""}" aria-pressed="${!!S.ck}" onclick="keep();S.ck=!S.ck;draw()">${S.ck ? "✓ " : ""}${t}</button></div>`,
+      policy =
+        '<div class="note mt"><b>Seus dados, com cuidado</b><br>Guardamos só o necessário: nome, e-mail (se houver), idade, seu progresso e o que você constrói. Nada disso aparece para outras pessoas. Não há rankings nem anúncios. Você, ou o responsável, pode apagar tudo quando quiser, em Perfil.</div>',
+      st = S.step;
+    if (st === "who")
+      return `<p class="tag">CyanoCode</p>${head("Quem vai usar o Cyancube?", "Assim deixamos tudo do jeito certo.")}
+      <div class="mt"><button class="btn" onclick="setup('setup_role',{role:'learner'})">Eu mesmo</button>
+      <button class="btn alt" onclick="setup('setup_role',{role:'guardian'})">Meu filho(a) / alguém que eu acompanho</button>${err()}</div>`;
+    if (st === "age")
+      return `<p class="tag">CyanoCode</p>${head("Quantos anos você tem?", "Usamos só para proteger você.")}
+      <div class="mt"><input id="ag" type="number" inputmode="numeric" min="3" max="120" placeholder="Idade" value="${esc(F.ag || "")}">
+      ${err()}<button class="btn" onclick="setup('setup_age',{age:parseInt($('#ag').value)})">Continuar</button></div>`;
+    if (st === "consent")
+      return `<p class="tag">CyanoCode</p>${head("Antes de começar", "Leia com calma.")}${policy}${ck("Li e aceito a política de privacidade")}
+      ${err()}<button class="btn" onclick="setup('consent',{accept:S.ck},true)">Continuar</button>`;
+    if (st === "consent_guardian")
+      return `<p class="tag">CyanoCode</p>${head("Um responsável precisa confirmar", "Você tem menos de 18 anos.")}
+      <div class="note mt">Peça para um responsável ficar ao seu lado, ler a política abaixo e confirmar.</div>${policy}
+      <input id="gn" placeholder="Nome do responsável" autocomplete="off" value="${esc(F.gn || "")}">${ck("Sou o responsável e aceito a política de privacidade")}
+      ${err()}<button class="btn" onclick="setup('consent',{accept:S.ck,guardian:$('#gn').value},true)">Continuar</button>`;
+    if (st === "child")
+      return `<p class="tag">CyanoCode</p>${head("Quem você acompanha?", "Crie o perfil de quem vai usar.")}
+      <div class="mt"><input id="cn" maxlength="40" placeholder="Nome ou apelido" autocomplete="off" value="${esc(F.cn || "")}">
+      <input id="ca" type="number" inputmode="numeric" min="3" max="99" placeholder="Idade" value="${esc(F.ca || "")}"></div>
+      ${policy}${ck("Sou responsável por esta pessoa e aceito a política de privacidade")}
+      ${err()}<button class="btn" onclick="setup('child_create',{name:$('#cn').value,age:parseInt($('#ca').value),accept:S.ck},true)">Criar perfil</button>
+      ${S.profiles.length ? `<button class="link" onclick="go('profile')">Cancelar</button>` : ""}`;
+    return "";
+  },
 
   interests:
     () => `<p class="tag">CyanoCode · Seu jeito, seu começo</p>${head("Selecione seus interesses", "Obtenha recomendações de aulas personalizadas.")}
@@ -580,12 +653,47 @@ const VIEWS = {
     ${err()}<button class="btn" onclick="saveAvatar()">Salvar personagem</button><button class="btn alt" onclick="go('profile')">Cancelar</button>`,
 
   profile:
-    () => `<div class="profile-head"><button class="avatar" aria-label="Editar personagem" onclick="go('avatar')">${avatarSVG(S.u.avatar)}</button><div><h1>${esc(S.u.name)}</h1><p class="sub">${esc(S.u.email)}</p></div></div>
+    () => `<div class="profile-head"><button class="avatar" aria-label="Editar personagem" onclick="go('avatar')">${avatarSVG(S.u.avatar)}</button><div><h1>${esc(S.u.name)}</h1><p class="sub">${esc(S.u.email || (S.acct ? "Acompanhado por " + S.acct.name : ""))}</p></div></div>
     <button class="btn alt" onclick="go('avatar')">Personalizar personagem</button>
     <div class="grid2"><div class="prod"><h2><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
-    <h2 class="mt">Seus interesses</h2><div class="chips">${S.u.tags.map((t) => `<span class="chip on">${S.meta[t]}</span>`).join("") || '<p class="sub">Nenhum interesse escolhido ainda.</p>'}</div>
-    <button class="btn alt" onclick="go('interests')">Editar interesses</button><button class="btn alt" onclick="logout()">Sair</button>`,
+    <h2 class="mt">Seus interesses</h2><div class="chips">${S.u.tags.map((t) => `<span class="chip on">${esc(S.meta[t])}</span>`).join("") || '<p class="sub">Nenhum interesse escolhido ainda.</p>'}</div>
+    <button class="btn alt" onclick="go('interests')">Editar interesses</button>
+    ${
+      S.acct && S.acct.role === "guardian"
+        ? `<h2 class="mt">Perfis que você acompanha</h2><div class="chips">${S.profiles.map((p) => `<button class="chip ${p.id === S.u.id ? "on" : ""}" aria-pressed="${p.id === S.u.id}" onclick="switchP(${p.id})">${esc(p.name)}</button>`).join("")}</div>
+    <button class="btn alt" onclick="addProfile()">Adicionar perfil</button><button class="btn alt" onclick="delProfile(${S.u.id})">Excluir este perfil</button>`
+        : ""
+    }
+    <button class="btn alt" onclick="logout()">Sair</button><button class="link" onclick="delAccount()">Excluir minha conta e meus dados</button>`,
 };
+
+// ===== Login com Google =====
+function initGoogle(n = 0) {
+  const el = $("#g");
+  if (!el || !S.gid) return;
+  if (!(window.google && google.accounts && google.accounts.id)) {
+    if (n < 20) setTimeout(() => initGoogle(n + 1), 300); // o script do Google ainda está carregando
+    return;
+  }
+  google.accounts.id.initialize({ client_id: S.gid, callback: onGoogle });
+  google.accounts.id.renderButton(el, {
+    theme: "outline",
+    size: "large",
+    width: Math.min(330, innerWidth - 40),
+    text: "continue_with",
+    locale: "pt-BR",
+  });
+}
+async function onGoogle(resp) {
+  const r = await api("google", { credential: resp.credential });
+  if (r.error) {
+    S.err = r.error;
+    return draw();
+  }
+  S.u = null;
+  resetLocal();
+  go("trail"); // se o cadastro estiver incompleto, o go leva para as telas de cadastro
+}
 
 async function auth() {
   const d = { name: $("#n")?.value, email: $("#e").value, pass: $("#p").value },
@@ -595,13 +703,89 @@ async function auth() {
     return draw();
   }
   S.u = null;
-  go(S.reg ? "interests" : "trail");
+  resetLocal();
+  go("trail");
 }
 const logout = async () => {
+  await flush();
   await api("logout");
   S.u = null;
+  S.acct = null;
+  S.step = null;
+  resetLocal();
   go("auth");
 };
+
+// ===== Cadastro, perfis e exclusão de dados =====
+async function setup(a, d, first) {
+  keep();
+  const r = await api(a, d);
+  if (r.error) {
+    S.err = r.error;
+    return draw();
+  }
+  S.ck = false;
+  S.f = {};
+  S.err = "";
+  await load();
+  if (S.step) {
+    S.view = "setup";
+    return draw(true);
+  }
+  go(first ? "interests" : "trail");
+}
+async function switchP(id) {
+  await flush();
+  const r = await api("switch", { id });
+  if (r.error) {
+    S.err = r.error;
+    return draw();
+  }
+  S.u = null;
+  resetLocal();
+  go("profile");
+}
+const addProfile = () => {
+  S.step = "child";
+  S.view = "setup";
+  S.ck = false;
+  S.f = {};
+  S.err = "";
+  draw(true);
+};
+async function delProfile(id) {
+  if (
+    !confirm(
+      "Apagar este perfil e tudo o que foi feito nele? Isso não pode ser desfeito.",
+    )
+  )
+    return;
+  const r = await api("delete_profile", { id });
+  if (r.error) {
+    S.err = r.error;
+    return draw();
+  }
+  S.u = null;
+  resetLocal();
+  go("profile");
+}
+async function delAccount() {
+  if (
+    !confirm("Apagar sua conta e todos os dados? Isso não pode ser desfeito.")
+  )
+    return;
+  const r = await api("delete_account", { confirm: true });
+  if (r.error) {
+    S.err = r.error;
+    return draw();
+  }
+  S.u = null;
+  S.acct = null;
+  S.step = null;
+  resetLocal();
+  go("auth");
+}
+
 const pick = (k) => {
   S.sel.has(k) ? S.sel.delete(k) : S.sel.add(k);
   draw();

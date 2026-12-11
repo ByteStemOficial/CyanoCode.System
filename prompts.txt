@@ -1,0 +1,203 @@
+Organizei em 9 prompts, na ordem que sugeri para evitar retrabalho. O **Prompt 0** é o contexto fixo: cole-o no começo de cada conversa nova, ou uma vez só se o assistente guardar o histórico.
+
+---
+
+## Prompt 0: Contexto (enviar primeiro)
+
+```
+Contexto do projeto: Cyancube (antes chamado CyanoCode).
+
+Público: crianças e adolescentes neurodivergentes até 18 anos (autismo/TEA, TDAH, dificuldades executivas, sensibilidade sensorial).
+
+Princípios obrigatórios:
+- Mobile-first, interface limpa, baixa sobrecarga sensorial, previsibilidade total (botões importantes sempre no mesmo lugar).
+- Sem rankings contra outras pessoas, sem cronômetros estressantes, sem punição por erro.
+- Linguagem curta, direta e natural para jovens. Menos texto, mais visual.
+- Animações suaves e raras, com opção de animações reduzidas e respeito a prefers-reduced-motion.
+- Ícones vetoriais (SVG) consistentes no lugar de emojis.
+- Áreas de toque de pelo menos 44 a 48 px.
+- Nenhuma informação transmitida só por cor ou só por ícone.
+
+Mecânica central: trilha de aprendizado (Matemática e Inglês) com meta diária, cristais ganhos nas atividades, troca de cristais por blocos na Loja e construção livre em um grid isométrico no Ateliê.
+
+Mascote: cubo ciano de cantos arredondados, superfície lisa, expressão amigável e simples (inspirado na opção 3 das imagens avaliadas), com variações de expressão (feliz, pensando, comemorando).
+
+Responda sempre explicando o que vai mudar antes de mostrar o código, e não altere o que não foi pedido.
+```
+
+---
+
+## Prompt 1: Banco de dados, login e conta
+
+```
+Implemente a base de dados e o login do Cyancube.
+
+Login:
+- Entrada com Google (Gmail). No primeiro login, criar o perfil automaticamente, sem formulário longo.
+- Logo após o primeiro login, uma tela leve com a pergunta "Quem vai usar o Cyancube?" e as opções "Eu mesmo" e "Meu filho(a) / alguém que eu acompanho".
+- Se for um responsável: ele configura o perfil de quem vai usar.
+- Se for o próprio usuário: perguntar a idade e, se for menor de 18, pedir que um responsável confirme o consentimento (LGPD, art. 14).
+- Tela simples de consentimento e política de privacidade em linguagem clara.
+
+Banco de dados deve guardar: usuário, papel (responsável ou aprendiz), preferências, progresso na trilha, cristais, inventário de blocos, construções do Ateliê, estado da Torre e configurações de acessibilidade.
+
+Criação de conteúdo:
+- Por enquanto, somente adultos autorizados (você, professores ou responsáveis) criam conteúdo. Crianças não criam nem compartilham conteúdo.
+- Cada atividade é um registro com campos como: tipo, tema, formato, duração estimada, conteúdo (frases, opções, respostas corretas, imagem, áudio) e tags.
+- O formato deve permitir adicionar novas atividades apenas preenchendo dados, sem mexer no código.
+
+Segurança: minimizar dados coletados, regras de acesso por usuário, e nada de dados pessoais expostos. Proponha o esquema das tabelas antes de implementar.
+```
+
+---
+
+## Prompt 2: Identidade, nome, ícones e PWA
+
+```
+Atualize a identidade visual e transforme o site em PWA.
+
+1. Trocar todas as referências de "CyanoCode" para "Cyancube" (marca, títulos, metadados, textos).
+2. Substituir todos os emojis por ícones SVG de um mesmo conjunto (mesma espessura de traço e cantos). Sugira uma biblioteca de ícones adequada.
+3. Aplicar o novo mascote: cubo ciano de cantos arredondados, superfície lisa e limpa, expressão simples e amigável. Criar variações de expressão (feliz, pensando, comemorando) para usar em feedbacks.
+4. Refinar o visual: espaçamentos, contraste e acabamento, sem excesso de ruído.
+5. Criar o PWA: manifest, ícones em vários tamanhos, service worker com cache básico, tela de splash e instalação na tela inicial.
+
+Botões da trilha: manter o efeito 3D tátil (base que afunda ao tocar), mas com superfície limpa, sem brilho diagonal forte. Usar amarelo-âmbar com bom contraste para a etapa atual.
+```
+
+---
+
+## Prompt 3: Trilha, missões, navegação e vídeos
+
+```
+Redesenhe a trilha, as missões e a navegação.
+
+Navegação:
+- Barra inferior com poucas abas e sem ficar apertada no celular.
+- Substituir a aba "Praticar" por uma aba "Torre".
+- Transformar "Perfil" em "Configurações" (preferências, ajustes sensoriais, conta, duração das atividades). Não colocar perfil pesado no topo.
+- Nível e XP ficam discretos em Configurações, sem comparação com outras pessoas.
+
+Trilha e missões:
+- Melhorar o layout das missões, com leitura clara do que está concluído, atual e bloqueado.
+- Revisões são feitas voltando às etapas antigas da trilha.
+
+Vídeos:
+- Remover a etiqueta "Para você". Criar um destaque "Recomendado" aplicado a vídeos.
+- Os vídeos ficam apenas dentro da trilha, curtos, curados e ligados ao tópico e aos interesses da pessoa. Sem feed aberto e sem busca livre.
+```
+
+---
+
+## Prompt 4: Interesses e preferências
+
+```
+Refaça a seleção de interesses e preferências.
+
+Interesses:
+- Opções visuais (ícone mais rótulo), entre 6 e 10 itens, como Jogos, Vídeos, Música, Espaço, Animais, etc.
+- A pessoa pode escolher vários e há uma opção "Pular".
+- Perguntar qual é o "tema principal" (um só).
+- Substituir rótulos técnicos (como "Quebra de tarefas", "Reforço positivo", "Personalização de ritmo") por linguagem simples e natural para jovens.
+
+Duração: pergunta "Como você prefere estudar?" com Curto (3 a 5 atividades), Médio (6 a 8) e Longo (10 ou mais). Pode ser mudado a qualquer momento em Configurações. A meta diária se ajusta à duração escolhida.
+
+As escolhas devem alimentar as recomendações de vídeos e atividades (via tags no banco de dados). Entregue um fluxo de telas curtas, uma pergunta por tela.
+```
+
+---
+
+## Prompt 5: Atividades e minigames
+
+```
+Reformule as atividades e crie novos minigames.
+
+Princípios: variadas, visuais, curtas e menos parecidas com prova escolar. Sem cronômetro e sem perda por erro. Uma instrução curta por atividade, sempre no mesmo lugar, com ícone de áudio para ouvi-la. Botões "Verificar" e "Continuar" sempre na mesma posição. Cada etapa tem de 5 a 8 exercícios (ou conforme a duração escolhida), com progresso em bolinhas.
+
+Tipos a implementar:
+1. Montar frase em inglês: frase em português e palavras em inglês como peças. Tocar na peça a envia à resposta e tocar de novo a devolve (arrastar é opcional). Começar com 3 a 4 palavras. Peças sobrando só em níveis avançados. Botão para ouvir a frase.
+2. Associar palavra e imagem.
+3. Jogo da memória com 4 a 8 cartas, sem cronômetro.
+4. Completar a lacuna com 2 a 3 opções.
+5. Montar palavra por letras, com imagem como pista.
+6. Ouvir e escolher.
+7. Matemática visual: montar a conta com peças e agrupar objetos.
+
+Feedback ao errar: destacar a peça errada com cor suave, permitir tentar de novo e oferecer dica após 2 erros. O mascote reage com expressão calma. Sons suaves e desligáveis.
+
+Cada tipo deve ser configurado por dados (tipo, frase, palavras, ordem correta, áudio, tema, duração) para permitir criar conteúdo novo sem mexer no código.
+```
+
+---
+
+## Prompt 6: Loja e Ateliê
+
+```
+Melhore a Loja e o Ateliê.
+
+- Manter o ciclo: ganhar cristais, comprar blocos na Loja, construir no grid isométrico.
+- Apagar bloco: selecionar o bloco e tocar em um botão de lixeira (ou pressionar e segurar) no celular. No PC, o clique duplo funciona como atalho extra. Não depender só de clique duplo, pois falha e pode dar zoom no toque.
+- Sempre oferecer "Desfazer" depois de apagar.
+- Sistema de cristais com 9 níveis, cada nível vale 5 do anterior, sem cruzar cores: Roxo (1), Azul (5), Ciano (25), Verde (125), Amarelo (625), Laranja (3.125), Vermelho (15.625), Rosa (78.125), Branco (390.625).
+- Explicar a fusão de forma visual (animação curta e clara), não por texto longo.
+- Salvar tudo no banco de dados.
+```
+
+---
+
+## Prompt 7: Torre (substitui a ofensiva)
+
+```
+Substitua a ofensiva de fogo por uma Torre opcional.
+
+- A Torre ganha um andar a cada dia com a meta diária concluída.
+- A pessoa decide parar e recolher a recompensa ou continuar e arriscar. Se a torre cair, ainda recebe uma recompensa menor, sem perda seca.
+- Pode usar cristais para salvar a torre da queda, com confirmação e limite, para não virar um ciclo de gastar sob pressão.
+- Guardar o recorde pessoal. A comparação é só consigo mesmo, sem ranking contra outros.
+
+Cuidados obrigatórios:
+- É um modo opcional; quem não quiser nunca é penalizado.
+- Trilha, cristais da meta diária e Ateliê não são afetados pela queda.
+- Só se arrisca o que está em jogo na Torre, nunca o que já está na Loja ou no Ateliê.
+- Mostrar o risco de forma visual e clara antes de cada decisão.
+- Visual calmo, sem animações dramáticas de queda.
+```
+
+---
+
+## Prompt 8: Temas de ícones por interesse e duração
+
+```
+Faça os destaques visuais mudarem conforme o tema principal da pessoa.
+
+- Trocar só os elementos de destaque: ícone da etapa atual, selo de conclusão e ícones de recompensa. Jogos: controle. Vídeos: claquete ou play. Música: nota. Espaço: foguete ou planeta. Animais: patinha.
+- A estrutura, as posições e os botões principais (Continuar, Verificar, Voltar) nunca mudam.
+- Um único tema ativo por vez, com ícones do mesmo estilo.
+- Começar com 4 ou 5 temas.
+- O tema também influencia os exemplos das atividades (ex.: contas com naves para quem gosta de espaço) e o formato (mais minigames para quem gosta de jogos, vídeo curto antes da etapa para quem prefere assistir).
+- Se a pessoa errar muito ou parar várias vezes no meio, sugerir (nunca impor) uma duração menor.
+- Em etapas longas, incluir pausas naturais com "salvar e continuar depois".
+
+Use as tags do banco de dados (tipo, tema, formato, duração) para montar cada etapa.
+```
+
+---
+
+## Prompt 9: Versão para PC (por último)
+
+```
+Crie a versão para PC depois que o layout mobile estiver estável.
+
+- Usar a largura de desktop de forma intencional, sem apenas esticar a coluna mobile.
+- Navegação lateral no lugar da barra inferior.
+- Trilha centralizada em largura confortável, com painéis de apoio nas laterais (progresso, meta diária, Torre).
+- Ateliê com mais espaço para o grid e para a Loja.
+- Manter todas as regras de acessibilidade, previsibilidade e baixa sobrecarga sensorial.
+```
+
+---
+
+**Dicas de uso:**
+- Envie um prompt por vez e teste no celular antes de seguir para o próximo.
+- Se algo sair diferente do esperado, peça o ajuste na mesma conversa em vez de reenviar tudo.
+- Se quiser mais um prompt só para acessibilidade (tamanho de texto, fonte para dislexia, modo escuro suave), posso montar.
