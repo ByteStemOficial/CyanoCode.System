@@ -482,6 +482,37 @@ function openChest($uid) {
   return ['type' => 'crystals', 'amount' => $n];
 }
 
+// ===== Torre (opcional). Estado em users.tower: andares, andares prontos para colocar, recorde e queda pendente.
+// Só está em jogo o que a própria Torre vai pagar: nada da carteira, da trilha ou do Ateliê se perde numa queda.
+const TOWER_MAX = 10;       // andares por torre
+const TOWER_SAVE_COST = 10; // cristais para segurar a torre (1 vez por torre e 1 vez a cada 7 dias)
+function towerPot($n) { return $n * ($n + 3); }                              // prêmio de uma torre com n andares
+function towerRisk($n) { return min(50, $n * 10); }                          // chance (%) de cair ao colocar o próximo
+function towerFall($n) { return $n ? max(1, intdiv(towerPot($n), 2)) : 0; }  // prêmio menor se cair
+function towerLoad($uid) {
+  $t = json_decode((string) q("SELECT tower FROM users WHERE id=?", [$uid])->fetchColumn(), true) ?: [];
+  return $t + ['floors' => 0, 'ready' => 0, 'record' => 0, 'goal_day' => null, 'pending' => false, 'saved' => false, 'save_day' => null];
+}
+function towerStore($uid, $t) { q("UPDATE users SET tower=? WHERE id=?", [json_encode($t), $uid]); }
+// meta do dia concluída = um andar pronto. Ele fica guardado, sem prazo.
+function towerSync($uid) {
+  global $today;
+  $t = towerLoad($uid);
+  if ($t['goal_day'] === $today) return;
+  $set = json_decode((string) q("SELECT settings FROM users WHERE id=?", [$uid])->fetchColumn(), true) ?: [];
+  $goal = ['short' => 3, 'medium' => 6, 'long' => 10][$set['sessionLength'] ?? 'medium'] ?? 6;
+  if ((int) q("SELECT COUNT(*) FROM done WHERE user_id=? AND day=?", [$uid, $today])->fetchColumn() < $goal) return;
+  $t['goal_day'] = $today; $t['ready']++;
+  towerStore($uid, $t);
+}
+function towerView($uid) {
+  $t = towerLoad($uid); $n = $t['floors'];
+  $week = !$t['save_day'] || $t['save_day'] <= date('Y-m-d', strtotime('-7 days'));
+  return ['floors' => $n, 'ready' => $t['ready'], 'record' => $t['record'], 'pending' => $t['pending'], 'max' => TOWER_MAX,
+    'pot' => towerPot($n), 'next' => towerPot(min(TOWER_MAX, $n + 1)), 'risk' => towerRisk($n), 'fall' => towerFall($n),
+    'cost' => TOWER_SAVE_COST, 'can_save' => !$t['saved'] && $week];
+}
+
 function state($pid) {
   global $today, $INTERESTS;
   $u = q("SELECT id,name,email,age,crystals,xp,streak,last_day,tags,build,world,combo,area,maxh,avatar,settings,tower,theme_main FROM users WHERE id=?", [$pid])->fetch();
@@ -501,7 +532,7 @@ function state($pid) {
   $inv = [];
   foreach (q("SELECT block_id,qty FROM inv WHERE user_id=?", [$u['id']])->fetchAll() as $r) $inv[$r['block_id']] = (int) $r['qty'];
   global $UPGRADES;
-  return ['user' => $u, 'inv' => $inv, 'upgrades' => $UPGRADES, 'blocks' => q("SELECT * FROM blocks ORDER BY id")->fetchAll()];
+  return ['user' => $u, 'tower' => towerView($u['id']), 'inv' => $inv, 'upgrades' => $UPGRADES, 'blocks' => q("SELECT * FROM blocks ORDER BY id")->fetchAll()];
 }
 
 if ($a === 'register') {
@@ -547,6 +578,7 @@ if ($a === 'me') {
   if ($acct['role'] === 'guardian')
     $o['profiles'] = array_map(fn($r) => ['id' => (int) $r['id'], 'name' => $r['name'], 'age' => $r['age'] === null ? null : (int) $r['age']], q("SELECT id,name,age FROM users WHERE guardian_id=? ORDER BY id", [$me])->fetchAll());
   if ($step || !$pid) out($o);
+  towerSync($pid);
   out($o + state($pid));
 }
 
@@ -761,8 +793,41 @@ if ($a === 'answer') {
   $combo = (int) $S['user']['combo'] + ($ok ? 1 : 0);
   if ($combo >= 5) { $combo = 0; $r['chest'] = openChest($uid); }
   q("UPDATE users SET combo=? WHERE id=?", [$combo, $uid]);
+  if ($ok && $first) towerSync($uid);
   $r['combo'] = $combo;
   out($r);
+}
+
+if (in_array($a, ['tower_build', 'tower_collect', 'tower_save', 'tower_accept'], true)) {
+  $db->exec('BEGIN IMMEDIATE'); // evita colocar ou recolher duas vezes
+  $t = towerLoad($uid); $n = $t['floors'];
+  $fail = function ($m) use ($db) { $db->exec('ROLLBACK'); out(['error' => $m], 422); };
+  $pay = 0; $result = '';
+  $reset = function () use (&$t) { $t['floors'] = 0; $t['pending'] = false; $t['saved'] = false; };
+  if ($a === 'tower_build') {
+    if ($t['pending']) $fail('Primeiro decida o que fazer com a torre.');
+    if ($t['ready'] < 1) $fail('Cumpra a meta de um dia para ganhar um andar.');
+    if ($n >= TOWER_MAX) $fail('A torre está completa. Recolha o prêmio.');
+    $t['ready']--;
+    if (random_int(1, 100) <= towerRisk($n)) { $t['pending'] = true; $result = 'wobble'; }
+    else { $t['floors'] = $n + 1; $t['record'] = max($t['record'], $n + 1); $result = 'up'; }
+  } elseif ($a === 'tower_collect') {
+    if ($t['pending'] || !$n) $fail('Não há prêmio para recolher agora.');
+    $pay = towerPot($n); $reset(); $result = 'collected';
+  } elseif ($a === 'tower_save') {
+    if (!$t['pending'] || !towerView($uid)['can_save']) $fail('Não dá para segurar a torre agora.');
+    if (($in['confirm'] ?? false) !== true) $fail('Confirme para usar os cristais.');
+    if ((int) q("SELECT crystals FROM users WHERE id=?", [$uid])->fetchColumn() < TOWER_SAVE_COST) $fail('Cristais insuficientes.');
+    q("UPDATE users SET crystals=crystals-? WHERE id=?", [TOWER_SAVE_COST, $uid]);
+    $t['pending'] = false; $t['saved'] = true; $t['save_day'] = $today; $result = 'saved';
+  } else {
+    if (!$t['pending']) $fail('A torre está de pé.');
+    $pay = towerFall($n); $reset(); $result = 'fell';
+  }
+  if ($pay) q("UPDATE users SET crystals=crystals+? WHERE id=?", [$pay, $uid]);
+  towerStore($uid, $t);
+  $db->exec('COMMIT');
+  out(['ok' => 1, 'result' => $result, 'pay' => $pay]);
 }
 
 if ($a === 'buy') {

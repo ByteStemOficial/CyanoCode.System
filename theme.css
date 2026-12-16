@@ -957,3 +957,79 @@ html.big #app {
   min-width: 0;
   font-size: 12px;
 }
+
+/* ===== torre (sem animações de queda) ===== */
+button.pill {
+  cursor: pointer;
+}
+.towerbox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  min-height: 150px;
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--soft);
+}
+.towerbox i {
+  width: 110px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--cy);
+  border-bottom: 5px solid var(--cyd);
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 700;
+}
+.towerbox.lean i:first-child {
+  transform: translateX(14px) rotate(6deg);
+}
+.towerbox .ground {
+  width: 180px;
+  height: 8px;
+  border-radius: 8px;
+  background: var(--cyd);
+}
+.risk {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 16px;
+}
+.risk i {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 700;
+  background: #d4f4de;
+}
+.risk i.bad {
+  background: var(--sun);
+  border: 2px dashed #b8860f;
+}
+.deal {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.deal > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+}
+.deal span {
+  font-size: 26px;
+  font-weight: 700;
+}

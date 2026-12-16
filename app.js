@@ -42,6 +42,9 @@ const S = {
   erased: false, // mostra o "Desfazer" depois de apagar
   seen: {}, // último saldo visto por perfil (para mostrar a fusão)
   fuse: 0, // nível da fusão a mostrar
+  tw: null, // Torre
+  twMsg: "", // resultado da última escolha na Torre
+  twAsk: false, // confirmação para usar cristais
   istep: 0, // tela atual das preferências (0 interesses, 1 tema principal, 2 duração)
   main: null, // tema principal escolhido
   len: "medium", // duração escolhida
@@ -262,6 +265,8 @@ const resetLocal = () => {
   S.selb = null;
   S.erased = false;
   S.fuse = 0;
+  S.twMsg = "";
+  S.twAsk = false;
   S.res = null;
   S.les = null;
   S.vidOpen = false;
@@ -299,6 +304,7 @@ async function load() {
     inv: r.inv,
     blocks: r.blocks,
     upgrades: r.upgrades,
+    tw: r.tower,
   });
   applyPrefs(r.user.settings);
   checkFusion();
@@ -314,6 +320,10 @@ async function load() {
 async function go(v) {
   S.err = "";
   S.view = v;
+  if (v !== "tower") {
+    S.twMsg = "";
+    S.twAsk = false;
+  }
   if (!S.cfg)
     try {
       S.cfg = await (await fetch("api.php?a=meta")).json();
@@ -363,7 +373,7 @@ function draw(top) {
   S.shown = v;
   if (v === "auth") initGoogle();
   if (v === "reward" && !same) burst();
-  if (S.fuse && ["trail", "shop", "atelier", "reward"].includes(v)) {
+  if (S.fuse && ["trail", "tower", "shop", "atelier", "reward"].includes(v)) {
     showFusion(S.fuse);
     S.fuse = 0;
   }
@@ -772,7 +782,7 @@ const VIEWS = {
           ? "O inglês ao seu redor"
           : "A matemática ao seu redor";
     return `<h1 class="sr">Sua trilha</h1>
-    <div class="row"><div class="pill"><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">${ic("gem")} ${S.u.crystals} cristais</div></div>
+    <div class="row"><button class="pill" onclick="go('tower')">${ic("layers")} Torre: ${S.tw.floors}${S.tw.ready ? " · andar pronto" : ""}</button><div class="pill sun">${ic("gem")} ${S.u.crystals} cristais</div></div>
     <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, goal)} / ${goal} exercícios</span></div><div class="bar"><b style="width:${pct}%"></b></div>
     <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
     <button class="unit" aria-expanded="${!S.closed}" aria-controls="path" onclick="S.closed=!S.closed;draw()"><span class="unit-txt"><small>UNIDADE 01 · ${S.subject.toUpperCase()}</small><b>${unitTitle}</b></span><span class="unit-ico" aria-hidden="true">${ic(S.closed ? "folder" : "folderOpen")}</span></button>
@@ -808,10 +818,7 @@ const VIEWS = {
     <button class="btn" onclick="go('${go_}')">${go_ === "atelier" ? "Usar no meu Ateliê" : "Comprar blocos na loja"}</button><button class="btn alt" onclick="go('trail')">Continuar trilha</button>`;
   },
 
-  // Torre: opcional, chega no Prompt 7. Por ora só explica, sem pressão.
-  tower: () => `${head("Torre", "Um desafio opcional, só seu.", "think")}
-    <div class="note mt"><b>Em breve</b><br>A Torre vai ganhar um andar por dia em que você cumprir a meta. Será sempre opcional: quem não quiser nunca perde nada.</div>
-    <button class="btn" onclick="go('trail')">Voltar para a trilha</button>`,
+  tower: () => towerView(),
 
   shop: () => `${head("Loja de blocos", "Troque cristais por blocos e construa no Ateliê.")}
     ${wallet()}${err()}
@@ -1217,6 +1224,66 @@ const hint = () =>
   alert(
     "Leia com calma e elimine as opções que parecem erradas. Não há limite de tempo.",
   );
+// ===== Torre: opcional, calma, só comparada consigo mesma =====
+const floorsTxt = (n) => `${n} ${n === 1 ? "andar" : "andares"}`;
+function towerView() {
+  const t = S.tw,
+    blocks = Array.from(
+      { length: t.floors },
+      (_, i) => `<i>${t.floors - i}</i>`,
+    ).join("");
+  // risco sempre visível antes da decisão: 10 quadrados, os marcados (!) são as chances de balançar
+  const chances = t.risk / 10,
+    risk = `<div class="risk" role="img" aria-label="Chance de cair: ${chances} em 10">${Array.from({ length: 10 }, (_, i) => `<i class="${i < chances ? "bad" : ""}">${i < chances ? "!" : ic("check")}</i>`).join("")}</div>
+    <p class="center"><b>${chances ? `Chance de cair: ${chances} em 10` : "Sem chance de cair"}</b></p>`;
+  let body;
+  if (t.pending)
+    body = `<div class="note"><b>A torre balançou.</b><br>Tudo bem. Escolha com calma, não há tempo.</div>
+    ${
+      S.twAsk
+        ? `<div class="note"><b>Usar ${t.cost} cristais para segurar a torre?</b><br>Você tem ${S.u.crystals}. Vale 1 vez por torre e 1 vez por semana.</div>
+      <button class="btn" onclick="tower('tower_save',{confirm:true})">Sim, usar ${t.cost}</button><button class="btn alt" onclick="S.twAsk=false;draw()">Não usar</button>`
+        : `<button class="btn" onclick="tower('tower_accept')">Deixar cair e receber ${t.fall}</button>
+      ${t.can_save && S.u.crystals >= t.cost ? `<button class="btn alt" onclick="S.twAsk=true;draw()">Segurar a torre (${t.cost} cristais)</button>` : ""}`
+    }`;
+  else {
+    const full = t.floors >= t.max;
+    body = `${
+      t.floors
+        ? `<div class="deal"><div><b>Recolher agora</b><span>${ic("gem")} ${t.pot}</span><small>garantido</small></div>
+      ${full ? "" : `<div><b>Mais um andar</b><span>${ic("gem")} ${t.next}</span><small>se cair: ${t.fall}</small></div>`}</div>`
+        : ""
+    }
+    ${full ? '<div class="note">Torre completa!</div>' : t.ready ? `${risk}<button class="btn" onclick="tower('tower_build')">Colocar um andar</button>` : `<div class="note">Cumpra a meta de um dia para ganhar um andar. Sua torre espera por você.</div>`}
+    ${t.floors ? `<button class="btn alt" onclick="tower('tower_collect')">Parar e recolher ${t.pot}</button>` : ""}`;
+  }
+  return `${head("Torre", "Um desafio opcional, só seu.", "think")}
+  <div class="row mt"><div class="pill">${ic("layers")} ${floorsTxt(t.floors)}</div><div class="pill">${ic("trophy")} Seu recorde: ${t.record}</div></div>
+  <div class="towerbox ${t.pending ? "lean" : ""}" role="img" aria-label="Torre com ${floorsTxt(t.floors)}">${blocks || "<span class='sub'>Sem andares ainda</span>"}<b class="ground"></b></div>
+  ${t.ready ? `<p class="center sub">Andares prontos para colocar: ${t.ready}</p>` : ""}
+  ${S.twMsg ? `<div class="note" role="status">${S.twMsg}</div>` : ""}${err()}${body}
+  <p class="sub small mt">A Torre é opcional. Trilha, meta, blocos e Ateliê nunca são afetados.</p>`;
+}
+async function tower(action, data) {
+  if (S.twBusy) return;
+  S.twBusy = true;
+  const r = await api(action, data);
+  S.twBusy = false;
+  S.twAsk = false;
+  S.twMsg = r.error
+    ? ""
+    : {
+        up: "Andar colocado!",
+        wobble: "",
+        saved: "A torre ficou de pé.",
+        collected: `Você recolheu ${r.pay} cristais.`,
+        fell: `A torre desceu. Você recebeu ${r.pay} cristais.`,
+      }[r.result];
+  await load();
+  S.err = r.error || "";
+  draw();
+}
+
 async function buy(id) {
   const r = await api("buy", { id });
   S.err = r.error || "";
