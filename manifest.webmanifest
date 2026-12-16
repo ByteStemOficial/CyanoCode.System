@@ -1,0 +1,38 @@
+{
+  "name": "Cyancube",
+  "short_name": "Cyancube",
+  "description": "Aprenda no seu ritmo, ganhe cristais e construa no seu Ateliê.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f0f9fa",
+  "theme_color": "#00b8c8",
+  "icons": [
+    {
+      "src": "icon.php?s=192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.php?s=512",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.php?s=192&m=1",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.php?s=512&m=1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

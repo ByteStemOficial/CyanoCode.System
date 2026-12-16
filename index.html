@@ -2,20 +2,39 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>CyanoCode · Seu jeito, seu começo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Cyancube · Seu jeito, seu começo</title>
+    <meta name="description" content="Aprenda no seu ritmo, ganhe cristais e construa no seu Ateliê." />
+    <meta name="theme-color" content="#00b8c8" />
+    <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/gif" href="public/mascote.gif" />
+    <link rel="apple-touch-icon" href="icon.php?s=180" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Cyancube" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="style.css?v=26" />
+    <link rel="stylesheet" href="theme.css?v=1" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body>
+    <div id="splash" aria-hidden="true">
+      <svg viewBox="0 0 100 100" width="96" height="96">
+        <rect x="14" y="14" width="76" height="76" rx="22" fill="#00828f" />
+        <rect x="6" y="6" width="76" height="76" rx="22" fill="#00b8c8" />
+        <ellipse cx="32" cy="40" rx="3.5" ry="4.5" fill="#0f2a3a" />
+        <ellipse cx="56" cy="40" rx="3.5" ry="4.5" fill="#0f2a3a" />
+        <path d="M32 54Q44 64 56 54" fill="none" stroke="#0f2a3a" stroke-width="3.5" stroke-linecap="round" />
+      </svg>
+      <b>Cyancube</b>
+    </div>
     <div id="app" aria-live="polite"></div>
     <nav id="nav" hidden></nav>
-    <script src="app.js?v=29"></script>
+    <script src="app.js?v=30"></script>
   </body>
 </html>

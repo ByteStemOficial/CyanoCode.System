@@ -35,19 +35,72 @@ const S = {
   profiles: [], // perfis acompanhados (responsável)
   f: {}, // valores digitados nas telas de cadastro
   ck: false, // aceite marcado
+  inst: null, // evento de instalação do PWA
 };
+
+// ===== Ícones SVG (um único conjunto: traço 2px, pontas e cantos arredondados) =====
+const I = {
+  compass:
+    '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+  repeat:
+    '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  gem: '<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>',
+  box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  smile:
+    '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>',
+  folder:
+    '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  folderOpen:
+    '<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>',
+  arrowUpDown:
+    '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>',
+  arrowLeftRight:
+    '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+  brush:
+    '<path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/>',
+  eraser:
+    '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  rotate:
+    '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  award:
+    '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  download:
+    '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+};
+const ic = (n, c = "") =>
+  `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+
+// ===== Mascote: cubo ciano de cantos arredondados, superfície lisa, com expressões =====
+const FACE = {
+  happy:
+    '<ellipse cx="32" cy="40" rx="3.5" ry="4.5" fill="#0f2a3a"/><ellipse cx="56" cy="40" rx="3.5" ry="4.5" fill="#0f2a3a"/><path d="M32 54Q44 64 56 54" fill="none" stroke="#0f2a3a" stroke-width="3.5" stroke-linecap="round"/>',
+  think:
+    '<circle cx="34" cy="38" r="4" fill="#0f2a3a"/><circle cx="58" cy="38" r="4" fill="#0f2a3a"/><path d="M50 28Q57 24 64 28" fill="none" stroke="#0f2a3a" stroke-width="3" stroke-linecap="round"/><path d="M36 57Q44 54 52 57" fill="none" stroke="#0f2a3a" stroke-width="3.5" stroke-linecap="round"/>',
+  celebrate:
+    '<path d="M26 43Q32 34 38 43" fill="none" stroke="#0f2a3a" stroke-width="3.5" stroke-linecap="round"/><path d="M50 43Q56 34 62 43" fill="none" stroke="#0f2a3a" stroke-width="3.5" stroke-linecap="round"/><path d="M33 51H55Q54 65 44 65Q34 65 33 51Z" fill="#0f2a3a"/><circle cx="86" cy="12" r="3.5" fill="#ffc757"/><circle cx="8" cy="88" r="3" fill="#ffc757"/><circle cx="92" cy="60" r="2.5" fill="#8fc27f"/>',
+};
+const mascot = (x = "happy", sz = "") =>
+  `<div class="mascot ${sz}" aria-hidden="true"><svg viewBox="0 0 100 100" focusable="false"><rect x="14" y="14" width="76" height="76" rx="22" fill="#00828f"/><rect x="6" y="6" width="76" height="76" rx="22" fill="#00b8c8"/>${FACE[x] || FACE.happy}</svg></div>`;
+
 const NAV = [
-  ["trail", "🧭", "Trilha"],
-  ["practice", "🔁", "Praticar"],
-  ["shop", "💎", "Loja"],
-  ["atelier", "🧱", "Ateliê"],
-  ["profile", "🙂", "Perfil"],
+  ["trail", "compass", "Trilha"],
+  ["practice", "repeat", "Praticar"],
+  ["shop", "gem", "Loja"],
+  ["atelier", "box", "Ateliê"],
+  ["profile", "smile", "Perfil"],
 ];
 const DAILY = 5;
 // melhorias vendidas na loja: [chave, ícone, título, texto do nível atual]
 const UPS = [
-  ["maxh", "↕️", "Altura máxima", (n) => `${n} blocos`],
-  ["area", "↔️", "Distância máxima", (n) => `${n} × ${n} casas`],
+  ["maxh", "arrowUpDown", "Altura máxima", (n) => `${n} blocos`],
+  ["area", "arrowLeftRight", "Distância máxima", (n) => `${n} × ${n} casas`],
 ];
 
 let saveT = null;
@@ -85,6 +138,15 @@ const resetLocal = () => {
   S.les = null;
 };
 
+// tela de abertura: some quando a primeira tela está pronta
+const hideSplash = () => {
+  const s = $("#splash");
+  if (!s) return;
+  s.classList.add("out");
+  setTimeout(() => s.remove(), 450);
+};
+setTimeout(hideSplash, 4000);
+
 async function load() {
   await flush();
   const r = await api("me");
@@ -102,6 +164,11 @@ async function load() {
     blocks: r.blocks,
     upgrades: r.upgrades,
   });
+  // animações reduzidas (preferência salva no perfil)
+  document.documentElement.classList.toggle(
+    "calm",
+    !!(r.user.settings && r.user.settings.reducedMotion),
+  );
   if (!S.unsaved) {
     S.world = r.user.world;
     S.build = Array.from({ length: r.user.area ** 2 }, (_, i) =>
@@ -131,6 +198,7 @@ async function go(v) {
   if (v === "interests") S.sel = new Set(S.u.tags);
   if (v === "avatar") S.av = { ...AV0, ...S.u.avatar };
   draw();
+  hideSplash();
 }
 function draw(top) {
   const v = S.view,
@@ -147,7 +215,7 @@ function draw(top) {
   nav.hidden = !["trail", "practice", "shop", "atelier", "profile"].includes(v);
   nav.innerHTML = NAV.map(
     ([k, i, l]) =>
-      `<button class="${v === k ? "on" : ""}" onclick="go('${k}')">${i}<br>${l}</button>`,
+      `<button class="${v === k ? "on" : ""}"${v === k ? ' aria-current="page"' : ""} onclick="go('${k}')">${ic(i)}<span>${l}</span></button>`,
   ).join("");
   app.className = same && !top ? "" : "enter";
   app.innerHTML = VIEWS[v]();
@@ -176,7 +244,11 @@ function draw(top) {
   }
 }
 function burst() {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (
+    matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    document.documentElement.classList.contains("calm")
+  )
+    return;
   const w = document.createElement("div"),
     R = Math.random;
   w.className = "confetti";
@@ -350,8 +422,8 @@ async function saveAvatar() {
   go("profile");
 }
 
-const head = (t, s) =>
-  `<div class="row sp"><div><h1>${t}</h1><p class="sub">${s}</p></div><div class="mascot"><i></i></div></div>`;
+const head = (t, s, x = "happy") =>
+  `<div class="row sp"><div><h1>${t}</h1><p class="sub">${s}</p></div>${mascot(x)}</div>`;
 const err = () =>
   S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : "";
 
@@ -404,7 +476,7 @@ const chestText = (c) =>
 const chestHTML = (c) => {
   const prize =
     c.type === "crystals"
-      ? `<span class="prize-ico">💎</span><b>+${c.amount} cristais</b>`
+      ? `<span class="prize-ico">${ic("gem")}</span><b>+${c.amount} cristais</b>`
       : `${cubeIcon(c.block)}<b>${esc(c.block.name)}</b><small>${c.type === "color" ? "Bloco de cor" : "Bloco de construção"}</small>`;
   return `<div class="chest-overlay${S.chestOpen ? " open" : ""}" role="button" tabindex="0" aria-label="Baú de 5 acertos seguidos. Toque para abrir." onclick="chestTap()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();chestTap()}">
     <p class="chest-title">BAÚ DE 5 ACERTOS SEGUIDOS!</p>
@@ -451,7 +523,7 @@ const keep = () =>
   });
 
 const VIEWS = {
-  auth: () => `<p class="tag">CyanoCode</p>${head("Seu jeito, seu começo", S.reg ? "Crie sua conta para começar." : "Entre para continuar sua trilha.")}
+  auth: () => `<p class="tag">Cyancube</p>${head("Seu jeito, seu começo", S.reg ? "Crie sua conta para começar." : "Entre para continuar sua trilha.")}
     <div class="mt">${S.gid ? '<div id="g" style="display:flex;justify-content:center;min-height:44px"></div><p class="sub center mt">ou use e-mail e senha</p>' : ""}${S.reg ? '<input id="n" placeholder="Seu nome" autocomplete="name">' : ""}
     <input id="e" type="email" placeholder="E-mail" autocomplete="email"><input id="p" type="password" placeholder="Senha (6+ caracteres)" autocomplete="${S.reg ? "new" : "current"}-password">
     ${err()}<button class="btn" onclick="auth()">${S.reg ? "Criar conta" : "Entrar"}</button>
@@ -461,28 +533,28 @@ const VIEWS = {
   setup: () => {
     const F = S.f,
       ck = (t) =>
-        `<div class="chips"><button class="chip ${S.ck ? "on" : ""}" aria-pressed="${!!S.ck}" onclick="keep();S.ck=!S.ck;draw()">${S.ck ? "✓ " : ""}${t}</button></div>`,
+        `<div class="chips"><button class="chip ${S.ck ? "on" : ""}" aria-pressed="${!!S.ck}" onclick="keep();S.ck=!S.ck;draw()">${S.ck ? ic("check") : ""}${t}</button></div>`,
       policy =
         '<div class="note mt"><b>Seus dados, com cuidado</b><br>Guardamos só o necessário: nome, e-mail (se houver), idade, seu progresso e o que você constrói. Nada disso aparece para outras pessoas. Não há rankings nem anúncios. Você, ou o responsável, pode apagar tudo quando quiser, em Perfil.</div>',
       st = S.step;
     if (st === "who")
-      return `<p class="tag">CyanoCode</p>${head("Quem vai usar o Cyancube?", "Assim deixamos tudo do jeito certo.")}
+      return `<p class="tag">Cyancube</p>${head("Quem vai usar o Cyancube?", "Assim deixamos tudo do jeito certo.")}
       <div class="mt"><button class="btn" onclick="setup('setup_role',{role:'learner'})">Eu mesmo</button>
       <button class="btn alt" onclick="setup('setup_role',{role:'guardian'})">Meu filho(a) / alguém que eu acompanho</button>${err()}</div>`;
     if (st === "age")
-      return `<p class="tag">CyanoCode</p>${head("Quantos anos você tem?", "Usamos só para proteger você.")}
+      return `<p class="tag">Cyancube</p>${head("Quantos anos você tem?", "Usamos só para proteger você.")}
       <div class="mt"><input id="ag" type="number" inputmode="numeric" min="3" max="120" placeholder="Idade" value="${esc(F.ag || "")}">
       ${err()}<button class="btn" onclick="setup('setup_age',{age:parseInt($('#ag').value)})">Continuar</button></div>`;
     if (st === "consent")
-      return `<p class="tag">CyanoCode</p>${head("Antes de começar", "Leia com calma.")}${policy}${ck("Li e aceito a política de privacidade")}
+      return `<p class="tag">Cyancube</p>${head("Antes de começar", "Leia com calma.")}${policy}${ck("Li e aceito a política de privacidade")}
       ${err()}<button class="btn" onclick="setup('consent',{accept:S.ck},true)">Continuar</button>`;
     if (st === "consent_guardian")
-      return `<p class="tag">CyanoCode</p>${head("Um responsável precisa confirmar", "Você tem menos de 18 anos.")}
+      return `<p class="tag">Cyancube</p>${head("Um responsável precisa confirmar", "Você tem menos de 18 anos.")}
       <div class="note mt">Peça para um responsável ficar ao seu lado, ler a política abaixo e confirmar.</div>${policy}
       <input id="gn" placeholder="Nome do responsável" autocomplete="off" value="${esc(F.gn || "")}">${ck("Sou o responsável e aceito a política de privacidade")}
       ${err()}<button class="btn" onclick="setup('consent',{accept:S.ck,guardian:$('#gn').value},true)">Continuar</button>`;
     if (st === "child")
-      return `<p class="tag">CyanoCode</p>${head("Quem você acompanha?", "Crie o perfil de quem vai usar.")}
+      return `<p class="tag">Cyancube</p>${head("Quem você acompanha?", "Crie o perfil de quem vai usar.")}
       <div class="mt"><input id="cn" maxlength="40" placeholder="Nome ou apelido" autocomplete="off" value="${esc(F.cn || "")}">
       <input id="ca" type="number" inputmode="numeric" min="3" max="99" placeholder="Idade" value="${esc(F.ca || "")}"></div>
       ${policy}${ck("Sou responsável por esta pessoa e aceito a política de privacidade")}
@@ -492,7 +564,7 @@ const VIEWS = {
   },
 
   interests:
-    () => `<p class="tag">CyanoCode · Seu jeito, seu começo</p>${head("Selecione seus interesses", "Obtenha recomendações de aulas personalizadas.")}
+    () => `<p class="tag">Cyancube · Seu jeito, seu começo</p>${head("Selecione seus interesses", "Obtenha recomendações de aulas personalizadas.")}
     <p class="tag mt">ESCOLHA QUANTOS QUISER</p>
     <div class="chips">${Object.entries(S.meta)
       .map(
@@ -513,10 +585,10 @@ const VIEWS = {
           ? "O inglês ao seu redor"
           : "A matemática ao seu redor";
     return `<h1 class="sr">Sua trilha</h1>
-    <div class="row"><div class="pill"><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>
+    <div class="row"><div class="pill"><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">${ic("gem")} ${S.u.crystals} cristais</div></div>
     <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, DAILY)} / ${DAILY} etapas</span></div><div class="bar"><b style="width:${pct}%"></b></div>
     <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
-    <button class="unit" aria-expanded="${!S.closed}" aria-controls="path" onclick="S.closed=!S.closed;draw()"><span class="unit-txt"><small>UNIDADE 01 · ${S.subject.toUpperCase()}</small><b>${unitTitle}</b></span><span class="unit-ico" aria-hidden="true">${S.closed ? "📁" : "📂"}</span></button>
+    <button class="unit" aria-expanded="${!S.closed}" aria-controls="path" onclick="S.closed=!S.closed;draw()"><span class="unit-txt"><small>UNIDADE 01 · ${S.subject.toUpperCase()}</small><b>${unitTitle}</b></span><span class="unit-ico" aria-hidden="true">${ic(S.closed ? "folder" : "folderOpen")}</span></button>
     <div class="path" id="path"${S.closed ? " hidden" : ""}>${L.map((l, k) => {
       const d = l.every((a) => a.done),
         cur = k === nx,
@@ -525,11 +597,11 @@ const VIEWS = {
         cls = d ? "dn" : cur ? "cur" : "open";
       return `<div class="pn ${x > 0 ? "ml" : "mr"}" style="--x:${x}px">
         ${cur ? '<span class="start">CONTINUAR</span>' : ""}
-        <button class="node-btn ${cls}" onclick="start(${k})" aria-label="${esc(l[0].ltitle)}${d ? ", concluída" : ""}"><span aria-hidden="true">${d ? "✓" : cur ? "★" : "?"}</span></button>
+        <button class="node-btn ${cls}" onclick="start(${k})" aria-label="${esc(l[0].ltitle)}${d ? ", concluída" : cur ? ", atual" : ""}"><span aria-hidden="true">${ic(d ? "check" : cur ? "star" : "play")}</span></button>
         <span class="pl">${esc(l[0].ltitle)}${sc && !d ? '<span class="badge">Para você</span>' : ""}</span>
       </div>`;
     }).join("")}
-      <div class="pn mr" style="--x:0px"><button class="node-btn chest" onclick="go('atelier')" aria-label="Ir para o meu Ateliê"><span aria-hidden="true">🧱</span></button><span class="pl">Meu Ateliê</span></div>
+      <div class="pn mr" style="--x:0px"><button class="node-btn chest" onclick="go('atelier')" aria-label="Ir para o meu Ateliê"><span aria-hidden="true">${ic("box")}</span></button><span class="pl">Meu Ateliê</span></div>
     </div>`;
   },
 
@@ -542,10 +614,10 @@ const VIEWS = {
     return `<div class="row sp"><span class="tag">${a.subject.toUpperCase()}</span><button class="pill" style="flex:none" onclick="go('${l.practice ? "practice" : "trail"}')">Pausar</button></div>
     <h2 class="mt">${esc(a.ltitle)}</h2><p class="sub">Etapa ${l.i + 1} de ${n}</p><div class="bar"><b style="width:${((l.i + (r ? 1 : 0)) / n) * 100}%"></b></div>${comboHTML()}
     <p class="q">${esc(a.q)}</p><p class="sub">Toque na resposta.</p>
-    <div class="opts">${a.options.map((o, i) => `<button class="opt ${r ? (i === r.right ? "ok" : i === r.pick ? "no" : "") : ""}" ${r ? "disabled" : ""} onclick="answer(${i})">${esc(o)}</button>`).join("")}</div>${r && r.chest && !S.chestDone ? chestHTML(r.chest) : ""}
+    <div class="opts">${a.options.map((o, i) => `<button class="opt ${r ? (i === r.right ? "ok" : i === r.pick ? "no" : "") : ""}" ${r ? "disabled" : ""} onclick="answer(${i})">${r ? (i === r.right ? ic("check") : i === r.pick ? ic("x") : "") : ""}<span>${esc(o)}</span></button>`).join("")}</div>${r && r.chest && !S.chestDone ? chestHTML(r.chest) : ""}
     ${
       r
-        ? `<div class="note">${r.correct ? `<b>Muito bem!</b> ${r.crystals ? `+${r.crystals} ${r.crystals > 1 ? "cristais" : "cristal"}${r.xp ? ` · +${r.xp} XP` : ""}` : ""}${r.chest ? `<br>🎁 Baú: ${chestText(r.chest)}` : ""}` : "<b>Quase lá.</b> A resposta certa está em verde."}</div>
+        ? `<div class="note mrow">${mascot(r.correct ? "celebrate" : "think", "sm")}<div>${r.correct ? `<b>Muito bem!</b> ${r.crystals ? `+${r.crystals} ${r.crystals > 1 ? "cristais" : "cristal"}${r.xp ? ` · +${r.xp} XP` : ""}` : ""}${r.chest ? `<br>${ic("gift")} Baú: ${chestText(r.chest)}` : ""}` : "<b>Quase lá.</b> A resposta certa está marcada com ✓."}</div></div>
       <button class="btn" onclick="${last ? "finish()" : "S.les.i++;S.res=null;draw(true)"}">${last ? "Concluir lição" : "Próxima etapa"}</button>`
         : `<div class="note">${a.done ? "Revisão: cada acerto vale +1 cristal." : "Cada etapa rende material. Esta vale +2 cristais."}</div><button class="link" onclick="hint()">Preciso de ajuda</button>`
     }`;
@@ -554,9 +626,9 @@ const VIEWS = {
   reward: () => {
     const l = S.les,
       go_ = Object.keys(S.inv).length ? "atelier" : "shop";
-    return `<div class="center"><span class="pill" style="display:inline-flex;flex:none">✓ Lição concluída!</span><div class="cube">${FACES}</div>
+    return `<div class="center">${mascot("celebrate", "lg")}<span class="pill" style="display:inline-flex;flex:none">${ic("check")} Lição concluída!</span><div class="cube">${FACES}</div>
     <h1 class="mt">Mais uma ideia<br>para construir.</h1><span class="xp">+${l.xp} XP</span></div>
-    <p class="tag mt">SEU NOVO MATERIAL</p><div class="grid2"><div class="prod"><h2>💎 +${l.cr}</h2>Cristais</div><div class="prod"><h2>✔ ${l.ok}/${l.items.length}</h2>Acertos</div></div>
+    <p class="tag mt">SEU NOVO MATERIAL</p><div class="grid2"><div class="prod"><h2>${ic("gem")} +${l.cr}</h2>Cristais</div><div class="prod"><h2>${ic("check")} ${l.ok}/${l.items.length}</h2>Acertos</div></div>
     <p class="sub mt">Agora você tem ${S.u.crystals} cristais para criar.</p>
     <div class="note"><b>Você praticou</b><br>${l.items.map((a) => esc(a.title)).join(", ")}.</div>
     <button class="btn" onclick="go('${go_}')">${go_ === "atelier" ? "Usar no meu Ateliê" : "Comprar blocos na loja"}</button><button class="btn alt" onclick="go('trail')">Continuar trilha</button>`;
@@ -570,7 +642,7 @@ const VIEWS = {
         ? d
             .map(
               (a) =>
-                `<button class="step" onclick="startPractice(${a.id})"><span class="node dn">↻</span><span><b>${esc(a.title)}</b><small>${a.subject} · revisão</small></span></button>`,
+                `<button class="step" onclick="startPractice(${a.id})"><span class="node dn">${ic("repeat")}</span><span><b>${esc(a.title)}</b><small>${a.subject} · revisão</small></span></button>`,
             )
             .join("")
         : '<div class="note mt">Conclua uma etapa na trilha para liberar a revisão.</div><button class="btn" onclick="go(\'trail\')">Ir para a trilha</button>'
@@ -578,7 +650,7 @@ const VIEWS = {
   },
 
   shop: () => `${head("Loja de blocos", "Troque cristais por blocos e construa no Ateliê.")}
-    <div class="row mt"><div class="pill sun">💎 ${S.u.crystals} cristais</div></div>${err()}
+    <div class="row mt"><div class="pill sun">${ic("gem")} ${S.u.crystals} cristais</div></div>${err()}
     ${CATS.map(
       ([cat, title]) =>
         `<h2 class="mt">${title}</h2><div class="grid2">${S.blocks
@@ -587,7 +659,7 @@ const VIEWS = {
             (
               b,
             ) => `<div class="prod">${cubeIcon(b)}<b>${b.name}</b><br><small class="sub">Você tem ×${S.inv[b.id] || 0}</small>
-      <button data-buy="${b.id}" onclick="buy(${b.id})">💎 ${b.price}</button></div>`,
+      <button data-buy="${b.id}" onclick="buy(${b.id})">${ic("gem")} ${b.price}</button></div>`,
           )
           .join("")}</div>`,
     ).join("")}
@@ -595,8 +667,8 @@ const VIEWS = {
       ([k, i, t, txt]) => {
         const { price, max } = S.upgrades[k],
           full = S.u[k] >= max;
-        return `<div class="prod"><span class="prize-ico">${i}</span><br><b>${t}</b><br><small class="sub">Atual: ${txt(S.u[k])}</small>
-      <button data-up="${k}" ${full ? 'disabled style="opacity:.55"' : ""} onclick="buyUpgrade('${k}')">${full ? "Nível máximo" : `💎 ${price}`}</button></div>`;
+        return `<div class="prod"><span class="prize-ico">${ic(i)}</span><br><b>${t}</b><br><small class="sub">Atual: ${txt(S.u[k])}</small>
+      <button data-up="${k}" ${full ? 'disabled style="opacity:.55"' : ""} onclick="buyUpgrade('${k}')">${full ? "Nível máximo" : `${ic("gem")} ${price}`}</button></div>`;
       },
     ).join("")}</div>`,
 
@@ -610,20 +682,20 @@ const VIEWS = {
     );
     const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0],
       tb = top && S.blocks.find((b) => b.id == top[0]);
-    const tool = ([k, l]) =>
-      `<button class="${S.tool === k ? "on" : ""}" onclick="tool('${k}')">${l}</button>`;
+    const tool = ([k, i, l]) =>
+      `<button class="${S.tool === k ? "on" : ""}" aria-pressed="${S.tool === k}" onclick="tool('${k}')">${ic(i)}${l}</button>`;
     return `${head("Meu Ateliê", "Construa do seu jeito.")}
     <div class="row"><input id="wn" maxlength="40" aria-label="Nome do mundo" value="${esc(S.world)}" oninput="S.world=this.value;queueSave()"><button class="btn" style="width:auto;margin:10px 0 0;padding:14px 22px" onclick="saveWorld()">Salvar</button></div>
     <div class="stage">${worldHTML()}</div>
     <div class="tools">${[
-      ["place", "＋ Colocar"],
-      ["remove", "◇ Remover"],
-      ["paint", "🖌 Pintar"],
+      ["place", "plus", "Colocar"],
+      ["remove", "eraser", "Remover"],
+      ["paint", "brush", "Pintar"],
     ]
       .map(tool)
       .join(
         "",
-      )}<button onclick="S.rot=Math.round(S.rot)+1;draw()">↻ Girar</button><button onclick="undo()">↩ Desfazer</button></div>
+      )}<button onclick="S.rot=Math.round(S.rot)+1;draw()">${ic("rotate")}Girar</button><button onclick="undo()">${ic("undo")}Desfazer</button></div>
     ${err()}${
       has.length
         ? CATS.map(([cat, title]) => {
@@ -655,9 +727,10 @@ const VIEWS = {
   profile:
     () => `<div class="profile-head"><button class="avatar" aria-label="Editar personagem" onclick="go('avatar')">${avatarSVG(S.u.avatar)}</button><div><h1>${esc(S.u.name)}</h1><p class="sub">${esc(S.u.email || (S.acct ? "Acompanhado por " + S.acct.name : ""))}</p></div></div>
     <button class="btn alt" onclick="go('avatar')">Personalizar personagem</button>
-    <div class="grid2"><div class="prod"><h2><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>⭐ ${S.u.xp}</h2>XP</div><div class="prod"><h2>🏅 ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>💎 ${S.u.crystals}</h2>cristais</div></div>
+    <div class="grid2"><div class="prod"><h2><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>${ic("star")} ${S.u.xp}</h2>XP</div><div class="prod"><h2>${ic("award")} ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>${ic("gem")} ${S.u.crystals}</h2>cristais</div></div>
     <h2 class="mt">Seus interesses</h2><div class="chips">${S.u.tags.map((t) => `<span class="chip on">${esc(S.meta[t])}</span>`).join("") || '<p class="sub">Nenhum interesse escolhido ainda.</p>'}</div>
     <button class="btn alt" onclick="go('interests')">Editar interesses</button>
+    ${S.inst ? `<button class="btn alt" onclick="installApp()">${ic("download")} Instalar na tela inicial</button>` : ""}
     ${
       S.acct && S.acct.role === "guardian"
         ? `<h2 class="mt">Perfis que você acompanha</h2><div class="chips">${S.profiles.map((p) => `<button class="chip ${p.id === S.u.id ? "on" : ""}" aria-pressed="${p.id === S.u.id}" onclick="switchP(${p.id})">${esc(p.name)}</button>`).join("")}</div>
@@ -666,6 +739,30 @@ const VIEWS = {
     }
     <button class="btn alt" onclick="logout()">Sair</button><button class="link" onclick="delAccount()">Excluir minha conta e meus dados</button>`,
 };
+
+// ===== Instalação (PWA) e modo offline =====
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  S.inst = e;
+  if (S.view === "profile" && S.u) draw();
+});
+addEventListener("appinstalled", () => {
+  S.inst = null;
+  if (S.view === "profile" && S.u) draw();
+});
+async function installApp() {
+  if (!S.inst) return;
+  S.inst.prompt();
+  try {
+    await S.inst.userChoice;
+  } catch (e) {}
+  S.inst = null;
+  draw();
+}
+if ("serviceWorker" in navigator)
+  addEventListener("load", () =>
+    navigator.serviceWorker.register("sw.js").catch(() => {}),
+  );
 
 // ===== Login com Google =====
 function initGoogle(n = 0) {
@@ -713,6 +810,7 @@ const logout = async () => {
   S.acct = null;
   S.step = null;
   resetLocal();
+  document.documentElement.classList.remove("calm");
   go("auth");
 };
 
@@ -881,7 +979,7 @@ function flashBuy(selector) {
   if (!b) return;
   const t = b.innerHTML;
   b.classList.add("bought");
-  b.textContent = "✓ Comprado";
+  b.innerHTML = `${ic("check")} Comprado`;
   setTimeout(() => {
     if (b.isConnected) {
       b.classList.remove("bought");
