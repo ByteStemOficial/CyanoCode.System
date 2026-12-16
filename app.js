@@ -38,6 +38,10 @@ const S = {
   inst: null, // evento de instalação do PWA
   vidOpen: false, // vídeo da etapa aberto
   g: null, // exercício em andamento
+  selb: null, // bloco selecionado no Ateliê {i, h}
+  erased: false, // mostra o "Desfazer" depois de apagar
+  seen: {}, // último saldo visto por perfil (para mostrar a fusão)
+  fuse: 0, // nível da fusão a mostrar
   istep: 0, // tela atual das preferências (0 interesses, 1 tema principal, 2 duração)
   main: null, // tema principal escolhido
   len: "medium", // duração escolhida
@@ -68,6 +72,8 @@ const I = {
   eraser:
     '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  trash:
+    '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
   rotate:
     '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
@@ -149,6 +155,79 @@ const UPS = [
   ["area", "arrowLeftRight", "Distância máxima", (n) => `${n} × ${n} casas`],
 ];
 
+// ===== Cristais em 9 níveis: 5 de uma cor viram 1 da próxima (cores nunca se misturam) =====
+// O banco guarda o saldo total; os níveis são a conversão desse total, por isso nada se perde.
+const GEMS = [
+  ["Roxo", "#8b55c9"],
+  ["Azul", "#3563d9"],
+  ["Ciano", "#00b8c8"],
+  ["Verde", "#35a853"],
+  ["Amarelo", "#f7d231"],
+  ["Laranja", "#f5832a"],
+  ["Vermelho", "#e5484d"],
+  ["Rosa", "#ee7fb2"],
+  ["Branco", "#ffffff"],
+];
+// total => [[nível (0 a 8), quantidade]], do maior para o menor
+const split = (n) => {
+  const out = [];
+  for (let k = 8; k >= 0; k--) {
+    const v = 5 ** k,
+      q = Math.floor(n / v);
+    if (q) out.push([k, q]);
+    n -= q * v;
+  }
+  return out;
+};
+// cada cristal mostra o número do nível, além da cor e do nome
+const gem = (k) =>
+  `<svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 13L2 9Z" fill="${GEMS[k][1]}" stroke="#0f2a3a" stroke-width="1.5" stroke-linejoin="round"/><text x="12" y="14" text-anchor="middle" font-size="9" font-weight="700" fill="${k === 4 || k === 8 || k === 2 ? "#0f2a3a" : "#fff"}">${k + 1}</text></svg>`;
+const price = (n) =>
+  split(n)
+    .map(([k, q]) => `<span class="gq">${q} ${gem(k)} ${GEMS[k][0]}</span>`)
+    .join(" ");
+const wallet = () =>
+  `<div class="wallet"><div class="row sp"><b>Seus cristais</b><button class="pill how" onclick="showFusion(1)">Como juntam?</button></div>
+  <div class="gems">${
+    split(S.u.crystals)
+      .map(
+        ([k, q]) =>
+          `<span class="gemchip">${gem(k)}<b>${q}</b> ${GEMS[k][0]}</span>`,
+      )
+      .join("") || '<span class="sub">Nenhum ainda.</span>'
+  }</div>
+  <p class="sub small">Valem ${S.u.crystals} no total.</p></div>`;
+// guarda a maior fusão nova desde a última vez
+const checkFusion = () => {
+  const id = S.u.id,
+    old = S.seen[id],
+    now = S.u.crystals;
+  if (old != null)
+    for (let k = 8; k > 0; k--)
+      if (Math.floor(now / 5 ** k) > Math.floor(old / 5 ** k)) {
+        S.fuse = k;
+        break;
+      }
+  S.seen[id] = now;
+};
+// animação curta: 5 cristais se juntam em 1 do próximo nível
+function showFusion(k) {
+  document.querySelector(".fusion")?.remove();
+  const o = document.createElement("div");
+  o.className = "fusion";
+  o.setAttribute("role", "dialog");
+  o.setAttribute(
+    "aria-label",
+    `5 cristais ${GEMS[k - 1][0]} viram 1 cristal ${GEMS[k][0]}`,
+  );
+  o.innerHTML = `<div class="fbox"><div class="five">${Array.from({ length: 5 }, (_, i) => `<span style="--i:${i - 2}">${gem(k - 1)}</span>`).join("")}</div>
+    <b>5 ${GEMS[k - 1][0]}</b><span class="down" aria-hidden="true">↓</span><div class="one">${gem(k)}</div><b>1 ${GEMS[k][0]}</b>
+    <button class="btn">Entendi</button></div>`;
+  o.querySelector("button").onclick = () => o.remove();
+  document.body.append(o);
+  o.querySelector("button").focus();
+}
+
 let saveT = null;
 const queueSave = () => {
   clearTimeout(saveT);
@@ -180,6 +259,9 @@ const resetLocal = () => {
   S.hist = [];
   S.falls = {};
   S.blk = null;
+  S.selb = null;
+  S.erased = false;
+  S.fuse = 0;
   S.res = null;
   S.les = null;
   S.vidOpen = false;
@@ -219,6 +301,7 @@ async function load() {
     upgrades: r.upgrades,
   });
   applyPrefs(r.user.settings);
+  checkFusion();
   if (!S.unsaved) {
     S.world = r.user.world;
     S.build = Array.from({ length: r.user.area ** 2 }, (_, i) =>
@@ -280,6 +363,10 @@ function draw(top) {
   S.shown = v;
   if (v === "auth") initGoogle();
   if (v === "reward" && !same) burst();
+  if (S.fuse && ["trail", "shop", "atelier", "reward"].includes(v)) {
+    showFusion(S.fuse);
+    S.fuse = 0;
+  }
   if (idx >= 0) {
     // mantém o foco do teclado no mesmo elemento após redesenhar
     const el = items()[idx];
@@ -515,7 +602,8 @@ const worldHTML = () =>
             if (id == null) return ""; // camada vazia (bloco flutuando acima)
             const b = S.blocks.find((x) => x.id === id);
             const t = falling(i + "-" + h);
-            return `<span class="blk${tx(b)}${t != null ? " new" : ""}" data-h="${h}" style="--c:${b.color};--h:${h}${t != null ? `;animation-delay:-${t}ms` : ""}">${FACES}</span>`;
+            const on = S.selb && S.selb.i === i && S.selb.h === h;
+            return `<span class="blk${tx(b)}${t != null ? " new" : ""}${on ? " sel" : ""}" data-h="${h}" style="--c:${b.color};--h:${h}${t != null ? `;animation-delay:-${t}ms` : ""}">${FACES}</span>`;
           })
           .join("")}</div>`,
     )
@@ -726,7 +814,7 @@ const VIEWS = {
     <button class="btn" onclick="go('trail')">Voltar para a trilha</button>`,
 
   shop: () => `${head("Loja de blocos", "Troque cristais por blocos e construa no Ateliê.")}
-    <div class="row mt"><div class="pill sun">${ic("gem")} ${S.u.crystals} cristais</div></div>${err()}
+    ${wallet()}${err()}
     ${CATS.map(
       ([cat, title]) =>
         `<h2 class="mt">${title}</h2><div class="grid2">${S.blocks
@@ -735,16 +823,16 @@ const VIEWS = {
             (
               b,
             ) => `<div class="prod">${cubeIcon(b)}<b>${b.name}</b><br><small class="sub">Você tem ×${S.inv[b.id] || 0}</small>
-      <button data-buy="${b.id}" onclick="buy(${b.id})">${ic("gem")} ${b.price}</button></div>`,
+      <button data-buy="${b.id}" onclick="buy(${b.id})">${price(b.price)}</button></div>`,
           )
           .join("")}</div>`,
     ).join("")}
     <h2 class="mt">Melhorias</h2><div class="grid2">${UPS.map(
       ([k, i, t, txt]) => {
-        const { price, max } = S.upgrades[k],
+        const { price: cost, max } = S.upgrades[k],
           full = S.u[k] >= max;
         return `<div class="prod"><span class="prize-ico">${ic(i)}</span><br><b>${t}</b><br><small class="sub">Atual: ${txt(S.u[k])}</small>
-      <button data-up="${k}" ${full ? 'disabled style="opacity:.55"' : ""} onclick="buyUpgrade('${k}')">${full ? "Nível máximo" : `${ic("gem")} ${price}`}</button></div>`;
+      <button data-up="${k}" ${full ? 'disabled style="opacity:.55"' : ""} onclick="buyUpgrade('${k}')">${full ? "Nível máximo" : price(cost)}</button></div>`;
       },
     ).join("")}</div>`,
 
@@ -763,9 +851,16 @@ const VIEWS = {
     return `${head("Meu Ateliê", "Construa do seu jeito.")}
     <div class="row"><input id="wn" maxlength="40" aria-label="Nome do mundo" value="${esc(S.world)}" oninput="S.world=this.value;queueSave()"><button class="btn" style="width:auto;margin:10px 0 0;padding:14px 22px" onclick="saveWorld()">Salvar</button></div>
     <div class="stage">${worldHTML()}</div>
+    ${
+      S.selb
+        ? `<div class="actionrow" role="status"><b>Bloco selecionado</b><button class="pill trash" onclick="erase(S.selb.i, S.selb.h)">${ic("trash")} Apagar</button></div>`
+        : S.erased
+          ? `<div class="actionrow" role="status"><b>Bloco apagado</b><button class="pill" onclick="undo()">${ic("undo")} Desfazer</button></div>`
+          : `<p class="sub small layer-hint">Para apagar: segure o bloco, ou use Selecionar.</p>`
+    }
     <div class="tools">${[
       ["place", "plus", "Colocar"],
-      ["remove", "eraser", "Remover"],
+      ["select", "box", "Selecionar"],
       ["paint", "brush", "Pintar"],
     ]
       .map(tool)
@@ -1087,7 +1182,9 @@ const start = (k) => {
     // quem pausou continua de onde parou
     items = practice
       ? all.slice(0, n)
-      : all.filter((a) => !a.done).slice(0, n - all.filter((a) => a.done).length);
+      : all
+          .filter((a) => !a.done)
+          .slice(0, n - all.filter((a) => a.done).length);
   S.les = {
     items,
     i: 0,
@@ -1095,7 +1192,11 @@ const start = (k) => {
     xp: 0,
     ok: 0,
     practice,
-    video: (all.find((a) => a.video && a.video.rec) || all.find((a) => a.video) || {}).video,
+    video: (
+      all.find((a) => a.video && a.video.rec) ||
+      all.find((a) => a.video) ||
+      {}
+    ).video,
   };
   resetExercise();
   S.view = "act";
@@ -1163,6 +1264,24 @@ const DIRS = {
   rt: [0, 1, 0],
   lf: [0, -1, 0],
 };
+// apagar um bloco (lixeira, segurar, clique duplo ou tecla Delete): sempre com "Desfazer"
+function erase(i, h) {
+  const c = S.build[i];
+  if (!c || c[h] == null) return;
+  S.hist.push(JSON.stringify(S.build));
+  c[h] = null;
+  delete S.falls[i + "-" + h];
+  trim(c);
+  S.selb = null;
+  S.erased = true;
+  S.err = "";
+  queueSave();
+  draw();
+}
+let lastTap = { key: "", t: 0 },
+  pointer = "",
+  hold = null,
+  held = false;
 function cell(i, e) {
   const c = S.build[i],
     id = S.blk,
@@ -1173,6 +1292,18 @@ function cell(i, e) {
     dir = f ? [...f.classList].find((k) => DIRS[k]) : null,
     at = f ? fh : c.length - 1; // bloco alvo ao remover / pintar (teclado = topo)
   S.err = "";
+  S.erased = false;
+  if (S.tool === "select") {
+    const key = i + "-" + at,
+      twice =
+        pointer === "mouse" &&
+        lastTap.key === key &&
+        Date.now() - lastTap.t < 400;
+    lastTap = { key, t: Date.now() };
+    if (twice) return erase(i, at);
+    S.selb = c[at] != null ? { i, h: at } : null;
+    return draw();
+  }
   const n = S.u.area,
     maxh = S.u.maxh;
   const snap = () => {
@@ -1204,13 +1335,6 @@ function cell(i, e) {
       t[h] = id;
       S.falls[j + "-" + h] = Date.now();
     }
-  } else if (S.tool === "remove") {
-    if (c[at] != null) {
-      snap();
-      c[at] = null;
-      delete S.falls[i + "-" + at];
-      trim(c);
-    }
   } else if (c[at] == null) S.err = "Clique em um bloco para pintar.";
   else if (!ok) S.err = "Sem blocos desse tipo. Compre mais na loja.";
   else {
@@ -1221,9 +1345,12 @@ function cell(i, e) {
 }
 const tool = (t) => {
   S.tool = t;
+  S.selb = null;
   draw();
 };
 const undo = () => {
+  S.selb = null;
+  S.erased = false;
   if (S.hist.length) {
     S.build = JSON.parse(S.hist.pop());
     S.falls = {};
@@ -1307,6 +1434,60 @@ app.addEventListener(
   },
   true,
 );
+
+// Pressionar e segurar um bloco apaga (toque ou mouse). Arrastar para girar cancela.
+const cancelHold = () => {
+  clearTimeout(hold);
+  hold = null;
+};
+app.addEventListener("pointerdown", (e) => {
+  cancelHold();
+  held = false;
+  pointer = e.pointerType;
+  const f = e.target.closest(".stage .blk .f");
+  if (!f || e.button !== 0) return;
+  const i = +f.closest(".cell").dataset.i,
+    h = +f.parentElement.dataset.h,
+    x = e.clientX,
+    y = e.clientY;
+  const move = (m) => {
+    if (Math.hypot(m.clientX - x, m.clientY - y) >= 6) cancelHold();
+  };
+  const end = () => {
+    cancelHold();
+    removeEventListener("pointermove", move);
+    removeEventListener("pointerup", end);
+    removeEventListener("pointercancel", end);
+  };
+  addEventListener("pointermove", move);
+  addEventListener("pointerup", end);
+  addEventListener("pointercancel", end);
+  hold = setTimeout(() => {
+    held = true; // o soltar não conta como clique
+    drag = null;
+    erase(i, h);
+  }, 550);
+});
+app.addEventListener(
+  "click",
+  (e) => {
+    if (held && e.target.closest(".stage")) {
+      held = false;
+      e.stopPropagation();
+    }
+  },
+  true,
+);
+app.addEventListener("contextmenu", (e) => {
+  if (e.target.closest(".stage")) e.preventDefault();
+});
+app.addEventListener("keydown", (e) => {
+  const c = e.target.closest(".cell");
+  if (c && (e.key === "Delete" || e.key === "Backspace")) {
+    e.preventDefault();
+    erase(+c.dataset.i, S.build[+c.dataset.i].length - 1);
+  }
+});
 
 // Arrastar um bloco do inventário até o mundo: um cubo acompanha o ponteiro e, ao soltar, o bloco é colocado ali.
 let idrag = null,
