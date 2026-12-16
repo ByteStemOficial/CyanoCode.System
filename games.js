@@ -83,6 +83,32 @@ const PICS = {
     `<ellipse cx="32" cy="25" rx="18" ry="21" fill="#ee7fb2" ${O}/><path d="M29 46h6l-3 5q-5 5 2 11" fill="none" ${O}/>`,
   ],
 };
+Object.assign(PICS, {
+  rocket: [
+    "foguete",
+    `<path d="M32 4q17 14 12 38H20Q15 18 32 4Z" fill="#fff" ${O}/><circle cx="32" cy="23" r="6" fill="#4f9fe0" ${O}/><path d="M20 30 8 48l13-4M44 30l12 18-13-4" fill="#e5484d" ${O}/><path d="M26 46q6 18 12 0" fill="#f5b82e" ${O}/>`,
+  ],
+  paw: [
+    "patinha",
+    `<ellipse cx="32" cy="43" rx="15" ry="13" fill="#d9a066" ${O}/><g fill="#d9a066" ${O}><circle cx="11" cy="29" r="6"/><circle cx="23" cy="15" r="7"/><circle cx="41" cy="15" r="7"/><circle cx="53" cy="29" r="6"/></g>`,
+  ],
+  note: [
+    "nota musical",
+    `<path d="M24 48V12l28-6v36" fill="none" ${O}/><ellipse cx="16" cy="48" rx="9" ry="7" fill="#8b55c9" ${O}/><ellipse cx="44" cy="42" rx="9" ry="7" fill="#8b55c9" ${O}/>`,
+  ],
+  play: [
+    "botão de vídeo",
+    `<rect x="6" y="12" width="52" height="40" rx="10" fill="#e5484d" ${O}/><path d="M26 22l16 10-16 10Z" fill="#fff" ${O}/>`,
+  ],
+  gamepad: [
+    "controle",
+    `<path d="M18 18h28q10 0 13 20t-8 16q-6-2-9-10H22q-3 8-9 10Q2 58 5 38t13-20Z" fill="#4f9fe0" ${O}/><path d="M19 26v12M13 32h12" ${O}/><circle cx="43" cy="29" r="3" fill="#fff"/><circle cx="50" cy="36" r="3" fill="#fff"/>`,
+  ],
+});
+// contas usam os desenhos do tema principal
+const themed = (a) =>
+  a.type === "math" && theme() ? { ...a.c, img: theme().pic } : a.c;
+
 const pic = (k) =>
   PICS[k]
     ? `<svg class="pic" viewBox="0 0 64 64" role="img" aria-label="desenho de ${PICS[k][0]}">${PICS[k][1]}</svg>`
@@ -252,6 +278,7 @@ async function verify() {
   if (!r.correct) {
     // sem perda: destaca o que revisar e deixa tentar de novo
     g.tries++;
+    addSignal("errors");
     g.wrong = r.wrong || [];
     g.hint = r.hint || g.hint;
     return draw();
@@ -363,6 +390,15 @@ const GAMES = {
   },
 };
 
+// pausa natural das etapas longas: o que foi feito já está salvo
+function restView() {
+  const l = S.les;
+  return `<div class="center">${mascot("happy", "lg")}<h2>${themeIc("check")} Metade feita!</h2>
+    <p class="sub">${l.i + 1} de ${l.items.length} exercícios. Respire, sem pressa.</p>
+    <button class="btn alt" onclick="pauseStep()">Salvar e continuar depois</button></div>
+  <div class="actbar"><button class="btn" onclick="nextStep()">Continuar</button></div>`;
+}
+
 // instrução sempre no topo, botão principal sempre no rodapé
 function actView() {
   const l = S.les,
@@ -371,13 +407,14 @@ function actView() {
     g = S.g,
     n = l.items.length,
     last = l.i === n - 1,
-    body = GAMES[a.type](a.c); // monta antes: "agrupar" prepara o estado aqui
+    body = GAMES[a.type](themed(a)); // monta antes: "agrupar" prepara o estado aqui
+  if (l.rest) return restView();
   const feedback = r
     ? `<div class="note mrow" role="status">${mascot("celebrate", "sm")}<div><b>Muito bem!</b> ${r.crystals ? `+${r.crystals} ${r.crystals > 1 ? "cristais" : "cristal"}${r.xp ? ` · +${r.xp} XP` : ""}` : ""}${r.chest ? `<br>${ic("gift")} Baú: ${chestText(r.chest)}` : ""}</div></div>`
     : g.tries
       ? `<div class="note mrow" role="status">${mascot("think", "sm")}<div><b>Quase.</b> Tente de novo, sem pressa.${g.hint ? `<br>Dica: ${esc(g.hint)}` : ""}</div></div>`
       : "";
-  return `<div class="row sp"><span class="tag">${esc(a.subject.toUpperCase())}${l.practice ? " · REVISÃO" : ""}</span><button class="pill" style="flex:none" onclick="go('trail')">Pausar</button></div>
+  return `<div class="row sp"><span class="tag">${esc(a.subject.toUpperCase())}${l.practice ? " · REVISÃO" : ""}</span><button class="pill" style="flex:none" onclick="pauseStep()">Pausar</button></div>
   <div class="balls" role="img" aria-label="Exercício ${l.i + 1} de ${n}">${l.items.map((_, i) => `<i class="${i < l.i || (i === l.i && r) ? "on" : i === l.i ? "now" : ""}"></i>`).join("")}</div>
   <div class="instr"><button class="say" aria-label="Ouvir a instrução" onclick="speakInstruction()">${SPEAKER}</button><h2>${instruction(a)}</h2></div>
   ${l.i === 0 ? videoHTML(l.video) : ""}

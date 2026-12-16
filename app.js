@@ -231,6 +231,60 @@ function showFusion(k) {
   o.querySelector("button").focus();
 }
 
+// ===== Tema dos destaques (um só: o tema principal). Só muda ícones e desenhos, nunca posições ou botões. =====
+const THEMES = {
+  games: { icon: "games", pic: "gamepad" },
+  videos: { icon: "circlePlay", pic: "play" },
+  music: { icon: "music", pic: "note" },
+  space: { icon: "rocket", pic: "rocket" },
+  animals: { icon: "paw", pic: "paw" },
+};
+const theme = () => THEMES[S.u && S.u.theme_main] || null;
+const themeIc = (fallback) => ic(theme() ? theme().icon : fallback);
+
+// ===== Sinais de cansaço (ficam só neste aparelho): servem apenas para sugerir, nunca para mudar sozinho =====
+const signalKey = () => "cy_signals_" + S.u.id;
+const signals = () => {
+  try {
+    return {
+      errors: 0,
+      stops: 0,
+      ...JSON.parse(localStorage.getItem(signalKey())),
+    };
+  } catch (e) {
+    return { errors: 0, stops: 0 };
+  }
+};
+const saveSignals = (v) => {
+  try {
+    localStorage.setItem(signalKey(), JSON.stringify(v));
+  } catch (e) {}
+};
+const addSignal = (k) => {
+  const v = signals();
+  v[k]++;
+  saveSignals(v);
+};
+const SHORTER = { long: "medium", medium: "short" };
+const suggestion = () => {
+  const len = (S.u.settings || {}).sessionLength || "medium",
+    v = signals();
+  if (!SHORTER[len] || (v.errors < 6 && v.stops < 3)) return "";
+  return `<div class="note" role="status"><b>Quer etapas mais curtas?</b><br>Só se você quiser. Dá para mudar depois em Ajustes.
+    <button class="btn alt" onclick="takeSuggestion('${SHORTER[len]}')">Sim, mais curtas</button><button class="link" onclick="takeSuggestion()">Agora não</button></div>`;
+};
+async function takeSuggestion(len) {
+  saveSignals({ errors: 0, stops: 0 });
+  if (len) return setSet("sessionLength", len);
+  draw();
+}
+// sair no meio conta como uma parada
+const pauseStep = () => {
+  const l = S.les;
+  if (l.i > 0 || S.res || S.g.tries) addSignal("stops");
+  go("trail");
+};
+
 let saveT = null;
 const queueSave = () => {
   clearTimeout(saveT);
@@ -784,6 +838,7 @@ const VIEWS = {
     return `<h1 class="sr">Sua trilha</h1>
     <div class="row"><button class="pill" onclick="go('tower')">${ic("layers")} Torre: ${S.tw.floors}${S.tw.ready ? " · andar pronto" : ""}</button><div class="pill sun">${ic("gem")} ${S.u.crystals} cristais</div></div>
     <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, goal)} / ${goal} exercícios</span></div><div class="bar"><b style="width:${pct}%"></b></div>
+    ${suggestion()}
     <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
     <button class="unit" aria-expanded="${!S.closed}" aria-controls="path" onclick="S.closed=!S.closed;draw()"><span class="unit-txt"><small>UNIDADE 01 · ${S.subject.toUpperCase()}</small><b>${unitTitle}</b></span><span class="unit-ico" aria-hidden="true">${ic(S.closed ? "folder" : "folderOpen")}</span></button>
     <div class="path" id="path"${S.closed ? " hidden" : ""}>${L.map((l, k) => {
@@ -794,10 +849,16 @@ const VIEWS = {
         rv = !d && !lock && l.some((a) => a.video && a.video.rec),
         cls = d ? "dn" : cur ? "cur" : "lock",
         stt = d ? "Concluída · toque para rever" : cur ? "Atual" : "Bloqueada",
-        ico = d ? "check" : cur ? "star" : "lock";
+        ico = d
+          ? theme()
+            ? `${themeIc("check")}<em class="seal">${ic("check")}</em>`
+            : ic("check")
+          : cur
+            ? themeIc("star")
+            : ic("lock");
       return `<div class="pn ${x > 0 ? "ml" : "mr"}" style="--x:${x}px">
         ${cur ? '<span class="start">CONTINUAR</span>' : ""}
-        <button class="node-btn ${cls}" ${lock ? 'disabled aria-disabled="true"' : `onclick="start(${k})"`} aria-label="${esc(l[0].ltitle)}, ${stt}"><span aria-hidden="true">${ic(ico)}</span></button>
+        <button class="node-btn ${cls}" ${lock ? 'disabled aria-disabled="true"' : `onclick="start(${k})"`} aria-label="${esc(l[0].ltitle)}, ${stt}"><span aria-hidden="true">${ico}</span></button>
         <span class="pl">${esc(l[0].ltitle)}<small>${stt}</small>${rv ? `<span class="badge rec">${ic("play")} Vídeo recomendado</span>` : ""}</span>
       </div>`;
     }).join("")}
@@ -810,9 +871,9 @@ const VIEWS = {
   reward: () => {
     const l = S.les,
       go_ = Object.keys(S.inv).length ? "atelier" : "shop";
-    return `<div class="center">${mascot("celebrate", "lg")}<span class="pill" style="display:inline-flex;flex:none">${ic("check")} Lição concluída!</span><div class="cube">${FACES}</div>
+    return `<div class="center">${mascot("celebrate", "lg")}<span class="pill" style="display:inline-flex;flex:none">${themeIc("check")} Lição concluída!</span><div class="cube">${FACES}</div>
     <h1 class="mt">Mais uma ideia<br>para construir.</h1><span class="xp">+${l.xp} XP</span></div>
-    <p class="tag mt">SEU NOVO MATERIAL</p><div class="grid2"><div class="prod"><h2>${ic("gem")} +${l.cr}</h2>Cristais</div><div class="prod"><h2>${ic("check")} ${l.ok}/${l.items.length}</h2>Acertos</div></div>
+    <p class="tag mt">SEU NOVO MATERIAL</p><div class="grid2"><div class="prod"><h2>${themeIc("gem")} +${l.cr}</h2>Cristais</div><div class="prod"><h2>${themeIc("check")} ${l.ok}/${l.items.length}</h2>Acertos</div></div>
     <p class="sub mt">Agora você tem ${S.u.crystals} cristais para criar.</p>
     <div class="note"><b>Você praticou</b><br>${[...new Set(l.items.map((a) => a.title))].map(esc).join(", ")}.</div>
     <button class="btn" onclick="go('${go_}')">${go_ === "atelier" ? "Usar no meu Ateliê" : "Comprar blocos na loja"}</button><button class="btn alt" onclick="go('trail')">Continuar trilha</button>`;
@@ -1187,11 +1248,13 @@ const start = (k) => {
     practice = lessonDone(all),
     n = STEPS[((S.u || {}).settings || {}).sessionLength] || STEPS.medium,
     // quem pausou continua de onde parou
-    items = practice
-      ? all.slice(0, n)
-      : all
-          .filter((a) => !a.done)
-          .slice(0, n - all.filter((a) => a.done).length);
+    count = practice ? n : n - all.filter((a) => a.done).length,
+    // quem gosta de jogos recebe mais minijogos; depois pesam as tags em comum com os interesses
+    rank = (a) => (S.u.theme_main === "games" && a.type === "quiz" ? 1 : 0),
+    items = (practice ? [...all] : all.filter((a) => !a.done))
+      .sort((x, y) => rank(x) - rank(y) || y.score - x.score || x.pos - y.pos)
+      .slice(0, count)
+      .sort((x, y) => x.pos - y.pos);
   S.les = {
     items,
     i: 0,
@@ -1206,10 +1269,18 @@ const start = (k) => {
     ).video,
   };
   resetExercise();
+  // quem prefere assistir já vê o vídeo aberto antes da etapa (ele só toca se a pessoa apertar)
+  S.vidOpen = S.u.theme_main === "videos" && !!S.les.video;
   S.view = "act";
   draw();
 };
 const nextStep = () => {
+  // etapas longas têm uma pausa natural na metade
+  if (S.les.items.length >= 7 && S.les.i === 3 && !S.les.rest) {
+    S.les.rest = true;
+    return draw(true);
+  }
+  S.les.rest = false;
   S.les.i++;
   resetExercise();
   draw(true);

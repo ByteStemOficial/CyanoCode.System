@@ -1033,3 +1033,26 @@ button.pill {
   font-size: 26px;
   font-weight: 700;
 }
+
+/* ===== selo de conclusão com o tema ===== */
+.node-btn {
+  position: relative;
+}
+.seal {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border: 2px solid var(--cyd);
+  color: var(--cyd);
+}
+.node-btn .seal .ic {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
