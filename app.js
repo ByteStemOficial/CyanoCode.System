@@ -37,6 +37,7 @@ const S = {
   ck: false, // aceite marcado
   inst: null, // evento de instalação do PWA
   vidOpen: false, // vídeo da etapa aberto
+  g: null, // exercício em andamento
   istep: 0, // tela atual das preferências (0 interesses, 1 tema principal, 2 duração)
   main: null, // tema principal escolhido
   len: "medium", // duração escolhida
@@ -522,7 +523,7 @@ const worldHTML = () =>
 
 const comboHTML = () => {
   const c = (S.u && S.u.combo) || 0;
-  return `<div class="combo" aria-label="${c} de 5 acertos seguidos">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < c ? "on" : ""}"></i>`).join("")}<span>${c ? `${c}/5 · ` : ""}5 acertos seguidos = baú</span></div>`;
+  return `<div class="combo" aria-label="${c} de 5 acertos para o baú">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < c ? "on" : ""}"></i>`).join("")}<span>${c ? `${c}/5 · ` : ""}5 acertos = baú</span></div>`;
 };
 const chestText = (c) =>
   c.type === "crystals" ? `+${c.amount} cristais` : `bloco ${c.block.name}`;
@@ -532,8 +533,8 @@ const chestHTML = (c) => {
     c.type === "crystals"
       ? `<span class="prize-ico">${ic("gem")}</span><b>+${c.amount} cristais</b>`
       : `${cubeIcon(c.block)}<b>${esc(c.block.name)}</b><small>${c.type === "color" ? "Bloco de cor" : "Bloco de construção"}</small>`;
-  return `<div class="chest-overlay${S.chestOpen ? " open" : ""}" role="button" tabindex="0" aria-label="Baú de 5 acertos seguidos. Toque para abrir." onclick="chestTap()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();chestTap()}">
-    <p class="chest-title">BAÚ DE 5 ACERTOS SEGUIDOS!</p>
+  return `<div class="chest-overlay${S.chestOpen ? " open" : ""}" role="button" tabindex="0" aria-label="Baú de 5 acertos. Toque para abrir." onclick="chestTap()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();chestTap()}">
+    <p class="chest-title">BAÚ DE 5 ACERTOS!</p>
     <div class="chest-scene"><span class="chest-rays"></span><span class="chest-glow"></span>
       <div class="chest-prize">${prize}</div>
       <svg class="chest-box" viewBox="0 -70 200 240" aria-hidden="true">
@@ -676,7 +677,7 @@ const VIEWS = {
       L = pathOf(S.subject),
       goal = dailyGoal(),
       pct = Math.min(100, (S.u.today / goal) * 100),
-      nx = L.findIndex((l) => !l.every((a) => a.done)),
+      nx = L.findIndex((l) => !lessonDone(l)),
       OFF = [0, 44, 64, 44, 0, -44, -64, -44],
       unitTitle =
         S.subject === "Inglês"
@@ -684,11 +685,11 @@ const VIEWS = {
           : "A matemática ao seu redor";
     return `<h1 class="sr">Sua trilha</h1>
     <div class="row"><div class="pill"><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">${ic("gem")} ${S.u.crystals} cristais</div></div>
-    <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, goal)} / ${goal} etapas</span></div><div class="bar"><b style="width:${pct}%"></b></div>
+    <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, goal)} / ${goal} exercícios</span></div><div class="bar"><b style="width:${pct}%"></b></div>
     <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
     <button class="unit" aria-expanded="${!S.closed}" aria-controls="path" onclick="S.closed=!S.closed;draw()"><span class="unit-txt"><small>UNIDADE 01 · ${S.subject.toUpperCase()}</small><b>${unitTitle}</b></span><span class="unit-ico" aria-hidden="true">${ic(S.closed ? "folder" : "folderOpen")}</span></button>
     <div class="path" id="path"${S.closed ? " hidden" : ""}>${L.map((l, k) => {
-      const d = l.every((a) => a.done),
+      const d = lessonDone(l),
         cur = k === nx,
         lock = !d && !cur,
         x = OFF[k % OFF.length],
@@ -706,24 +707,7 @@ const VIEWS = {
     </div>`;
   },
 
-  act: () => {
-    const l = S.les,
-      a = l.items[l.i],
-      r = S.res,
-      n = l.items.length,
-      last = l.i === n - 1;
-    return `<div class="row sp"><span class="tag">${a.subject.toUpperCase()}${l.practice ? " · REVISÃO" : ""}</span><button class="pill" style="flex:none" onclick="go('trail')">Pausar</button></div>
-    <h2 class="mt">${esc(a.ltitle)}</h2><p class="sub">Etapa ${l.i + 1} de ${n}</p><div class="bar"><b style="width:${((l.i + (r ? 1 : 0)) / n) * 100}%"></b></div>${comboHTML()}
-    ${videoHTML(a.video)}
-    <p class="q">${esc(a.q)}</p><p class="sub">Toque na resposta.</p>
-    <div class="opts">${a.options.map((o, i) => `<button class="opt ${r ? (i === r.right ? "ok" : i === r.pick ? "no" : "") : ""}" ${r ? "disabled" : ""} onclick="answer(${i})">${r ? (i === r.right ? ic("check") : i === r.pick ? ic("x") : "") : ""}<span>${esc(o)}</span></button>`).join("")}</div>${r && r.chest && !S.chestDone ? chestHTML(r.chest) : ""}
-    ${
-      r
-        ? `<div class="note mrow">${mascot(r.correct ? "celebrate" : "think", "sm")}<div>${r.correct ? `<b>Muito bem!</b> ${r.crystals ? `+${r.crystals} ${r.crystals > 1 ? "cristais" : "cristal"}${r.xp ? ` · +${r.xp} XP` : ""}` : ""}${r.chest ? `<br>${ic("gift")} Baú: ${chestText(r.chest)}` : ""}` : "<b>Quase lá.</b> A resposta certa está marcada com ✓."}</div></div>
-      <button class="btn" onclick="${last ? "finish()" : "nextStep()"}">${last ? "Concluir lição" : "Próxima etapa"}</button>`
-        : `<div class="note">${a.done ? "Revisão: cada acerto vale +1 cristal." : "Cada etapa rende material. Esta vale +2 cristais."}</div><button class="link" onclick="hint()">Preciso de ajuda</button>`
-    }`;
-  },
+  act: () => actView(), // ver games.js
 
   reward: () => {
     const l = S.les,
@@ -732,7 +716,7 @@ const VIEWS = {
     <h1 class="mt">Mais uma ideia<br>para construir.</h1><span class="xp">+${l.xp} XP</span></div>
     <p class="tag mt">SEU NOVO MATERIAL</p><div class="grid2"><div class="prod"><h2>${ic("gem")} +${l.cr}</h2>Cristais</div><div class="prod"><h2>${ic("check")} ${l.ok}/${l.items.length}</h2>Acertos</div></div>
     <p class="sub mt">Agora você tem ${S.u.crystals} cristais para criar.</p>
-    <div class="note"><b>Você praticou</b><br>${l.items.map((a) => esc(a.title)).join(", ")}.</div>
+    <div class="note"><b>Você praticou</b><br>${[...new Set(l.items.map((a) => a.title))].map(esc).join(", ")}.</div>
     <button class="btn" onclick="go('${go_}')">${go_ === "atelier" ? "Usar no meu Ateliê" : "Comprar blocos na loja"}</button><button class="btn alt" onclick="go('trail')">Continuar trilha</button>`;
   },
 
@@ -1074,59 +1058,54 @@ async function intSave() {
   S.err = "";
   go("trail");
 }
+// etapa concluída: 5 exercícios feitos (ou todas as perguntas, para quem já tinha concluído antes)
+const lessonDone = (l) => {
+  const quiz = l.filter((a) => a.type === "quiz");
+  return (
+    l.filter((a) => a.done).length >= Math.min(5, l.length) ||
+    (quiz.length > 0 && quiz.every((a) => a.done))
+  );
+};
 const lessonsOf = (s) => {
   const L = {};
   S.feed
     .filter((a) => a.subject === s)
     .forEach((a) => (L[a.lesson] ??= []).push(a));
-  return Object.values(L)
-    .map((x) => x.sort((p, q) => p.id - q.id))
-    .sort(
-      (x, y) =>
-        +!x.every((a) => a.done) - +!y.every((a) => a.done) ||
-        y.reduce((n, a) => n + a.score, 0) - x.reduce((n, a) => n + a.score, 0),
-    );
+  return Object.values(L).map((x) =>
+    x.sort((p, q) => p.pos - q.pos || p.id - q.id),
+  );
 };
 // trilha na ordem das lições (como um caminho)
 const pathOf = (s) => lessonsOf(s).sort((x, y) => x[0].lesson - y[0].lesson);
+// exercícios por etapa conforme a duração escolhida
+const STEPS = { short: 5, medium: 6, long: 8 };
 // abre uma missão; se já estava concluída, vira revisão (volta às etapas antigas da trilha)
 const start = (k) => {
-  const items = pathOf(S.subject)[k];
+  const all = pathOf(S.subject)[k],
+    practice = lessonDone(all),
+    n = STEPS[((S.u || {}).settings || {}).sessionLength] || STEPS.medium,
+    // quem pausou continua de onde parou
+    items = practice
+      ? all.slice(0, n)
+      : all.filter((a) => !a.done).slice(0, n - all.filter((a) => a.done).length);
   S.les = {
     items,
     i: 0,
     cr: 0,
     xp: 0,
     ok: 0,
-    practice: items.every((a) => a.done),
+    practice,
+    video: (all.find((a) => a.video && a.video.rec) || all.find((a) => a.video) || {}).video,
   };
-  S.res = null;
-  S.vidOpen = false;
+  resetExercise();
   S.view = "act";
   draw();
 };
 const nextStep = () => {
   S.les.i++;
-  S.res = null;
-  S.vidOpen = false;
+  resetExercise();
   draw(true);
 };
-async function answer(i) {
-  S.vidOpen = false;
-  const r = await api("answer", { id: S.les.items[S.les.i].id, choice: i });
-  S.les.cr += r.crystals;
-  S.les.xp += r.xp;
-  S.les.ok += r.correct ? 1 : 0;
-  S.res = { ...r, pick: i };
-  S.u.combo = r.combo || 0;
-  draw();
-  if (r.chest) {
-    S.chestOpen = false;
-    S.chestDone = false;
-    draw();
-    document.querySelector(".chest-overlay")?.focus();
-  }
-}
 async function finish() {
   await load();
   if (S.les.practice) return go("trail");

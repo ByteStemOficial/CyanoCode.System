@@ -555,3 +555,272 @@ html.big #app {
   background: #fff;
   border: 2px solid var(--line);
 }
+
+/* ===== exercícios e minijogos ===== */
+.balls {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.balls i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--cyd);
+}
+.balls i.on {
+  background: var(--cyd);
+}
+.balls i.now {
+  background: var(--sun);
+  box-shadow: 0 0 0 3px var(--line);
+}
+.instr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.say,
+.listen {
+  border: 1.5px solid var(--line);
+  background: #fff;
+  border-radius: 16px;
+  min-width: 48px;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.listen {
+  padding: 10px 20px;
+  margin-top: 16px;
+  font-weight: 700;
+}
+.say .ic,
+.listen .ic {
+  width: 24px;
+  height: 24px;
+}
+.game {
+  padding-bottom: 4px;
+}
+#app:has(.actbar) {
+  padding-bottom: 120px;
+}
+.actbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  padding: 0 20px calc(14px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1.5px solid var(--line);
+}
+.actbar .btn {
+  display: block;
+  max-width: 390px;
+  margin: 12px auto 0;
+}
+/* a animação de entrada usa transform, que soltaria o rodapé e o baú do lugar */
+.enter > .actbar,
+.enter > .chest-overlay {
+  animation: none;
+}
+.pic {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+.pictext {
+  font-size: 22px;
+}
+.hero {
+  text-align: center;
+  margin-top: 16px;
+}
+.hero .pic {
+  width: 120px;
+  height: 120px;
+}
+.opt.sel {
+  border-color: var(--cyd);
+  border-width: 3px;
+  background: var(--soft);
+}
+.opt.soft,
+.piece.soft,
+.tile.soft,
+.group.soft {
+  background: var(--sun);
+  border: 2px dashed #b8860f;
+}
+.opts.pics {
+  grid-template-columns: repeat(3, 1fr);
+}
+.opts.pics .opt {
+  justify-content: center;
+  flex-direction: column;
+  padding: 12px 4px;
+}
+.blank {
+  display: inline-block;
+  min-width: 72px;
+  border-bottom: 3px solid var(--cyd);
+  text-align: center;
+}
+.answerline,
+.bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+.answerline {
+  padding: 12px;
+  min-height: 76px;
+  border-radius: 18px;
+  background: var(--soft);
+}
+.slot,
+.piece {
+  min-width: 52px;
+  min-height: 52px;
+  border-radius: 14px;
+}
+.slot {
+  border: 2px dashed #9cc3c9;
+}
+.piece {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 14px;
+  font-size: 20px;
+  font-weight: 700;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  box-shadow: 0 3px 0 var(--line);
+}
+.piece.gone {
+  background: var(--line);
+  box-shadow: none;
+  opacity: 0.45;
+}
+.piece.ok,
+.tile.ok,
+.card-m.ok {
+  background: #d4f4de;
+  border-color: #2f9e5b;
+}
+.match {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 20px;
+}
+.match > div {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.tile {
+  position: relative;
+  min-height: 76px;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.tile.sel {
+  border-color: var(--cyd);
+  background: var(--soft);
+  border-width: 3px;
+}
+.tile i {
+  position: absolute;
+  left: 8px;
+  top: 4px;
+  font-style: normal;
+  font-size: 14px;
+  color: var(--cyd);
+}
+.memory {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 20px;
+}
+.card-m {
+  min-height: 84px;
+  border-radius: 18px;
+  border: 2px solid var(--cyd);
+  background: var(--soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 22px;
+}
+.card-m.up {
+  background: #fff;
+}
+.card-m.ok {
+  background: #d4f4de;
+}
+.sum {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 20px;
+  font-size: 32px;
+}
+.objs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  max-width: 150px;
+}
+.objs .pic {
+  width: 26px;
+  height: 26px;
+}
+.heap {
+  text-align: center;
+  margin-top: 12px;
+  min-height: 60px;
+}
+.heap .objs {
+  max-width: 100%;
+}
+.groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 130px;
+  padding: 10px;
+  border-radius: 18px;
+  border: 2px solid var(--line);
+  background: #fff;
+}

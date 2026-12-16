@@ -230,6 +230,180 @@ if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 7) {
   $db->exec('COMMIT');
 }
 
+// ===== Exercícios configurados por dados =====
+// Cada atividade é (type, content). Para criar conteúdo novo basta preencher dados (activity_save).
+//  quiz     {q, options[], answer}
+//  gap      {text com ___, options[2-3], answer}
+//  sentence {pt, words[] na ordem certa, extra[] (só níveis avançados)}
+//  match    {pairs: [[palavra, imagem]] 2 a 4}
+//  memory   {pairs: [[palavra, imagem]] 2 a 4 → 4 a 8 cartas}
+//  spell    {img, word}
+//  listen   {say, options[] (palavras ou imagens), answer}
+//  math     {mode:'build', a, op, b, img}  ou  {mode:'group', total, groups, img}
+// Opcionais em todos: hint (dica), audio (arquivo de áudio; sem ele o aparelho lê o texto).
+// "imagem" é o nome de um desenho do app (cat, apple...) ou o caminho de um arquivo.
+function mathResult($c) {
+  $a = $c['a']; $b = $c['b'];
+  return $c['op'] === '+' ? $a + $b : ($c['op'] === '-' ? $a - $b : ($c['op'] === '×' ? $a * $b : intdiv($a, $b)));
+}
+// valida e limpa o conteúdo; devolve null se estiver incompleto
+function cleanContent($type, $c) {
+  if (!is_array($c)) return null;
+  $str = fn($v) => is_scalar($v) ? mb_substr(trim((string) $v), 0, 200) : '';
+  $list = fn($v) => is_array($v) ? array_values(array_filter(array_map($str, $v), fn($x) => $x !== '')) : [];
+  $pairs = function ($v) use ($list) {
+    if (!is_array($v) || count($v) < 2 || count($v) > 4) return null;
+    $out = [];
+    foreach ($v as $p) { $p = $list($p); if (count($p) !== 2) return null; $out[] = $p; }
+    foreach ([0, 1] as $i) if (count(array_unique(array_column($out, $i))) !== count($out)) return null;
+    return $out;
+  };
+  $o = [];
+  switch ($type) {
+    case 'quiz': case 'gap': case 'listen':
+      $key = ['quiz' => 'q', 'gap' => 'text', 'listen' => 'say'][$type];
+      $o[$key] = $str($c[$key] ?? ''); $o['options'] = $list($c['options'] ?? null); $o['answer'] = $c['answer'] ?? -1;
+      $max = $type === 'gap' ? 3 : 6;
+      if ($o[$key] === '' || count($o['options']) < 2 || count($o['options']) > $max || !is_int($o['answer']) || !isset($o['options'][$o['answer']])) return null;
+      break;
+    case 'sentence':
+      $o = ['pt' => $str($c['pt'] ?? ''), 'words' => $list($c['words'] ?? null), 'extra' => $list($c['extra'] ?? [])];
+      if ($o['pt'] === '' || count($o['words']) < 2 || count($o['words']) > 10) return null;
+      break;
+    case 'match': case 'memory':
+      $o['pairs'] = $pairs($c['pairs'] ?? null);
+      if (!$o['pairs']) return null;
+      break;
+    case 'spell':
+      $o = ['img' => $str($c['img'] ?? ''), 'word' => mb_strtolower($str($c['word'] ?? ''))];
+      if ($o['img'] === '' || mb_strlen($o['word']) < 2 || mb_strlen($o['word']) > 10) return null;
+      break;
+    case 'math':
+      $o = ['mode' => ($c['mode'] ?? '') === 'group' ? 'group' : 'build', 'img' => $str($c['img'] ?? '') ?: 'star'];
+      if ($o['mode'] === 'group') {
+        $t = $c['total'] ?? 0; $g = $c['groups'] ?? 0;
+        if (!is_int($t) || !is_int($g) || $g < 2 || $g > 4 || $t < $g || $t > 24 || $t % $g) return null;
+        $o += ['total' => $t, 'groups' => $g];
+      } else {
+        $a = $c['a'] ?? null; $b = $c['b'] ?? null; $op = $c['op'] ?? '';
+        if (!is_int($a) || !is_int($b) || $a < 0 || $b < 0 || $a > 20 || $b > 20 || !in_array($op, ['+', '-', '×', '÷'], true)) return null;
+        if (($op === '-' && $b > $a) || ($op === '÷' && (!$b || $a % $b))) return null;
+        $o += ['a' => $a, 'op' => $op, 'b' => $b];
+      }
+      break;
+    default: return null;
+  }
+  foreach (['hint', 'audio'] as $k) if ($str($c[$k] ?? '') !== '') $o[$k] = $str($c[$k]);
+  return $o;
+}
+function mixed_order($v) { // embaralha sem devolver já na ordem certa
+  if (count(array_unique($v)) < 2) return $v;
+  $o = $v;
+  do shuffle($o); while ($o === $v);
+  return $o;
+}
+// o que o aparelho recebe (sem o índice da resposta certa)
+function exerciseView($type, $c) {
+  $v = isset($c['audio']) ? ['audio' => $c['audio']] : [];
+  switch ($type) {
+    case 'quiz': return $v + ['q' => $c['q'], 'options' => $c['options']];
+    case 'gap': return $v + ['text' => $c['text'], 'options' => $c['options']];
+    case 'listen': return $v + ['say' => $c['say'], 'options' => $c['options']];
+    case 'sentence': return $v + ['pt' => $c['pt'], 'say' => implode(' ', $c['words']), 'n' => count($c['words']), 'pieces' => mixed_order(array_merge($c['words'], $c['extra'] ?? []))];
+    case 'spell': return $v + ['img' => $c['img'], 'n' => mb_strlen($c['word']), 'pieces' => mixed_order(mb_str_split($c['word']))];
+    case 'match': return $v + ['words' => array_column($c['pairs'], 0), 'imgs' => mixed_order(array_column($c['pairs'], 1))];
+    case 'memory':
+      $cards = [];
+      foreach ($c['pairs'] as $i => [$w, $img]) { $cards[] = ['p' => $i, 'word' => $w]; $cards[] = ['p' => $i, 'img' => $img]; }
+      shuffle($cards); return $v + ['cards' => $cards];
+    case 'math':
+      if ($c['mode'] === 'group') return $v + ['mode' => 'group', 'total' => $c['total'], 'groups' => $c['groups'], 'img' => $c['img']];
+      $r = mathResult($c);
+      $pieces = array_map('strval', [$c['a'], $c['op'], $c['b'], '=', $r, $r + 1]);
+      shuffle($pieces);
+      return $v + ['mode' => 'build', 'a' => $c['a'], 'b' => $c['b'], 'op' => $c['op'], 'img' => $c['img'], 'pieces' => $pieces];
+  }
+  return $v;
+}
+// confere a resposta: [acertou, posições erradas, dica]
+function checkExercise($type, $c, $ans) {
+  $wrongAt = function ($want) use ($ans) {
+    $got = is_array($ans) ? array_values($ans) : []; $w = [];
+    foreach ($got as $i => $x) if (!array_key_exists($i, $want) || $x !== $want[$i]) $w[] = $i;
+    return [count($got) === count($want) && !$w, $w];
+  };
+  $hint = $c['hint'] ?? null;
+  switch ($type) {
+    case 'quiz': case 'gap': case 'listen':
+      $ok = $ans === $c['answer'];
+      return [$ok, $ok ? [] : [$ans], $hint ?? 'A resposta começa com "' . mb_substr($c['options'][$c['answer']], 0, 1) . '".'];
+    case 'sentence': return [...$wrongAt($c['words']), $hint ?? 'A frase começa com "' . $c['words'][0] . '".'];
+    case 'spell': return [...$wrongAt(mb_str_split($c['word'])), $hint ?? 'A palavra começa com "' . mb_substr($c['word'], 0, 1) . '".'];
+    case 'match': return [...$wrongAt(array_column($c['pairs'], 1)), $hint ?? 'Toque no som de cada palavra e procure o desenho.'];
+    case 'memory':
+      $got = is_array($ans) ? $ans : []; sort($got);
+      return [$got === array_keys($c['pairs']), [], $hint ?? 'Vire duas cartas com calma.'];
+    case 'math':
+      if ($c['mode'] === 'group') {
+        $each = intdiv($c['total'], $c['groups']);
+        return [...$wrongAt(array_fill(0, $c['groups'], $each)), $hint ?? 'Coloque um de cada vez em cada grupo, até acabar.'];
+      }
+      $r = mathResult($c);
+      $want = array_map('strval', [$c['a'], $c['op'], $c['b'], '=', $r]);
+      if (in_array($c['op'], ['+', '×'], true) && is_array($ans) && ($ans[0] ?? null) === $want[2] && ($ans[2] ?? null) === $want[0])
+        [$want[0], $want[2]] = [$want[2], $want[0]];
+      return [...$wrongAt($want), $hint ?? 'Comece pelo número ' . $c['a'] . '.'];
+  }
+  return [false, [], null];
+}
+
+// Migração 8: exercícios em formato de minijogo. Cada etapa da trilha passa a ter 8 (5 jogos + 3 perguntas).
+if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 8) {
+  $db->exec('BEGIN IMMEDIATE');
+  if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 8) {
+    $db->exec("ALTER TABLE activities ADD COLUMN lesson INT");
+    $db->exec("ALTER TABLE activities ADD COLUMN pos INT DEFAULT 9");
+    $up = $db->prepare("UPDATE activities SET lesson=?,pos=? WHERE id=?"); $n = [];
+    foreach ($db->query("SELECT id,subject FROM activities ORDER BY id")->fetchAll() as $r) {
+      $k = $n[$r['subject']] = ($n[$r['subject']] ?? -1) + 1;
+      $up->execute([intdiv($k, 3), 6 + $k % 3, $r['id']]);
+    }
+    $S_ = fn($pt, $en, $extra = '') => ['sentence', 'Montar frase', ['pt' => $pt, 'words' => explode(' ', $en), 'extra' => $extra ? explode(' ', $extra) : []]];
+    $pairs = fn($s) => array_map(fn($p) => explode(':', $p), explode(' ', $s));
+    $M = fn($s) => ['match', 'Ligar palavra e desenho', ['pairs' => $pairs($s)]];
+    $Me = fn($s) => ['memory', 'Jogo da memória', ['pairs' => $pairs($s)]];
+    $G = fn($t, $o, $a) => ['gap', 'Completar', ['text' => $t, 'options' => $o, 'answer' => $a]];
+    $W = fn($w) => ['spell', 'Montar palavra', ['img' => $w, 'word' => $w]];
+    $L = fn($say, $o, $a) => ['listen', 'Ouvir e escolher', ['say' => $say, 'options' => $o, 'answer' => $a]];
+    $B = fn($a, $op, $b, $img) => ['math', 'Montar a conta', ['mode' => 'build', 'a' => $a, 'op' => $op, 'b' => $b, 'img' => $img]];
+    $A = fn($t, $g, $img) => ['math', 'Agrupar', ['mode' => 'group', 'total' => $t, 'groups' => $g, 'img' => $img]];
+    $games = [
+      'Inglês' => [
+        [$M('cat:cat dog:dog fish:fish'), $S_('Eu sou feliz.', 'I am happy'), $W('cat'), $L('dog', ['cat', 'dog', 'bird'], 1), $Me('sun:sun moon:moon')],
+        [$S_('Ele é meu cachorro.', 'He is my dog'), $L('five', ['4', '5', '6'], 1), $G('Good ___! (de manhã)', ['night', 'morning'], 1), $W('sun'), $Me('ball:ball car:car tree:tree')],
+        [$M('apple:apple banana:banana book:book'), $S_('Eu tenho um livro.', 'I have a book'), $W('apple'), $L('banana', ['apple', 'banana', 'orange'], 1), $G('This ___ my mother.', ['is', 'are'], 0)],
+        [$S_('Ela é minha amiga.', 'She is my friend', 'He'), $G('___ is a girl.', ['He', 'She', 'It'], 1), $Me('house:house star:star hand:hand book:book'), $W('house'), $L('Monday', ['Sunday', 'Monday', 'Friday'], 1)],
+        [$S_('Eu gosto do meu gato.', 'I like my cat', 'dog is'), $M('hand:hand eye:eye foot:foot'), $W('hand'), $L('foot', ['hand', 'eye', 'foot'], 2), $G('___ you very much!', ['Thank', 'Sorry', 'Please'], 0)],
+      ],
+      'Matemática' => [
+        [$B(3, '+', 2, 'apple'), $A(6, 2, 'ball'), $G('4 + ___ = 6', ['1', '2', '3'], 1), $B(5, '-', 2, 'star'), $L('seven', ['6', '7', '8'], 1)],
+        [$G('2, 4, 6, ___', ['7', '8', '9'], 1), $B(4, '+', 4, 'book'), $A(8, 2, 'apple'), $G('10 − ___ = 7', ['2', '3', '4'], 1), $B(9, '-', 4, 'ball')],
+        [$B(12, '+', 5, 'star'), $G('20 + ___ = 30', ['5', '10', '20'], 1), $B(15, '-', 6, 'fish'), $A(10, 2, 'fish'), $G('6 + 6 = ___', ['10', '12', '14'], 1)],
+        [$A(12, 3, 'star'), $B(3, '×', 4, 'apple'), $A(12, 4, 'ball'), $B(12, '÷', 3, 'banana'), $G('5 × ___ = 20', ['3', '4', '5'], 1)],
+        [$A(16, 4, 'balloon'), $B(2, '×', 6, 'sun'), $G('Metade de 10 é ___', ['4', '5', '6'], 1), $B(18, '÷', 2, 'tree'), $G('1 hora = ___ minutos', ['30', '60', '100'], 1)],
+      ],
+    ];
+    $tg = $db->prepare("SELECT tags FROM activities WHERE subject=? AND lesson=? AND pos=?");
+    $ins = $db->prepare("INSERT INTO activities(subject,theme,title,type,format,q,options,answer,content,tags,lesson,pos) VALUES(?,?,?,?,?,'','[]',0,?,?,?,?)");
+    foreach ($games as $subject => $lessons) foreach ($lessons as $l => $items) foreach ($items as $p => [$type, $title, $content]) {
+      $tg->execute([$subject, $l, 6 + $p % 3]);
+      $ins->execute([$subject, $subject, $title, $type, $type, json_encode(cleanContent($type, $content), JSON_UNESCAPED_UNICODE), (string) $tg->fetchColumn(), $l, $p + 1]);
+    }
+    $db->exec('PRAGMA user_version = 8');
+  }
+  $db->exec('COMMIT');
+}
+
 function out($d, $code = 200) { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 function q($sql, $p = []) { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
 $in = json_decode(file_get_contents('php://input'), true) ?: [];
@@ -442,36 +616,30 @@ if (in_array($a, ['activity_list', 'activity_save', 'video_list', 'video_save'],
   if (!$acct['is_author']) out(['error' => 'Sem permissão.'], 403);
 }
 if ($a === 'activity_list') {
-  $l = q("SELECT id,type,subject,theme,title,format,duration,content,tags,active FROM activities ORDER BY id")->fetchAll();
+  $l = q("SELECT id,type,subject,theme,title,format,duration,content,tags,active,lesson,pos FROM activities ORDER BY id")->fetchAll();
   foreach ($l as &$r) { $r['content'] = json_decode($r['content'] ?? 'null', true); $r['tags'] = $r['tags'] === '' ? [] : explode(',', $r['tags']); } unset($r);
   out($l);
 }
 if ($a === 'activity_save') {
-  // {id?, type, subject, theme, title, format, duration, tags[], active, content:{q, options[], answer}}
-  if (($in['type'] ?? 'quiz') !== 'quiz') out(['error' => 'Por enquanto só existe o tipo "quiz".'], 422);
-  $c = is_array($in['content'] ?? null) ? $in['content'] : [];
-  $qq = trim((string) ($c['q'] ?? '')); $opts = $c['options'] ?? []; $ans = $c['answer'] ?? -1;
+  // {id?, type, subject, theme, title, lesson, pos, duration, tags[], active, content} – ver formatos em cleanContent
+  $type = (string) ($in['type'] ?? 'quiz');
+  $content = cleanContent($type, $in['content'] ?? null);
+  if (!$content) out(['error' => 'Tipo ou conteúdo inválido.'], 422);
   $subject = mb_substr(trim((string) ($in['subject'] ?? '')), 0, 40); $title = mb_substr(trim((string) ($in['title'] ?? '')), 0, 60);
-  if (!$qq || !$subject || !$title) out(['error' => 'Preencha matéria, título e pergunta.'], 422);
-  if (!is_array($opts) || count($opts) < 2 || count($opts) > 6) out(['error' => 'Use de 2 a 6 opções.'], 422);
-  $opts = array_values(array_map(fn($o) => trim((string) $o), $opts));
-  if (in_array('', $opts, true)) out(['error' => 'Há opções vazias.'], 422);
-  if (!is_int($ans) || $ans < 0 || $ans >= count($opts)) out(['error' => 'Resposta correta inválida.'], 422);
+  if (!$subject || !$title) out(['error' => 'Preencha matéria e título.'], 422);
   $tags = implode(',', array_values(array_intersect(array_keys($INTERESTS), (array) ($in['tags'] ?? []))));
   $theme = mb_substr(trim((string) ($in['theme'] ?? '')) ?: $subject, 0, 40);
-  $format = mb_substr(trim((string) ($in['format'] ?? '')) ?: 'multiple_choice', 0, 40);
   $dur = max(1, min(30, (int) ($in['duration'] ?? 1)));
   $active = array_key_exists('active', $in) ? (int) !empty($in['active']) : 1;
-  $json = json_encode(['q' => $qq, 'options' => $opts, 'answer' => $ans], JSON_UNESCAPED_UNICODE);
-  $optj = json_encode($opts, JSON_UNESCAPED_UNICODE);
+  $lesson = max(0, min(99, (int) ($in['lesson'] ?? 0))); $pos = max(1, min(99, (int) ($in['pos'] ?? 9)));
+  $row = [$type, $subject, $theme, $title, $type, $dur, $content['q'] ?? '', json_encode($content['options'] ?? [], JSON_UNESCAPED_UNICODE),
+    $content['answer'] ?? 0, json_encode($content, JSON_UNESCAPED_UNICODE), $tags, $active, $lesson, $pos];
   $id = (int) ($in['id'] ?? 0);
   if ($id) {
     if (!q("SELECT 1 FROM activities WHERE id=?", [$id])->fetch()) out(['error' => 'Atividade não encontrada.'], 404);
-    q("UPDATE activities SET type='quiz',subject=?,theme=?,title=?,format=?,duration=?,q=?,options=?,answer=?,content=?,tags=?,active=? WHERE id=?",
-      [$subject, $theme, $title, $format, $dur, $qq, $optj, $ans, $json, $tags, $active, $id]);
+    q("UPDATE activities SET type=?,subject=?,theme=?,title=?,format=?,duration=?,q=?,options=?,answer=?,content=?,tags=?,active=?,lesson=?,pos=? WHERE id=?", [...$row, $id]);
   } else {
-    q("INSERT INTO activities(type,subject,theme,title,format,duration,q,options,answer,content,tags,active) VALUES('quiz',?,?,?,?,?,?,?,?,?,?,?)",
-      [$subject, $theme, $title, $format, $dur, $qq, $optj, $ans, $json, $tags, $active]);
+    q("INSERT INTO activities(type,subject,theme,title,format,duration,q,options,answer,content,tags,active,lesson,pos) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", $row);
     $id = (int) $db->lastInsertId();
   }
   out(['ok' => 1, 'id' => $id]);
@@ -553,18 +721,19 @@ if ($a === 'feed') {
     if (!$cur || $m > $cur['m']) $vids[$v['activity_id']] = ['m' => $m, 'v' => $v];
   }
   $list = [];
-  $LES = ['Matemática' => ['Operações do dia a dia', 'Padrões e compras', 'Contas maiores', 'Multiplicar e repartir', 'Formas, tempo e frações'], 'Inglês' => ['Primeiras palavras', 'Frases e números', 'Família, frutas e escola', 'Dias e pronomes', 'Conversas e corpo']]; $n = [];
-  foreach (q("SELECT id,subject,title,q,options,tags FROM activities WHERE active=1 AND type='quiz' ORDER BY id")->fetchAll() as $r) {
-    $k = $n[$r['subject']] = ($n[$r['subject']] ?? -1) + 1; // cada lição = 3 etapas
-    $r['lesson'] = intdiv($k, 3); $r['ltitle'] = $LES[$r['subject']][$r['lesson']] ?? 'Lição';
+  $LES = ['Matemática' => ['Operações do dia a dia', 'Padrões e compras', 'Contas maiores', 'Multiplicar e repartir', 'Formas, tempo e frações'], 'Inglês' => ['Primeiras palavras', 'Frases e números', 'Família, frutas e escola', 'Dias e pronomes', 'Conversas e corpo']];
+  foreach (q("SELECT id,subject,title,type,content,tags,lesson,pos FROM activities WHERE active=1 ORDER BY lesson,pos,id")->fetchAll() as $r) {
+    $c = json_decode($r['content'] ?? 'null', true);
+    if (!is_array($c)) continue;
+    $r['lesson'] = (int) $r['lesson']; $r['pos'] = (int) $r['pos']; $r['ltitle'] = $LES[$r['subject']][$r['lesson']] ?? 'Lição';
     $tags = explode(',', $r['tags']);
-    $r['options'] = json_decode($r['options'], true);
+    $r['c'] = exerciseView($r['type'], $c);
     $r['match'] = array_values(array_intersect($tags, $mine));
     $r['score'] = count($r['match']) + (in_array($main, $tags, true) ? 1 : 0);
     $r['done'] = in_array($r['id'], $done);
     $vv = $vids[$r['id']] ?? null;
     $r['video'] = $vv ? ['id' => (int) $vv['v']['id'], 'yt' => $vv['v']['yt'], 'title' => $vv['v']['title'], 'sec' => (int) $vv['v']['sec'], 'rec' => $vv['m'] > 0] : null;
-    unset($r['tags']); $list[] = $r;
+    unset($r['tags'], $r['content']); $list[] = $r;
   }
   usort($list, fn($x, $y) => [$x['done'], $y['score'], $x['id']] <=> [$y['done'], $x['score'], $y['id']]);
   out($list);
@@ -573,9 +742,10 @@ if ($a === 'feed') {
 if ($a === 'answer') {
   $act = q("SELECT * FROM activities WHERE id=? AND active=1", [$in['id'] ?? 0])->fetch();
   if (!$act) out(['error' => 'Atividade não encontrada.'], 404);
-  $ok = (int) ($in['choice'] ?? -1) === (int) $act['answer'];
+  [$ok, $wrong, $hint] = checkExercise($act['type'], json_decode($act['content'] ?? 'null', true) ?: [], $in['answer'] ?? null);
   $first = !q("SELECT 1 FROM done WHERE user_id=? AND activity_id=?", [$uid, $act['id']])->fetch();
-  $r = ['correct' => $ok, 'right' => (int) $act['answer'], 'crystals' => 0, 'xp' => 0];
+  $r = ['correct' => $ok, 'wrong' => $wrong, 'crystals' => 0, 'xp' => 0];
+  if (!$ok && (int) ($in['tries'] ?? 0) >= 2) $r['hint'] = $hint; // dica depois de 2 erros
   if ($ok && $first) {
     $u = $S['user'];
     $streak = $u['last_day'] === $today ? $u['streak'] : ($u['last_day'] === date('Y-m-d', strtotime('-1 day')) ? $u['streak'] + 1 : 1);
@@ -587,8 +757,8 @@ if ($a === 'answer') {
     $r['crystals'] = 1;
     q("UPDATE users SET crystals=crystals+1 WHERE id=?", [$uid]);
   }
-  // sequência de acertos: errar zera; no 5º acerto seguido abre o baú e recomeça
-  $combo = $ok ? (int) $S['user']['combo'] + 1 : 0;
+  // acertos juntados: errar não tira nada; no 5º abre o baú e recomeça
+  $combo = (int) $S['user']['combo'] + ($ok ? 1 : 0);
   if ($combo >= 5) { $combo = 0; $r['chest'] = openChest($uid); }
   q("UPDATE users SET combo=? WHERE id=?", [$combo, $uid]);
   $r['combo'] = $combo;
