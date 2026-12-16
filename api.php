@@ -185,6 +185,18 @@ if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 5) {
   $db->exec('COMMIT');
 }
 
+// Migração 6: vídeos curtos e curados, ligados a uma etapa da trilha (activity_id) e aos interesses (tags).
+// Só adultos autorizados cadastram; não existe feed aberto nem busca livre.
+if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 6) {
+  $db->exec('BEGIN IMMEDIATE');
+  if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 6) {
+    $db->exec("CREATE TABLE IF NOT EXISTS videos(id INTEGER PRIMARY KEY, activity_id INT, yt TEXT, title TEXT, sec INT, tags TEXT DEFAULT '', active INT DEFAULT 1)");
+    $db->exec("CREATE INDEX IF NOT EXISTS videos_activity ON videos(activity_id)");
+    $db->exec('PRAGMA user_version = 6');
+  }
+  $db->exec('COMMIT');
+}
+
 function out($d, $code = 200) { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 function q($sql, $p = []) { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
 $in = json_decode(file_get_contents('php://input'), true) ?: [];
@@ -392,7 +404,7 @@ if ($a === 'delete_account') {
 }
 
 // ===== Conteúdo: só adultos autorizados (is_author = 1, definido direto no banco) =====
-if ($a === 'activity_list' || $a === 'activity_save') {
+if (in_array($a, ['activity_list', 'activity_save', 'video_list', 'video_save'], true)) {
   if (!$acct['is_author']) out(['error' => 'Sem permissão.'], 403);
 }
 if ($a === 'activity_list') {
@@ -426,6 +438,35 @@ if ($a === 'activity_save') {
   } else {
     q("INSERT INTO activities(type,subject,theme,title,format,duration,q,options,answer,content,tags,active) VALUES('quiz',?,?,?,?,?,?,?,?,?,?,?)",
       [$subject, $theme, $title, $format, $dur, $qq, $optj, $ans, $json, $tags, $active]);
+    $id = (int) $db->lastInsertId();
+  }
+  out(['ok' => 1, 'id' => $id]);
+}
+if ($a === 'video_list') {
+  $l = q("SELECT id,activity_id,yt,title,sec,tags,active FROM videos ORDER BY id")->fetchAll();
+  foreach ($l as &$r) { $r['tags'] = $r['tags'] === '' ? [] : explode(',', $r['tags']); } unset($r);
+  out($l);
+}
+if ($a === 'video_save') {
+  // {id?, activity_id, youtube (link ou ID de 11 caracteres), title, duration (segundos, 5 a 300), tags[], active}
+  $aid = (int) ($in['activity_id'] ?? 0);
+  if (!q("SELECT 1 FROM activities WHERE id=?", [$aid])->fetch()) out(['error' => 'Etapa da trilha não encontrada.'], 404);
+  $raw = trim((string) ($in['youtube'] ?? ''));
+  if (preg_match('/^[A-Za-z0-9_-]{11}$/', $raw)) $yt = $raw;
+  elseif (preg_match('~(?:v=|youtu\.be/|embed/|shorts/)([A-Za-z0-9_-]{11})~', $raw, $mm)) $yt = $mm[1];
+  else out(['error' => 'Link ou ID do YouTube inválido.'], 422);
+  $title = mb_substr(trim((string) ($in['title'] ?? '')), 0, 60);
+  if ($title === '') out(['error' => 'Digite o título do vídeo.'], 422);
+  $sec = (int) ($in['duration'] ?? 0);
+  if ($sec < 5 || $sec > 300) out(['error' => 'Vídeos devem ter entre 5 segundos e 5 minutos.'], 422);
+  $tags = implode(',', array_values(array_intersect(array_keys($INTERESTS), (array) ($in['tags'] ?? []))));
+  $active = array_key_exists('active', $in) ? (int) !empty($in['active']) : 1;
+  $id = (int) ($in['id'] ?? 0);
+  if ($id) {
+    if (!q("SELECT 1 FROM videos WHERE id=?", [$id])->fetch()) out(['error' => 'Vídeo não encontrado.'], 404);
+    q("UPDATE videos SET activity_id=?,yt=?,title=?,sec=?,tags=?,active=? WHERE id=?", [$aid, $yt, $title, $sec, $tags, $active, $id]);
+  } else {
+    q("INSERT INTO videos(activity_id,yt,title,sec,tags,active) VALUES(?,?,?,?,?,?)", [$aid, $yt, $title, $sec, $tags, $active]);
     $id = (int) $db->lastInsertId();
   }
   out(['ok' => 1, 'id' => $id]);
@@ -466,6 +507,13 @@ if ($a === 'feed') {
   // Algoritmo: pontua cada atividade pelas tags em comum com os interesses; mais relevantes primeiro.
   $mine = $S['user']['tags'];
   $done = array_column(q("SELECT activity_id FROM done WHERE user_id=?", [$uid])->fetchAll(), 'activity_id');
+  // Vídeo de cada etapa: entre os curados, o que mais combina com os interesses ("Recomendado" = há tags em comum).
+  $vids = [];
+  foreach (q("SELECT id,activity_id,yt,title,sec,tags FROM videos WHERE active=1 ORDER BY id")->fetchAll() as $v) {
+    $m = count(array_intersect($v['tags'] === '' ? [] : explode(',', $v['tags']), $mine));
+    $cur = $vids[$v['activity_id']] ?? null;
+    if (!$cur || $m > $cur['m']) $vids[$v['activity_id']] = ['m' => $m, 'v' => $v];
+  }
   $list = [];
   $LES = ['Matemática' => ['Operações do dia a dia', 'Padrões e compras', 'Contas maiores', 'Multiplicar e repartir', 'Formas, tempo e frações'], 'Inglês' => ['Primeiras palavras', 'Frases e números', 'Família, frutas e escola', 'Dias e pronomes', 'Conversas e corpo']]; $n = [];
   foreach (q("SELECT id,subject,title,q,options,tags FROM activities WHERE active=1 AND type='quiz' ORDER BY id")->fetchAll() as $r) {
@@ -476,6 +524,8 @@ if ($a === 'feed') {
     $r['match'] = array_values(array_intersect($tags, $mine));
     $r['score'] = count($r['match']);
     $r['done'] = in_array($r['id'], $done);
+    $vv = $vids[$r['id']] ?? null;
+    $r['video'] = $vv ? ['id' => (int) $vv['v']['id'], 'yt' => $vv['v']['yt'], 'title' => $vv['v']['title'], 'sec' => (int) $vv['v']['sec'], 'rec' => $vv['m'] > 0] : null;
     unset($r['tags']); $list[] = $r;
   }
   usort($list, fn($x, $y) => [$x['done'], $y['score'], $x['id']] <=> [$y['done'], $x['score'], $y['id']]);
@@ -495,7 +545,7 @@ if ($a === 'answer') {
     q("INSERT INTO done VALUES(?,?,?)", [$uid, $act['id'], $today]);
     q("UPDATE users SET crystals=crystals+2,xp=xp+10,streak=?,last_day=? WHERE id=?", [$streak, $today, $uid]);
   } elseif ($ok) {
-    // prática (já concluída antes): +1 cristal por acerto, sem XP
+    // revisão (etapa já concluída antes): +1 cristal por acerto, sem XP
     $r['crystals'] = 1;
     q("UPDATE users SET crystals=crystals+1 WHERE id=?", [$uid]);
   }

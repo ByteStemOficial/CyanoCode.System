@@ -36,6 +36,7 @@ const S = {
   f: {}, // valores digitados nas telas de cadastro
   ck: false, // aceite marcado
   inst: null, // evento de instalação do PWA
+  vidOpen: false, // vídeo da etapa aberto
 };
 
 // ===== Ícones SVG (um único conjunto: traço 2px, pontas e cantos arredondados) =====
@@ -73,6 +74,11 @@ const I = {
   play: '<polygon points="6 3 20 12 6 21 6 3"/>',
   download:
     '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  layers:
+    '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/>',
+  settings:
+    '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
 };
 const ic = (n, c = "") =>
   `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
@@ -89,13 +95,15 @@ const FACE = {
 const mascot = (x = "happy", sz = "") =>
   `<div class="mascot ${sz}" aria-hidden="true"><svg viewBox="0 0 100 100" focusable="false"><rect x="14" y="14" width="76" height="76" rx="22" fill="#00828f"/><rect x="6" y="6" width="76" height="76" rx="22" fill="#00b8c8"/>${FACE[x] || FACE.happy}</svg></div>`;
 
+// Barra inferior: 5 abas, sempre as mesmas e no mesmo lugar
 const NAV = [
   ["trail", "compass", "Trilha"],
-  ["practice", "repeat", "Praticar"],
+  ["tower", "layers", "Torre"],
   ["shop", "gem", "Loja"],
   ["atelier", "box", "Ateliê"],
-  ["profile", "smile", "Perfil"],
+  ["settings", "settings", "Ajustes"],
 ];
+const NAVVIEWS = NAV.map((n) => n[0]);
 const DAILY = 5;
 // melhorias vendidas na loja: [chave, ícone, título, texto do nível atual]
 const UPS = [
@@ -136,6 +144,14 @@ const resetLocal = () => {
   S.blk = null;
   S.res = null;
   S.les = null;
+  S.vidOpen = false;
+};
+
+// aplica as preferências do perfil (animações reduzidas, texto maior)
+const applyPrefs = (st = {}) => {
+  const h = document.documentElement.classList;
+  h.toggle("calm", !!st.reducedMotion);
+  h.toggle("big", st.textSize === "g");
 };
 
 // tela de abertura: some quando a primeira tela está pronta
@@ -164,11 +180,7 @@ async function load() {
     blocks: r.blocks,
     upgrades: r.upgrades,
   });
-  // animações reduzidas (preferência salva no perfil)
-  document.documentElement.classList.toggle(
-    "calm",
-    !!(r.user.settings && r.user.settings.reducedMotion),
-  );
+  applyPrefs(r.user.settings);
   if (!S.unsaved) {
     S.world = r.user.world;
     S.build = Array.from({ length: r.user.area ** 2 }, (_, i) =>
@@ -193,8 +205,7 @@ async function go(v) {
       v = S.view = "setup"; // cadastro incompleto: continua de onde parou
     else if (v === "setup") v = S.view = "trail";
   }
-  if (v === "trail" || v === "practice")
-    S.feed = await (await fetch("api.php?a=feed")).json();
+  if (v === "trail") S.feed = await (await fetch("api.php?a=feed")).json();
   if (v === "interests") S.sel = new Set(S.u.tags);
   if (v === "avatar") S.av = { ...AV0, ...S.u.avatar };
   draw();
@@ -212,7 +223,7 @@ function draw(top) {
         : null,
     y = window.scrollY,
     sx = [...app.querySelectorAll(".inv")].map((e) => e.scrollLeft);
-  nav.hidden = !["trail", "practice", "shop", "atelier", "profile"].includes(v);
+  nav.hidden = !NAVVIEWS.includes(v);
   nav.innerHTML = NAV.map(
     ([k, i, l]) =>
       `<button class="${v === k ? "on" : ""}"${v === k ? ' aria-current="page"' : ""} onclick="go('${k}')">${ic(i)}<span>${l}</span></button>`,
@@ -419,7 +430,7 @@ async function saveAvatar() {
     S.err = r.error;
     return draw();
   }
-  go("profile");
+  go("settings");
 }
 
 const head = (t, s, x = "happy") =>
@@ -522,6 +533,24 @@ const keep = () =>
     if (e) S.f[i] = e.value;
   });
 
+// duração do vídeo em texto curto
+const vdur = (s) =>
+  s < 60 ? `${s} s` : `${Math.max(1, Math.round(s / 60))} min`;
+// vídeo da etapa: um cartão calmo; o vídeo só carrega depois que a pessoa toca (nada toca sozinho)
+const videoHTML = (v) => {
+  if (!v) return "";
+  const rec = v.rec ? `<span class="badge rec">Recomendado</span>` : "";
+  if (!S.vidOpen)
+    return `<button class="vcard" onclick="S.vidOpen=true;draw()"><span class="vplay">${ic("play")}</span><span class="vtxt"><b>${esc(v.title)}</b><small>Vídeo curto · ${vdur(v.sec)}</small></span>${rec}</button>`;
+  return `<div class="row sp mt"><b>${esc(v.title)}</b>${rec}</div>
+    <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.yt)}?rel=0&modestbranding=1&playsinline=1" title="${esc(v.title)}" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <button class="link" onclick="S.vidOpen=false;draw()">Fechar vídeo</button>`;
+};
+
+// interruptor com texto (não depende só de cor)
+const sw = (k, label, sub, on) =>
+  `<div class="setrow"><div><b>${label}</b><small class="sub">${sub}</small></div><button class="switch ${on ? "on" : ""}" role="switch" aria-checked="${on}" aria-label="${label}" onclick="setSet('${k}',${!on})"><i></i><span>${on ? "Ligado" : "Desligado"}</span></button></div>`;
+
 const VIEWS = {
   auth: () => `<p class="tag">Cyancube</p>${head("Seu jeito, seu começo", S.reg ? "Crie sua conta para começar." : "Entre para continuar sua trilha.")}
     <div class="mt">${S.gid ? '<div id="g" style="display:flex;justify-content:center;min-height:44px"></div><p class="sub center mt">ou use e-mail e senha</p>' : ""}${S.reg ? '<input id="n" placeholder="Seu nome" autocomplete="name">' : ""}
@@ -535,7 +564,7 @@ const VIEWS = {
       ck = (t) =>
         `<div class="chips"><button class="chip ${S.ck ? "on" : ""}" aria-pressed="${!!S.ck}" onclick="keep();S.ck=!S.ck;draw()">${S.ck ? ic("check") : ""}${t}</button></div>`,
       policy =
-        '<div class="note mt"><b>Seus dados, com cuidado</b><br>Guardamos só o necessário: nome, e-mail (se houver), idade, seu progresso e o que você constrói. Nada disso aparece para outras pessoas. Não há rankings nem anúncios. Você, ou o responsável, pode apagar tudo quando quiser, em Perfil.</div>',
+        '<div class="note mt"><b>Seus dados, com cuidado</b><br>Guardamos só o necessário: nome, e-mail (se houver), idade, seu progresso e o que você constrói. Nada disso aparece para outras pessoas. Não há rankings nem anúncios. Você, ou o responsável, pode apagar tudo quando quiser, em Ajustes.</div>',
       st = S.step;
     if (st === "who")
       return `<p class="tag">Cyancube</p>${head("Quem vai usar o Cyancube?", "Assim deixamos tudo do jeito certo.")}
@@ -559,7 +588,7 @@ const VIEWS = {
       <input id="ca" type="number" inputmode="numeric" min="3" max="99" placeholder="Idade" value="${esc(F.ca || "")}"></div>
       ${policy}${ck("Sou responsável por esta pessoa e aceito a política de privacidade")}
       ${err()}<button class="btn" onclick="setup('child_create',{name:$('#cn').value,age:parseInt($('#ca').value),accept:S.ck},true)">Criar perfil</button>
-      ${S.profiles.length ? `<button class="link" onclick="go('profile')">Cancelar</button>` : ""}`;
+      ${S.profiles.length ? `<button class="link" onclick="go('settings')">Cancelar</button>` : ""}`;
     return "";
   },
 
@@ -574,6 +603,7 @@ const VIEWS = {
       .join("")}</div>
     <button class="btn" onclick="saveInt()">Continuar</button><button class="link" onclick="go('trail')">Pular e configurar depois</button>`,
 
+  // Trilha: cada missão é concluída (toque para rever), atual ou bloqueada. Sempre texto + ícone, nunca só cor.
   trail: () => {
     const subs = [...new Set(S.feed.map((a) => a.subject))],
       L = pathOf(S.subject),
@@ -592,13 +622,16 @@ const VIEWS = {
     <div class="path" id="path"${S.closed ? " hidden" : ""}>${L.map((l, k) => {
       const d = l.every((a) => a.done),
         cur = k === nx,
+        lock = !d && !cur,
         x = OFF[k % OFF.length],
-        sc = l.reduce((n, a) => n + a.score, 0),
-        cls = d ? "dn" : cur ? "cur" : "open";
+        rv = !d && !lock && l.some((a) => a.video && a.video.rec),
+        cls = d ? "dn" : cur ? "cur" : "lock",
+        stt = d ? "Concluída · toque para rever" : cur ? "Atual" : "Bloqueada",
+        ico = d ? "check" : cur ? "star" : "lock";
       return `<div class="pn ${x > 0 ? "ml" : "mr"}" style="--x:${x}px">
         ${cur ? '<span class="start">CONTINUAR</span>' : ""}
-        <button class="node-btn ${cls}" onclick="start(${k})" aria-label="${esc(l[0].ltitle)}${d ? ", concluída" : cur ? ", atual" : ""}"><span aria-hidden="true">${ic(d ? "check" : cur ? "star" : "play")}</span></button>
-        <span class="pl">${esc(l[0].ltitle)}${sc && !d ? '<span class="badge">Para você</span>' : ""}</span>
+        <button class="node-btn ${cls}" ${lock ? 'disabled aria-disabled="true"' : `onclick="start(${k})"`} aria-label="${esc(l[0].ltitle)}, ${stt}"><span aria-hidden="true">${ic(ico)}</span></button>
+        <span class="pl">${esc(l[0].ltitle)}<small>${stt}</small>${rv ? `<span class="badge rec">${ic("play")} Vídeo recomendado</span>` : ""}</span>
       </div>`;
     }).join("")}
       <div class="pn mr" style="--x:0px"><button class="node-btn chest" onclick="go('atelier')" aria-label="Ir para o meu Ateliê"><span aria-hidden="true">${ic("box")}</span></button><span class="pl">Meu Ateliê</span></div>
@@ -611,14 +644,15 @@ const VIEWS = {
       r = S.res,
       n = l.items.length,
       last = l.i === n - 1;
-    return `<div class="row sp"><span class="tag">${a.subject.toUpperCase()}</span><button class="pill" style="flex:none" onclick="go('${l.practice ? "practice" : "trail"}')">Pausar</button></div>
+    return `<div class="row sp"><span class="tag">${a.subject.toUpperCase()}${l.practice ? " · REVISÃO" : ""}</span><button class="pill" style="flex:none" onclick="go('trail')">Pausar</button></div>
     <h2 class="mt">${esc(a.ltitle)}</h2><p class="sub">Etapa ${l.i + 1} de ${n}</p><div class="bar"><b style="width:${((l.i + (r ? 1 : 0)) / n) * 100}%"></b></div>${comboHTML()}
+    ${videoHTML(a.video)}
     <p class="q">${esc(a.q)}</p><p class="sub">Toque na resposta.</p>
     <div class="opts">${a.options.map((o, i) => `<button class="opt ${r ? (i === r.right ? "ok" : i === r.pick ? "no" : "") : ""}" ${r ? "disabled" : ""} onclick="answer(${i})">${r ? (i === r.right ? ic("check") : i === r.pick ? ic("x") : "") : ""}<span>${esc(o)}</span></button>`).join("")}</div>${r && r.chest && !S.chestDone ? chestHTML(r.chest) : ""}
     ${
       r
         ? `<div class="note mrow">${mascot(r.correct ? "celebrate" : "think", "sm")}<div>${r.correct ? `<b>Muito bem!</b> ${r.crystals ? `+${r.crystals} ${r.crystals > 1 ? "cristais" : "cristal"}${r.xp ? ` · +${r.xp} XP` : ""}` : ""}${r.chest ? `<br>${ic("gift")} Baú: ${chestText(r.chest)}` : ""}` : "<b>Quase lá.</b> A resposta certa está marcada com ✓."}</div></div>
-      <button class="btn" onclick="${last ? "finish()" : "S.les.i++;S.res=null;draw(true)"}">${last ? "Concluir lição" : "Próxima etapa"}</button>`
+      <button class="btn" onclick="${last ? "finish()" : "nextStep()"}">${last ? "Concluir lição" : "Próxima etapa"}</button>`
         : `<div class="note">${a.done ? "Revisão: cada acerto vale +1 cristal." : "Cada etapa rende material. Esta vale +2 cristais."}</div><button class="link" onclick="hint()">Preciso de ajuda</button>`
     }`;
   },
@@ -634,20 +668,10 @@ const VIEWS = {
     <button class="btn" onclick="go('${go_}')">${go_ === "atelier" ? "Usar no meu Ateliê" : "Comprar blocos na loja"}</button><button class="btn alt" onclick="go('trail')">Continuar trilha</button>`;
   },
 
-  practice: () => {
-    const d = S.feed.filter((a) => a.done);
-    return `${head("Praticar", "Revise o que já aprendeu, sem pressão e sem limite de tempo.")}
-    ${
-      d.length
-        ? d
-            .map(
-              (a) =>
-                `<button class="step" onclick="startPractice(${a.id})"><span class="node dn">${ic("repeat")}</span><span><b>${esc(a.title)}</b><small>${a.subject} · revisão</small></span></button>`,
-            )
-            .join("")
-        : '<div class="note mt">Conclua uma etapa na trilha para liberar a revisão.</div><button class="btn" onclick="go(\'trail\')">Ir para a trilha</button>'
-    }`;
-  },
+  // Torre: opcional, chega no Prompt 7. Por ora só explica, sem pressão.
+  tower: () => `${head("Torre", "Um desafio opcional, só seu.", "think")}
+    <div class="note mt"><b>Em breve</b><br>A Torre vai ganhar um andar por dia em que você cumprir a meta. Será sempre opcional: quem não quiser nunca perde nada.</div>
+    <button class="btn" onclick="go('trail')">Voltar para a trilha</button>`,
 
   shop: () => `${head("Loja de blocos", "Troque cristais por blocos e construa no Ateliê.")}
     <div class="row mt"><div class="pill sun">${ic("gem")} ${S.u.crystals} cristais</div></div>${err()}
@@ -722,33 +746,69 @@ const VIEWS = {
             .join("")}</div>`,
       )
       .join("")}
-    ${err()}<button class="btn" onclick="saveAvatar()">Salvar personagem</button><button class="btn alt" onclick="go('profile')">Cancelar</button>`,
+    ${err()}<button class="btn" onclick="saveAvatar()">Salvar personagem</button><button class="btn alt" onclick="go('settings')">Cancelar</button>`,
 
-  profile:
-    () => `<div class="profile-head"><button class="avatar" aria-label="Editar personagem" onclick="go('avatar')">${avatarSVG(S.u.avatar)}</button><div><h1>${esc(S.u.name)}</h1><p class="sub">${esc(S.u.email || (S.acct ? "Acompanhado por " + S.acct.name : ""))}</p></div></div>
-    <button class="btn alt" onclick="go('avatar')">Personalizar personagem</button>
-    <div class="grid2"><div class="prod"><h2><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak}</h2>dias seguidos</div><div class="prod"><h2>${ic("star")} ${S.u.xp}</h2>XP</div><div class="prod"><h2>${ic("award")} ${Math.floor(S.u.xp / 100) + 1}</h2>nível</div><div class="prod"><h2>${ic("gem")} ${S.u.crystals}</h2>cristais</div></div>
+  // Configurações: nada pesado no topo; nível e XP ficam discretos no fim
+  settings: () => {
+    const st = S.u.settings || {},
+      len = st.sessionLength || "medium",
+      seg = ([v, l]) =>
+        `<button class="chip ${len === v ? "on" : ""}" aria-pressed="${len === v}" onclick="setSet('sessionLength','${v}')">${l}</button>`;
+    return `<h1>Configurações</h1>
+    <div class="acct"><button class="avatar sm" aria-label="Editar personagem" onclick="go('avatar')">${avatarSVG(S.u.avatar)}</button><div><b>${esc(S.u.name)}</b><small class="sub">${esc(S.u.email || (S.acct ? "Acompanhado por " + S.acct.name : ""))}</small></div></div>
+    ${err()}
+    <h2 class="mt">Como você prefere estudar?</h2>
+    <div class="chips">${[
+      ["short", "Curto"],
+      ["medium", "Médio"],
+      ["long", "Longo"],
+    ]
+      .map(seg)
+      .join("")}</div>
+    <p class="sub">Curto: 3 a 5 atividades · Médio: 6 a 8 · Longo: 10 ou mais. Você pode mudar quando quiser.</p>
+    <h2 class="mt">Conforto</h2>
+    ${sw("reducedMotion", "Animações reduzidas", "Menos movimento na tela.", !!st.reducedMotion)}
+    ${sw("sound", "Sons suaves", "Sons curtos nas respostas.", st.sound !== false)}
+    ${sw("textSize", "Texto maior", "Letras um pouco maiores.", st.textSize === "g")}
     <h2 class="mt">Seus interesses</h2><div class="chips">${S.u.tags.map((t) => `<span class="chip on">${esc(S.meta[t])}</span>`).join("") || '<p class="sub">Nenhum interesse escolhido ainda.</p>'}</div>
     <button class="btn alt" onclick="go('interests')">Editar interesses</button>
-    ${S.inst ? `<button class="btn alt" onclick="installApp()">${ic("download")} Instalar na tela inicial</button>` : ""}
+    <button class="btn alt" onclick="go('avatar')">Personalizar personagem</button>
     ${
       S.acct && S.acct.role === "guardian"
         ? `<h2 class="mt">Perfis que você acompanha</h2><div class="chips">${S.profiles.map((p) => `<button class="chip ${p.id === S.u.id ? "on" : ""}" aria-pressed="${p.id === S.u.id}" onclick="switchP(${p.id})">${esc(p.name)}</button>`).join("")}</div>
     <button class="btn alt" onclick="addProfile()">Adicionar perfil</button><button class="btn alt" onclick="delProfile(${S.u.id})">Excluir este perfil</button>`
         : ""
     }
-    <button class="btn alt" onclick="logout()">Sair</button><button class="link" onclick="delAccount()">Excluir minha conta e meus dados</button>`,
+    <h2 class="mt">Conta</h2>
+    ${S.inst ? `<button class="btn alt" onclick="installApp()">${ic("download")} Instalar na tela inicial</button>` : ""}
+    <button class="btn alt" onclick="logout()">Sair</button>
+    <p class="sub center mt small">Nível ${Math.floor(S.u.xp / 100) + 1} · ${S.u.xp} XP</p>
+    <button class="link" onclick="delAccount()">Excluir minha conta e meus dados</button>`;
+  },
 };
+
+// salva uma preferência e aplica na hora
+async function setSet(k, v) {
+  const r = await api("settings", { settings: { [k]: v } });
+  if (r.error) {
+    S.err = r.error;
+    return draw();
+  }
+  S.err = "";
+  S.u.settings = { ...S.u.settings, [k]: v };
+  applyPrefs(S.u.settings);
+  draw();
+}
 
 // ===== Instalação (PWA) e modo offline =====
 addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   S.inst = e;
-  if (S.view === "profile" && S.u) draw();
+  if (S.view === "settings" && S.u) draw();
 });
 addEventListener("appinstalled", () => {
   S.inst = null;
-  if (S.view === "profile" && S.u) draw();
+  if (S.view === "settings" && S.u) draw();
 });
 async function installApp() {
   if (!S.inst) return;
@@ -810,7 +870,7 @@ const logout = async () => {
   S.acct = null;
   S.step = null;
   resetLocal();
-  document.documentElement.classList.remove("calm");
+  applyPrefs({});
   go("auth");
 };
 
@@ -841,7 +901,7 @@ async function switchP(id) {
   }
   S.u = null;
   resetLocal();
-  go("profile");
+  go("settings");
 }
 const addProfile = () => {
   S.step = "child";
@@ -865,7 +925,7 @@ async function delProfile(id) {
   }
   S.u = null;
   resetLocal();
-  go("profile");
+  go("settings");
 }
 async function delAccount() {
   if (
@@ -881,6 +941,7 @@ async function delAccount() {
   S.acct = null;
   S.step = null;
   resetLocal();
+  applyPrefs({});
   go("auth");
 }
 
@@ -905,28 +966,32 @@ const lessonsOf = (s) => {
         y.reduce((n, a) => n + a.score, 0) - x.reduce((n, a) => n + a.score, 0),
     );
 };
-// trilha na ordem das lições (como um caminho); o selo "Para você" continua indicando o que combina com os interesses
+// trilha na ordem das lições (como um caminho)
 const pathOf = (s) => lessonsOf(s).sort((x, y) => x[0].lesson - y[0].lesson);
+// abre uma missão; se já estava concluída, vira revisão (volta às etapas antigas da trilha)
 const start = (k) => {
-  S.les = { items: pathOf(S.subject)[k], i: 0, cr: 0, xp: 0, ok: 0 };
-  S.res = null;
-  S.view = "act";
-  draw();
-};
-const startPractice = (id) => {
+  const items = pathOf(S.subject)[k];
   S.les = {
-    items: [S.feed.find((a) => a.id === id)],
+    items,
     i: 0,
     cr: 0,
     xp: 0,
     ok: 0,
-    practice: true,
+    practice: items.every((a) => a.done),
   };
   S.res = null;
+  S.vidOpen = false;
   S.view = "act";
   draw();
 };
+const nextStep = () => {
+  S.les.i++;
+  S.res = null;
+  S.vidOpen = false;
+  draw(true);
+};
 async function answer(i) {
+  S.vidOpen = false;
   const r = await api("answer", { id: S.les.items[S.les.i].id, choice: i });
   S.les.cr += r.crystals;
   S.les.xp += r.xp;
@@ -943,7 +1008,7 @@ async function answer(i) {
 }
 async function finish() {
   await load();
-  if (S.les.practice) return go("practice");
+  if (S.les.practice) return go("trail");
   S.view = "reward";
   draw();
 }
