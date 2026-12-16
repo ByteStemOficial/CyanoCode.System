@@ -38,7 +38,7 @@ $AVATAR = ['skin' => 6, 'hair' => 7, 'hairColor' => 8, 'eyes' => 5, 'eyeColor' =
 $UPGRADES = ['maxh' => ['price' => 20, 'max' => 8], 'area' => ['price' => 20, 'max' => 12]];
 
 // Interesses (tag => rótulo) – fonte única, enviada ao front
-$INTERESTS = ['slow'=>'Vídeos mais lentos','short'=>'Vídeos mais curtos','logic'=>'Atividades mais lógicas','interactive'=>'Exercícios interativos','visual'=>'Explicações visuais','practical'=>'Exemplos práticos','focus'=>'Modo foco','steps'=>'Quebra de tarefas','simple'=>'Linguagem simples','positive'=>'Reforço positivo','pace'=>'Personalização de ritmo','images'=>'Conteúdo com imagens','sensory'=>'Apoio sensorial','context'=>'Conteúdo contextualizado'];
+$INTERESTS = ['games'=>'Jogos','videos'=>'Vídeos','music'=>'Música','space'=>'Espaço','animals'=>'Animais','sports'=>'Esportes','art'=>'Arte e desenho','nature'=>'Natureza'];
 
 // Configurações de acessibilidade/preferências aceitas (chave => 'bool' ou lista de valores válidos)
 $SETTINGS = ['reducedMotion' => 'bool', 'sound' => 'bool', 'textSize' => ['m', 'g'], 'sessionLength' => ['short', 'medium', 'long']];
@@ -197,6 +197,39 @@ if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 6) {
   $db->exec('COMMIT');
 }
 
+// Migração 7: interesses visuais (8 temas) e tema principal. As atividades já existentes ganham as novas tags;
+// tags antigas (que não existem mais) saem das atividades e dos vídeos.
+if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 7) {
+  $db->exec('BEGIN IMMEDIATE');
+  if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 7) {
+    try { $db->exec("ALTER TABLE users ADD COLUMN theme_main TEXT"); } catch (Exception $e) {}
+    $map = [
+      'Matemática|Soma' => 'games,space', 'Matemática|Subtração' => 'animals,nature', 'Matemática|Tabuada' => 'games,music',
+      'Matemática|Divisão' => 'sports,games', 'Matemática|Padrões' => 'art,music', 'Matemática|Compras' => 'games,videos',
+      'Matemática|Soma de dezenas' => 'space,games', 'Matemática|Subtração de dezenas' => 'nature,animals', 'Matemática|Dobro' => 'animals,music',
+      'Matemática|Tabuada do 7' => 'games,sports', 'Matemática|Repartir' => 'sports,animals', 'Matemática|Metade' => 'nature,art',
+      'Matemática|Formas' => 'art,space', 'Matemática|Horas' => 'videos,sports', 'Matemática|Frações' => 'art,nature',
+      'Inglês|Cores' => 'art,nature', 'Inglês|Animais' => 'animals,nature', 'Inglês|Verbo to be' => 'games,videos',
+      'Inglês|Números' => 'games,sports', 'Inglês|Saudações' => 'videos,music', 'Inglês|Plural' => 'music,games',
+      'Inglês|Família' => 'videos,animals', 'Inglês|Frutas' => 'nature,art', 'Inglês|Escola' => 'videos,games',
+      'Inglês|Dias da semana' => 'music,sports', 'Inglês|Pronomes' => 'videos,games', 'Inglês|He e She' => 'games,music',
+      'Inglês|Perguntas' => 'videos,space', 'Inglês|Educação' => 'music,videos', 'Inglês|Corpo' => 'sports,animals',
+    ];
+    $st = $db->prepare("UPDATE activities SET tags=? WHERE subject=? AND title=?");
+    foreach ($map as $k => $t) { [$s, $ti] = explode('|', $k, 2); $st->execute([$t, $s, $ti]); }
+    $valid = array_keys($INTERESTS);
+    foreach (['activities', 'videos'] as $tb) {
+      $up = $db->prepare("UPDATE $tb SET tags=? WHERE id=?");
+      foreach ($db->query("SELECT id,tags FROM $tb")->fetchAll() as $r) {
+        $clean = implode(',', array_values(array_intersect($valid, $r['tags'] === null || $r['tags'] === '' ? [] : explode(',', $r['tags']))));
+        if ($clean !== (string) $r['tags']) $up->execute([$clean, $r['id']]);
+      }
+    }
+    $db->exec('PRAGMA user_version = 7');
+  }
+  $db->exec('COMMIT');
+}
+
 function out($d, $code = 200) { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 function q($sql, $p = []) { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
 $in = json_decode(file_get_contents('php://input'), true) ?: [];
@@ -276,8 +309,8 @@ function openChest($uid) {
 }
 
 function state($pid) {
-  global $today;
-  $u = q("SELECT id,name,email,age,crystals,xp,streak,last_day,tags,build,world,combo,area,maxh,avatar,settings,tower FROM users WHERE id=?", [$pid])->fetch();
+  global $today, $INTERESTS;
+  $u = q("SELECT id,name,email,age,crystals,xp,streak,last_day,tags,build,world,combo,area,maxh,avatar,settings,tower,theme_main FROM users WHERE id=?", [$pid])->fetch();
   if (!$u) return null;
   $u['id'] = (int) $u['id'];
   $u['avatar'] = (object) (json_decode($u['avatar'] ?? '{}', true) ?: []);
@@ -285,7 +318,8 @@ function state($pid) {
   $u['tower'] = (object) (json_decode($u['tower'] ?? '{}', true) ?: []);
   $u['area'] = (int) $u['area'];
   $u['maxh'] = (int) $u['maxh'];
-  $u['tags'] = json_decode($u['tags'], true);
+  $u['tags'] = array_values(array_intersect(array_keys($INTERESTS), json_decode($u['tags'], true) ?: [])); // só interesses que ainda existem
+  $u['theme_main'] = in_array($u['theme_main'], $u['tags'], true) ? $u['theme_main'] : null; // tema principal (um só)
   $u['build'] = json_decode($u['build'], true);
   // sequência quebrada se passou mais de 1 dia sem atividade
   if ($u['last_day'] && $u['last_day'] < date('Y-m-d', strtotime('-1 day'))) $u['streak'] = 0;
@@ -479,7 +513,9 @@ $S = state($pid);
 
 if ($a === 'interests') {
   $t = array_values(array_intersect(array_keys($INTERESTS), (array) ($in['tags'] ?? [])));
-  q("UPDATE users SET tags=? WHERE id=?", [json_encode($t), $uid]); out(['ok' => 1]);
+  $m = $in['main'] ?? null; // tema principal: um só, e precisa estar entre os escolhidos
+  if (!is_string($m) || !in_array($m, $t, true)) $m = count($t) === 1 ? $t[0] : null;
+  q("UPDATE users SET tags=?,theme_main=? WHERE id=?", [json_encode($t), $m, $uid]); out(['ok' => 1]);
 }
 
 if ($a === 'settings') {
@@ -506,11 +542,13 @@ if ($a === 'avatar') {
 if ($a === 'feed') {
   // Algoritmo: pontua cada atividade pelas tags em comum com os interesses; mais relevantes primeiro.
   $mine = $S['user']['tags'];
+  $main = $S['user']['theme_main'];
   $done = array_column(q("SELECT activity_id FROM done WHERE user_id=?", [$uid])->fetchAll(), 'activity_id');
   // Vídeo de cada etapa: entre os curados, o que mais combina com os interesses ("Recomendado" = há tags em comum).
   $vids = [];
   foreach (q("SELECT id,activity_id,yt,title,sec,tags FROM videos WHERE active=1 ORDER BY id")->fetchAll() as $v) {
-    $m = count(array_intersect($v['tags'] === '' ? [] : explode(',', $v['tags']), $mine));
+    $vt = $v['tags'] === '' ? [] : explode(',', $v['tags']);
+    $m = count(array_intersect($vt, $mine)) + (in_array($main, $vt, true) ? 1 : 0); // tema principal pesa mais
     $cur = $vids[$v['activity_id']] ?? null;
     if (!$cur || $m > $cur['m']) $vids[$v['activity_id']] = ['m' => $m, 'v' => $v];
   }
@@ -522,7 +560,7 @@ if ($a === 'feed') {
     $tags = explode(',', $r['tags']);
     $r['options'] = json_decode($r['options'], true);
     $r['match'] = array_values(array_intersect($tags, $mine));
-    $r['score'] = count($r['match']);
+    $r['score'] = count($r['match']) + (in_array($main, $tags, true) ? 1 : 0);
     $r['done'] = in_array($r['id'], $done);
     $vv = $vids[$r['id']] ?? null;
     $r['video'] = $vv ? ['id' => (int) $vv['v']['id'], 'yt' => $vv['v']['yt'], 'title' => $vv['v']['title'], 'sec' => (int) $vv['v']['sec'], 'rec' => $vv['m'] > 0] : null;

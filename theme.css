@@ -448,3 +448,110 @@ html.big #app {
   opacity: 0;
   pointer-events: none;
 }
+
+/* ===== preferências: interesses, tema principal e duração (uma pergunta por tela) ===== */
+.steps {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.steps i {
+  width: 28px;
+  height: 8px;
+  border-radius: 999px;
+  background: #c5d3d8;
+}
+.steps i.on {
+  background: var(--cyd);
+}
+.igrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+.istack {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.icard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 96px;
+  padding: 14px 10px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--line);
+}
+.icard > .ic {
+  width: 32px;
+  height: 32px;
+  color: var(--cyd);
+}
+.icard.on {
+  background: var(--soft);
+  border-color: var(--cyd);
+  box-shadow: 0 4px 0 var(--cyd);
+}
+.icard:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--line);
+}
+.icard.on:active {
+  box-shadow: 0 1px 0 var(--cyd);
+}
+.icheck {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--cyd);
+}
+.icheck .ic {
+  width: 16px;
+  height: 16px;
+  color: #fff;
+  stroke-width: 3;
+}
+.icard.wide {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 14px 16px;
+  text-align: left;
+}
+.icard.wide .itxt {
+  flex: 1;
+  min-width: 0;
+}
+.itxt b,
+.itxt small {
+  display: block;
+}
+.itxt small {
+  color: var(--mut);
+  font-weight: 600;
+}
+.icard.wide .icheck {
+  position: static;
+  flex: none;
+}
+.icheck.off {
+  background: #fff;
+  border: 2px solid var(--line);
+}

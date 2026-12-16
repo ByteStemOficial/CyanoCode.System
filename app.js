@@ -37,6 +37,10 @@ const S = {
   ck: false, // aceite marcado
   inst: null, // evento de instalação do PWA
   vidOpen: false, // vídeo da etapa aberto
+  istep: 0, // tela atual das preferências (0 interesses, 1 tema principal, 2 duração)
+  main: null, // tema principal escolhido
+  len: "medium", // duração escolhida
+  intSkip: false, // pulou a escolha de interesses
 };
 
 // ===== Ícones SVG (um único conjunto: traço 2px, pontas e cantos arredondados) =====
@@ -77,6 +81,20 @@ const I = {
   lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   layers:
     '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/>',
+  games:
+    '<line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.68-7.26A4 4 0 0 0 17.32 5z"/>',
+  circlePlay:
+    '<circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>',
+  music:
+    '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  rocket:
+    '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+  paw: '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.05Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>',
+  trophy:
+    '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+  palette:
+    '<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/>',
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
   settings:
     '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
 };
@@ -104,7 +122,26 @@ const NAV = [
   ["settings", "settings", "Ajustes"],
 ];
 const NAVVIEWS = NAV.map((n) => n[0]);
-const DAILY = 5;
+// interesses: ícone de cada tag (mesmo conjunto de traço, nada de emoji)
+const INT_IC = {
+  games: "games",
+  videos: "circlePlay",
+  music: "music",
+  space: "rocket",
+  animals: "paw",
+  sports: "trophy",
+  art: "palette",
+  nature: "leaf",
+};
+// duração das atividades: a meta diária acompanha a escolha (o mínimo de cada faixa)
+const LENS = [
+  ["short", "Curto", "3 a 5 atividades"],
+  ["medium", "Médio", "6 a 8 atividades"],
+  ["long", "Longo", "10 ou mais atividades"],
+];
+const GOALS = { short: 3, medium: 6, long: 10 };
+const dailyGoal = () =>
+  GOALS[((S.u || {}).settings || {}).sessionLength] || GOALS.medium;
 // melhorias vendidas na loja: [chave, ícone, título, texto do nível atual]
 const UPS = [
   ["maxh", "arrowUpDown", "Altura máxima", (n) => `${n} blocos`],
@@ -206,7 +243,13 @@ async function go(v) {
     else if (v === "setup") v = S.view = "trail";
   }
   if (v === "trail") S.feed = await (await fetch("api.php?a=feed")).json();
-  if (v === "interests") S.sel = new Set(S.u.tags);
+  if (v === "interests") {
+    S.sel = new Set(S.u.tags);
+    S.main = S.u.theme_main || null;
+    S.len = (S.u.settings || {}).sessionLength || "medium";
+    S.istep = 0;
+    S.intSkip = false;
+  }
   if (v === "avatar") S.av = { ...AV0, ...S.u.avatar };
   draw();
   hideSplash();
@@ -592,22 +635,47 @@ const VIEWS = {
     return "";
   },
 
-  interests:
-    () => `<p class="tag">Cyancube · Seu jeito, seu começo</p>${head("Selecione seus interesses", "Obtenha recomendações de aulas personalizadas.")}
-    <p class="tag mt">ESCOLHA QUANTOS QUISER</p>
-    <div class="chips">${Object.entries(S.meta)
-      .map(
-        ([k, l]) =>
-          `<button class="chip ${S.sel.has(k) ? "on" : ""}" aria-pressed="${S.sel.has(k)}" onclick="pick('${k}')">${l}</button>`,
-      )
-      .join("")}</div>
-    <button class="btn" onclick="saveInt()">Continuar</button><button class="link" onclick="go('trail')">Pular e configurar depois</button>`,
+  // Preferências em telas curtas, uma pergunta por tela: interesses, tema principal, duração.
+  interests: () => {
+    const st = S.istep,
+      tag = '<p class="tag">Cyancube · Seu jeito, seu começo</p>',
+      prog = `<div class="steps" aria-hidden="true">${[0, 1, 2].map((n) => `<i class="${n <= st ? "on" : ""}"></i>`).join("")}</div><p class="sub small">Pergunta ${st + 1} de 3</p>`,
+      chk = (on) =>
+        `<span class="icheck ${on ? "" : "off"}" aria-hidden="true">${on ? ic("check") : ""}</span>`,
+      multi = S.sel.size > 1;
+    if (st === 0)
+      return `${tag}${head("Do que você gosta?", "Escolha quantos quiser. Vamos usar isso nos vídeos e nos exemplos.")}${prog}
+      <div class="igrid">${Object.entries(S.meta)
+        .map(([k, l]) => {
+          const on = S.sel.has(k);
+          return `<button class="icard ${on ? "on" : ""}" aria-pressed="${on}" onclick="pick('${k}')">${ic(INT_IC[k] || "star")}<span>${esc(l)}</span>${on ? `<span class="icheck" aria-hidden="true">${ic("check")}</span>` : ""}</button>`;
+        })
+        .join("")}</div>
+      <button class="btn" onclick="intNext()">Continuar</button><button class="link" onclick="intSkip()">Pular</button>`;
+    if (st === 1)
+      return `${tag}${head("Qual você mais gosta?", "Escolha só um. Ele aparece mais nas suas atividades.")}${prog}
+      <div class="istack">${[...S.sel]
+        .filter((k) => S.meta[k])
+        .map((k) => {
+          const on = S.main === k;
+          return `<button class="icard wide ${on ? "on" : ""}" aria-pressed="${on}" onclick="S.main='${k}';draw()">${ic(INT_IC[k] || "star")}<span class="itxt"><b>${esc(S.meta[k])}</b></span>${chk(on)}</button>`;
+        })
+        .join("")}</div>${err()}
+      <button class="btn" onclick="intNext()">Continuar</button><button class="link" onclick="intBack()">Voltar</button>`;
+    return `${tag}${head("Como você prefere estudar?", "Você pode mudar quando quiser, em Ajustes.", "think")}${prog}
+      <div class="istack">${LENS.map(([v, l, d]) => {
+        const on = S.len === v;
+        return `<button class="icard wide ${on ? "on" : ""}" aria-pressed="${on}" onclick="S.len='${v}';draw()"><span class="itxt"><b>${l}</b><small>${d}</small></span>${chk(on)}</button>`;
+      }).join("")}</div>${err()}
+      <button class="btn" onclick="intSave()">Salvar e continuar</button><button class="link" onclick="intBack()">Voltar</button>`;
+  },
 
   // Trilha: cada missão é concluída (toque para rever), atual ou bloqueada. Sempre texto + ícone, nunca só cor.
   trail: () => {
     const subs = [...new Set(S.feed.map((a) => a.subject))],
       L = pathOf(S.subject),
-      pct = Math.min(100, (S.u.today / DAILY) * 100),
+      goal = dailyGoal(),
+      pct = Math.min(100, (S.u.today / goal) * 100),
       nx = L.findIndex((l) => !l.every((a) => a.done)),
       OFF = [0, 44, 64, 44, 0, -44, -64, -44],
       unitTitle =
@@ -616,7 +684,7 @@ const VIEWS = {
           : "A matemática ao seu redor";
     return `<h1 class="sr">Sua trilha</h1>
     <div class="row"><div class="pill"><img class="flame" src="public/flame.gif" alt="" width="32" height="32" /> ${S.u.streak} ${S.u.streak === 1 ? "dia" : "dias"}</div><div class="pill sun">${ic("gem")} ${S.u.crystals} cristais</div></div>
-    <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, DAILY)} / ${DAILY} etapas</span></div><div class="bar"><b style="width:${pct}%"></b></div>
+    <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, goal)} / ${goal} etapas</span></div><div class="bar"><b style="width:${pct}%"></b></div>
     <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
     <button class="unit" aria-expanded="${!S.closed}" aria-controls="path" onclick="S.closed=!S.closed;draw()"><span class="unit-txt"><small>UNIDADE 01 · ${S.subject.toUpperCase()}</small><b>${unitTitle}</b></span><span class="unit-ico" aria-hidden="true">${ic(S.closed ? "folder" : "folderOpen")}</span></button>
     <div class="path" id="path"${S.closed ? " hidden" : ""}>${L.map((l, k) => {
@@ -770,8 +838,16 @@ const VIEWS = {
     ${sw("reducedMotion", "Animações reduzidas", "Menos movimento na tela.", !!st.reducedMotion)}
     ${sw("sound", "Sons suaves", "Sons curtos nas respostas.", st.sound !== false)}
     ${sw("textSize", "Texto maior", "Letras um pouco maiores.", st.textSize === "g")}
-    <h2 class="mt">Seus interesses</h2><div class="chips">${S.u.tags.map((t) => `<span class="chip on">${esc(S.meta[t])}</span>`).join("") || '<p class="sub">Nenhum interesse escolhido ainda.</p>'}</div>
-    <button class="btn alt" onclick="go('interests')">Editar interesses</button>
+    <h2 class="mt">Seus interesses</h2><div class="chips">${
+      S.u.tags
+        .filter((t) => S.meta[t])
+        .map(
+          (t) =>
+            `<span class="chip on">${t === S.u.theme_main ? ic("star") : ""}${esc(S.meta[t])}${t === S.u.theme_main ? " · principal" : ""}</span>`,
+        )
+        .join("") || '<p class="sub">Nenhum interesse escolhido ainda.</p>'
+    }</div>
+    <button class="btn alt" onclick="go('interests')">Editar interesses e duração</button>
     <button class="btn alt" onclick="go('avatar')">Personalizar personagem</button>
     ${
       S.acct && S.acct.role === "guardian"
@@ -949,10 +1025,55 @@ const pick = (k) => {
   S.sel.has(k) ? S.sel.delete(k) : S.sel.add(k);
   draw();
 };
-const saveInt = async () => {
-  await api("interests", { tags: [...S.sel] });
-  go("trail");
+// vai para outra pergunta (foco no título, para quem usa leitor de tela ou teclado)
+const intTo = (n) => {
+  S.istep = n;
+  S.err = "";
+  draw(true);
+  const h = app.querySelector("h1,h2");
+  if (h) {
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  }
 };
+const intNext = () => {
+  if (S.istep === 0) {
+    S.intSkip = false;
+    if (S.sel.size > 1) {
+      if (!S.sel.has(S.main)) S.main = null;
+      return intTo(1);
+    }
+    S.main = [...S.sel][0] || null; // 0 ou 1 interesse: não precisa escolher o principal
+    return intTo(2);
+  }
+  if (!S.main) {
+    S.err = "Escolha um para continuar.";
+    return draw();
+  }
+  intTo(2);
+};
+const intSkip = () => {
+  S.intSkip = true;
+  intTo(2);
+};
+const intBack = () =>
+  intTo(S.istep === 2 && S.sel.size > 1 && !S.intSkip ? 1 : 0);
+async function intSave() {
+  if (!S.intSkip) {
+    const r = await api("interests", { tags: [...S.sel], main: S.main });
+    if (r.error) {
+      S.err = r.error;
+      return draw();
+    }
+  }
+  const r2 = await api("settings", { settings: { sessionLength: S.len } });
+  if (r2.error) {
+    S.err = r2.error;
+    return draw();
+  }
+  S.err = "";
+  go("trail");
+}
 const lessonsOf = (s) => {
   const L = {};
   S.feed
