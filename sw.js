@@ -1,12 +1,12 @@
 // Cyancube – service worker: cache básico do app. A API (api.php) nunca é guardada.
-const CACHE = "cyancube-v7";
+const CACHE = "cyancube-v8";
 const SHELL = [
   "./",
   "index.html",
   "style.css?v=26",
-  "theme.css?v=7",
+  "theme.css?v=8",
   "games.js?v=2",
-  "app.js?v=36",
+  "app.js?v=37",
   "manifest.webmanifest",
   "public/mascote.gif",
 ];

@@ -420,6 +420,7 @@ function draw(top) {
       `<button class="${v === k ? "on" : ""}"${v === k ? ' aria-current="page"' : ""} onclick="go('${k}')">${ic(i)}<span>${l}</span></button>`,
   ).join("");
   app.className = same && !top ? "" : "enter";
+  app.dataset.view = v; // o layout de computador muda conforme a tela
   app.innerHTML = VIEWS[v]();
   window.scrollTo(0, top || !same ? 0 : y);
   if (same)
@@ -650,7 +651,7 @@ const worldTransform = () =>
   `translateY(${18 + (S.u.maxh - 4) * 12}px) rotateX(${S.tilt}deg) rotateZ(${45 + S.rot * 90}deg)`;
 // as casas encolhem conforme o terreno cresce, para caber na tela
 const worldSize = (n) =>
-  `--s:min(${224 / n}px, calc(((100vw - 40px) / 1.414 - ${2 * n + 10}px) / ${n}));grid-template-columns:repeat(${n},var(--s))`;
+  `--s:min(calc(var(--wp, 224px) / ${n}), calc(((100vw - 40px) / 1.414 - ${2 * n + 10}px) / ${n}));grid-template-columns:repeat(${n},var(--s))`;
 // blocos caindo: "casa-altura" => hora em que foi colocado. Cada redesenho retoma a queda do mesmo ponto.
 const DROP_MS = 2400; // mesma duração da animação "drop" no style.css
 const falling = (key) => {
@@ -835,9 +836,9 @@ const VIEWS = {
         S.subject === "Inglês"
           ? "O inglês ao seu redor"
           : "A matemática ao seu redor";
-    return `<h1 class="sr">Sua trilha</h1>
-    <div class="row"><button class="pill" onclick="go('tower')">${ic("layers")} Torre: ${S.tw.floors}${S.tw.ready ? " · andar pronto" : ""}</button><div class="pill sun">${ic("gem")} ${S.u.crystals} cristais</div></div>
-    <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, goal)} / ${goal} exercícios</span></div><div class="bar"><b style="width:${pct}%"></b></div>
+    return `<div class="trail-main"><h1 class="sr">Sua trilha</h1>
+    <div class="trail-top"><div class="row"><button class="pill" onclick="go('tower')">${ic("layers")} Torre: ${S.tw.floors}${S.tw.ready ? " · andar pronto" : ""}</button><div class="pill sun">${ic("gem")} ${S.u.crystals} cristais</div></div>
+    <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, goal)} / ${goal} exercícios</span></div><div class="bar"><b style="width:${pct}%"></b></div></div>
     ${suggestion()}
     <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
     <button class="unit" aria-expanded="${!S.closed}" aria-controls="path" onclick="S.closed=!S.closed;draw()"><span class="unit-txt"><small>UNIDADE 01 · ${S.subject.toUpperCase()}</small><b>${unitTitle}</b></span><span class="unit-ico" aria-hidden="true">${ic(S.closed ? "folder" : "folderOpen")}</span></button>
@@ -863,7 +864,12 @@ const VIEWS = {
       </div>`;
     }).join("")}
       <div class="pn mr" style="--x:0px"><button class="node-btn chest" onclick="go('atelier')" aria-label="Ir para o meu Ateliê"><span aria-hidden="true">${ic("box")}</span></button><span class="pl">Meu Ateliê</span></div>
-    </div>`;
+    </div></div>
+    <aside class="trail-side" aria-label="Seu progresso">
+      <section class="panel"><h2>Meta de hoje</h2><p class="sub">${Math.min(S.u.today, goal)} / ${goal} exercícios</p><div class="bar"><b style="width:${pct}%"></b></div></section>
+      <section class="panel"><h2>Progresso</h2><p class="sub">${L.filter(lessonDone).length} de ${L.length} etapas em ${S.subject}</p><p class="mt">${ic("gem")} <b>${S.u.crystals}</b> cristais</p></section>
+      <section class="panel"><h2>Torre</h2><p class="sub">${floorsTxt(S.tw.floors)}${S.tw.ready ? " · andar pronto" : ""}</p><button class="btn alt" onclick="go('tower')">Ver a Torre</button></section>
+    </aside>`;
   },
 
   act: () => actView(), // ver games.js
@@ -917,8 +923,9 @@ const VIEWS = {
     const tool = ([k, i, l]) =>
       `<button class="${S.tool === k ? "on" : ""}" aria-pressed="${S.tool === k}" onclick="tool('${k}')">${ic(i)}${l}</button>`;
     return `${head("Meu Ateliê", "Construa do seu jeito.")}
-    <div class="row"><input id="wn" maxlength="40" aria-label="Nome do mundo" value="${esc(S.world)}" oninput="S.world=this.value;queueSave()"><button class="btn" style="width:auto;margin:10px 0 0;padding:14px 22px" onclick="saveWorld()">Salvar</button></div>
-    <div class="stage">${worldHTML()}</div>
+    <div class="at-main"><div class="row"><input id="wn" maxlength="40" aria-label="Nome do mundo" value="${esc(S.world)}" oninput="S.world=this.value;queueSave()"><button class="btn" style="width:auto;margin:10px 0 0;padding:14px 22px" onclick="saveWorld()">Salvar</button></div>
+    <div class="stage">${worldHTML()}</div></div>
+    <div class="at-side">
     ${
       S.selb
         ? `<div class="actionrow" role="status"><b>Bloco selecionado</b><button class="pill trash" onclick="erase(S.selb.i, S.selb.h)">${ic("trash")} Apagar</button></div>`
@@ -944,7 +951,7 @@ const VIEWS = {
               : "";
           }).join("")
         : `<div class="note">Você ainda não tem blocos. Faça atividades, ganhe cristais e compre na loja.</div><button class="btn" onclick="go('shop')">Ir para a loja</button>`
-    }`;
+    }</div>`;
   },
 
   avatar: () => `<h1>Meu personagem</h1><p class="sub">Monte do seu jeito.</p>

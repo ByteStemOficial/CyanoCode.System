@@ -1056,3 +1056,101 @@ button.pill {
   height: 16px;
   stroke-width: 3;
 }
+
+/* ===== versão para computador (abaixo de 1000 px nada muda) ===== */
+.trail-side {
+  display: none;
+}
+@media (min-width: 1000px) {
+  /* navegação lateral: mesmas 5 abas, na mesma ordem */
+  body:has(#nav:not([hidden])) {
+    padding-left: 220px;
+  }
+  #nav:not([hidden]) {
+    top: 0;
+    right: auto;
+    width: 220px;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 24px 14px;
+    border-top: 0;
+    border-right: 1.5px solid var(--line);
+  }
+  #nav button {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    max-width: none;
+    width: 100%;
+    padding: 10px 16px;
+    font-size: 16px;
+  }
+  #app {
+    max-width: 600px;
+    padding-top: 32px;
+    padding-bottom: 48px;
+  }
+
+  /* trilha: coluna central e painéis de apoio */
+  #app[data-view="trail"] {
+    max-width: 880px;
+    display: grid;
+    grid-template-columns: minmax(0, 480px) 280px;
+    gap: 40px;
+    justify-content: center;
+    align-items: start;
+  }
+  .trail-top {
+    display: none;
+  }
+  .trail-side {
+    display: grid;
+    gap: 14px;
+    position: sticky;
+    top: 24px;
+  }
+  .panel {
+    padding: 18px;
+    border-radius: 20px;
+    background: #fff;
+    border: 1.5px solid var(--line);
+  }
+
+  /* loja: mais itens por linha */
+  #app[data-view="shop"] {
+    max-width: 900px;
+  }
+  #app[data-view="shop"] .grid2 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  /* ateliê: grade grande à esquerda, ferramentas e blocos à direita */
+  #app[data-view="atelier"] {
+    max-width: 1100px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    column-gap: 28px;
+    align-content: start;
+  }
+  #app[data-view="atelier"] > :first-child {
+    grid-column: 1 / -1;
+  }
+  .at-main,
+  .at-side {
+    min-width: 0;
+  }
+  #app[data-view="atelier"] .stage {
+    --wp: 440px;
+    height: clamp(440px, 68vh, 640px);
+  }
+  .at-side .inv {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .actbar .btn {
+    max-width: 560px;
+  }
+}
