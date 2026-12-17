@@ -53,7 +53,7 @@ const chestText = (c) =>
 const chestHTML = (c) => {
   const prize =
     c.type === "crystals"
-      ? `<span class="prize-ico">${ic("gem")}</span><b>+${c.amount} cristais</b>`
+      ? `<span class="prize-ico">${gem(levelOf(c.amount))}</span><b>+${c.amount} cristais</b>`
       : `${cubeIcon(c.block)}<b>${esc(c.block.name)}</b><small>${c.type === "color" ? "Bloco de cor" : "Bloco de construção"}</small>`;
   return `<div class="chest-overlay${S.chestOpen ? " open" : ""}" role="button" tabindex="0" aria-label="Baú de 5 acertos. Toque para abrir." onclick="chestTap()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();chestTap()}">
     <p class="chest-title">BAÚ DE 5 ACERTOS!</p>

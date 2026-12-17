@@ -21,8 +21,8 @@ function towerView() {
     const full = t.floors >= t.max;
     body = `${
       t.floors
-        ? `<div class="deal"><div><b>Recolher agora</b><span>${ic("gem")} ${t.pot}</span><small>garantido</small></div>
-      ${full ? "" : `<div><b>Mais um andar</b><span>${ic("gem")} ${t.next}</span><small>se cair: ${t.fall}</small></div>`}</div>`
+        ? `<div class="deal"><div><b>Recolher agora</b><span>${gem(levelOf(t.pot))} ${t.pot}</span><small>garantido</small></div>
+      ${full ? "" : `<div><b>Mais um andar</b><span>${gem(levelOf(t.next))} ${t.next}</span><small>se cair: ${t.fall}</small></div>`}</div>`
         : ""
     }
     ${full ? '<div class="note">Torre completa!</div>' : t.ready ? `${risk}<button class="btn" onclick="tower('tower_build')">Colocar um andar</button>` : `<div class="note">Cumpra a meta de um dia para ganhar um andar. Sua torre espera por você.</div>`}

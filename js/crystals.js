@@ -22,19 +22,35 @@ const split = (n) => {
   }
   return out;
 };
-// cada cristal mostra o número do nível, além da cor e do nome
-const gem = (k) =>
-  `<svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 13L2 9Z" fill="${GEMS[k][1]}" stroke="#0f2a3a" stroke-width="1.5" stroke-linejoin="round"/><text x="12" y="14" text-anchor="middle" font-size="9" font-weight="700" fill="${k === 4 || k === 8 || k === 2 ? "#0f2a3a" : "#fff"}">${k + 1}</text></svg>`;
+// joia hexagonal (mais alta que larga), lapidada, com aro dourado; "empty" = espaço apagado
+const HEX = "10,1 19,7 19,21 10,27 1,21 1,7";
+const gem = (k, empty) =>
+  `<svg class="gem" viewBox="0 0 20 28" aria-hidden="true"><polygon points="${HEX}" fill="${GEMS[k][1]}"/>${
+    empty
+      ? `<polygon points="${HEX}" fill="#0b0620" opacity=".72"/><polygon points="10,7 15,10.5 15,17.5 10,21 5,17.5 5,10.5" fill="#0b0620" opacity=".5"/>`
+      : '<polygon points="10,1 1,7 5,10.5 10,7" fill="#fff" opacity=".55"/><polygon points="1,7 1,21 5,17.5 5,10.5" fill="#fff" opacity=".25"/><polygon points="10,1 19,7 15,10.5 10,7" fill="#fff" opacity=".3"/><polygon points="19,7 19,21 15,17.5 15,10.5" fill="#000" opacity=".18"/><polygon points="19,21 10,27 10,21 15,17.5" fill="#000" opacity=".32"/><polygon points="10,27 1,21 5,17.5 10,21" fill="#000" opacity=".15"/><polygon points="10,7 15,10.5 15,17.5 10,21 5,17.5 5,10.5" fill="#fff" opacity=".2"/>'
+  }<polygon points="${HEX}" fill="none" stroke="#e2b23c" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+// maior nível que o total alcança
+const levelOf = (n) => (split(n)[0] || [0])[0];
+// medidor horizontal de 5 espaços: acesos na cor do maior nível; os outros, apagados na cor do nível anterior
+const meter = (n) => {
+  const [k, q] = split(n)[0] || [0, 0],
+    on = Math.min(q, 5);
+  return `<div class="meter" role="img" aria-label="${on} de 5 cristais ${GEMS[k][0]}">${Array.from({ length: 5 }, (_, i) => (i < on ? gem(k) : gem(Math.max(0, k - 1), true))).join("")}</div>`;
+};
+const inWords = (n) =>
+  split(n)
+    .map(([k, q]) => `${q} ${GEMS[k][0]}`)
+    .join(" · ");
 const price = (n) =>
   split(n)
     .map(([k, q]) => `<span class="gq">${q} ${gem(k)} ${GEMS[k][0]}</span>`)
     .join(" ");
 const wallet = () =>
   `<div class="wallet"><div class="row sp"><b>Seus cristais</b><button class="pill how" onclick="showFusion(1)">Como juntam?</button></div>
-  <div class="gems">${split(S.u.crystals)
-    .map(([k, q]) => `<span class="gemchip">${gem(k)}<b>${q}</b> ${GEMS[k][0]}</span>`)
-    .join("") || '<span class="sub">Nenhum ainda.</span>'}</div>
-  <p class="sub small">Valem ${S.u.crystals} no total.</p></div>`;
+  ${meter(S.u.crystals)}
+  <p class="center"><b>${inWords(S.u.crystals) || "Nenhum ainda"}</b></p>
+  <p class="sub small center">Valem ${S.u.crystals} no total.</p></div>`;
 // guarda a maior fusão nova desde a última vez
 const checkFusion = () => {
   const id = S.u.id,
