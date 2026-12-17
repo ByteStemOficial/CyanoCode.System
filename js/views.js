@@ -125,15 +125,35 @@ const VIEWS = {
 
   act: () => actView(), // ver games.js
 
+  // Recompensa: uma só mensagem e uma só animação (o Cyancube pulando de alegria)
   reward: () => {
     const l = S.les,
       go_ = Object.keys(S.inv).length ? "atelier" : "shop";
-    return `<div class="center">${mascot("celebrate", "lg")}<span class="pill" style="display:inline-flex;flex:none">${themeIc("check")} Lição concluída!</span><div class="cube">${FACES}</div>
-    <h1 class="mt">Mais uma ideia<br>para construir.</h1><span class="xp">+${l.xp} XP</span></div>
+    return `<div class="center reward-hero"><div class="cuby">${mascot("celebrate", "lg")}<span class="cuby-shadow" aria-hidden="true"></span></div>
+    <h1 class="mt">Lição concluída!</h1><span class="xp">+${l.xp} XP</span></div>
     <p class="tag mt">SEU NOVO MATERIAL</p><div class="grid2"><div class="prod"><h2>${gem(levelOf(l.cr))} +${l.cr}</h2>Cristais</div><div class="prod"><h2>${themeIc("check")} ${l.ok}/${l.items.length}</h2>Acertos</div></div>
     ${meter(S.u.crystals)}
     <div class="note"><b>Você praticou</b><br>${[...new Set(l.items.map((a) => a.title))].map(esc).join(", ")}.</div>
-    <button class="btn" onclick="go('${go_}')">${go_ === "atelier" ? "Usar no meu Ateliê" : "Comprar blocos na loja"}</button><button class="btn alt" onclick="go('trail')">Continuar trilha</button>`;
+    <button class="btn" onclick="go('${go_}')">${go_ === "atelier" ? "Usar no meu Ateliê" : "Comprar blocos na loja"}</button><button class="btn alt" onclick="go('trail')">Continuar trilha</button>
+    <style>
+      .reward-hero{padding-top:28px}
+      .cuby{position:relative;width:96px;margin:0 auto;padding-bottom:16px}
+      .cuby .mascot{margin:0 auto;animation:cubyjump 2s ease-in-out infinite;transform-origin:50% 100%}
+      .cuby-shadow{position:absolute;left:50%;bottom:0;width:72px;height:10px;margin-left:-36px;border-radius:50%;background:rgba(0,70,80,.18);animation:cubyshadow 2s ease-in-out infinite}
+      @keyframes cubyjump{
+        0%,100%{transform:translateY(0) scale(1,1)}
+        12%{transform:translateY(0) scale(1.08,.9)}
+        38%{transform:translateY(-26px) scale(.96,1.06)}
+        58%{transform:translateY(-26px) scale(.97,1.04)}
+        80%{transform:translateY(0) scale(1.07,.93)}
+        90%{transform:translateY(0) scale(.99,1.02)}
+      }
+      @keyframes cubyshadow{
+        0%,100%{transform:scale(1);opacity:1}
+        38%,58%{transform:scale(.6);opacity:.5}
+      }
+      @media (prefers-reduced-motion:reduce){.cuby .mascot,.cuby-shadow{animation:none}}
+    </style>`;
   },
 
   tower: () => towerView(),

@@ -140,7 +140,6 @@ function draw(top) {
     app.querySelectorAll(".inv").forEach((e, i) => (e.scrollLeft = sx[i] || 0));
   S.shown = v;
   if (v === "auth") initGoogle();
-  if (v === "reward" && !same) burst();
   if (S.fuse && ["trail", "tower", "shop", "atelier", "reward"].includes(v)) {
     showFusion(S.fuse);
     S.fuse = 0;
