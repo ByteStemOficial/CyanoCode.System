@@ -2,7 +2,10 @@
 const floorsTxt = (n) => `${n} ${n === 1 ? "andar" : "andares"}`;
 function towerView() {
   const t = S.tw,
-    blocks = Array.from({ length: t.floors }, (_, i) => `<i>${t.floors - i}</i>`).join("");
+    blocks = Array.from(
+      { length: t.floors },
+      (_, i) => `<i>${t.floors - i}</i>`,
+    ).join("");
   // risco sempre visível antes da decisão: 10 quadrados, os marcados (!) são as chances de balançar
   const chances = t.risk / 10,
     risk = `<div class="risk" role="img" aria-label="Chance de cair: ${chances} em 10">${Array.from({ length: 10 }, (_, i) => `<i class="${i < chances ? "bad" : ""}">${i < chances ? "!" : ic("check")}</i>`).join("")}</div>
@@ -12,7 +15,7 @@ function towerView() {
     body = `<div class="note"><b>A torre balançou.</b><br>Tudo bem. Escolha com calma, não há tempo.</div>
     ${
       S.twAsk
-        ? `<div class="note"><b>Usar ${t.cost} cristais para segurar a torre?</b><br>Você tem ${S.u.crystals}. Vale 1 vez por torre e 1 vez por semana.</div>
+        ? `<div class="note"><b>Usar ${t.cost} cristais para segurar a torre?</b><br>${meter(S.u.crystals)}Vale 1 vez por torre e 1 vez por semana.</div>
       <button class="btn" onclick="tower('tower_save',{confirm:true})">Sim, usar ${t.cost}</button><button class="btn alt" onclick="S.twAsk=false;draw()">Não usar</button>`
         : `<button class="btn" onclick="tower('tower_accept')">Deixar cair e receber ${t.fall}</button>
       ${t.can_save && S.u.crystals >= t.cost ? `<button class="btn alt" onclick="S.twAsk=true;draw()">Segurar a torre (${t.cost} cristais)</button>` : ""}`

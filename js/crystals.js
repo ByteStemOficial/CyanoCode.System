@@ -22,35 +22,34 @@ const split = (n) => {
   }
   return out;
 };
-// joia hexagonal (mais alta que larga), lapidada, com aro dourado; "empty" = espaço apagado
+// joia hexagonal (mais alta que larga), lapidada; "empty" = espaço apagado
 const HEX = "10,1 19,7 19,21 10,27 1,21 1,7";
 const gem = (k, empty) =>
-  `<svg class="gem" viewBox="0 0 20 28" aria-hidden="true"><polygon points="${HEX}" fill="${GEMS[k][1]}"/>${
+  `<svg class="gem" viewBox="0 0 20 28" aria-hidden="true"><polygon points="${HEX}" fill="${empty ? "none" : GEMS[k][1]}"/>${
     empty
-      ? `<polygon points="${HEX}" fill="#0b0620" opacity=".72"/><polygon points="10,7 15,10.5 15,17.5 10,21 5,17.5 5,10.5" fill="#0b0620" opacity=".5"/>`
+      ? `<polygon points="${HEX}" fill="#dff3f5"/>`
       : '<polygon points="10,1 1,7 5,10.5 10,7" fill="#fff" opacity=".55"/><polygon points="1,7 1,21 5,17.5 5,10.5" fill="#fff" opacity=".25"/><polygon points="10,1 19,7 15,10.5 10,7" fill="#fff" opacity=".3"/><polygon points="19,7 19,21 15,17.5 15,10.5" fill="#000" opacity=".18"/><polygon points="19,21 10,27 10,21 15,17.5" fill="#000" opacity=".32"/><polygon points="10,27 1,21 5,17.5 10,21" fill="#000" opacity=".15"/><polygon points="10,7 15,10.5 15,17.5 10,21 5,17.5 5,10.5" fill="#fff" opacity=".2"/>'
-  }<polygon points="${HEX}" fill="none" stroke="#e2b23c" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+  }</svg>`;
 // maior nível que o total alcança
 const levelOf = (n) => (split(n)[0] || [0])[0];
-// medidor horizontal de 5 espaços: acesos na cor do maior nível; os outros, apagados na cor do nível anterior
+// medidor horizontal de 11 espaços: cada gema tem a cor do valor que representa (as maiores primeiro)
+const SLOTS = 11;
 const meter = (n) => {
-  const [k, q] = split(n)[0] || [0, 0],
-    on = Math.min(q, 5);
-  return `<div class="meter" role="img" aria-label="${on} de 5 cristais ${GEMS[k][0]}">${Array.from({ length: 5 }, (_, i) => (i < on ? gem(k) : gem(Math.max(0, k - 1), true))).join("")}</div>`;
+  const have = split(n)
+      .flatMap(([k, q]) => Array(Math.min(q, SLOTS)).fill(k))
+      .slice(0, SLOTS),
+    label = split(n)
+      .map(([k, q]) => `${q} ${GEMS[k][0]}`)
+      .join(", ");
+  return `<div class="meter" role="img" aria-label="Suas gemas: ${label || "nenhuma"}">${Array.from({ length: SLOTS }, (_, i) => (i < have.length ? gem(have[i]) : gem(0, true))).join("")}</div>`;
 };
-const inWords = (n) =>
-  split(n)
-    .map(([k, q]) => `${q} ${GEMS[k][0]}`)
-    .join(" · ");
 const price = (n) =>
   split(n)
     .map(([k, q]) => `<span class="gq">${q} ${gem(k)} ${GEMS[k][0]}</span>`)
     .join(" ");
 const wallet = () =>
   `<div class="wallet"><div class="row sp"><b>Seus cristais</b><button class="pill how" onclick="showFusion(1)">Como juntam?</button></div>
-  ${meter(S.u.crystals)}
-  <p class="center"><b>${inWords(S.u.crystals) || "Nenhum ainda"}</b></p>
-  <p class="sub small center">Valem ${S.u.crystals} no total.</p></div>`;
+  ${meter(S.u.crystals)}</div>`;
 // guarda a maior fusão nova desde a última vez
 const checkFusion = () => {
   const id = S.u.id,
@@ -70,7 +69,10 @@ function showFusion(k) {
   const o = document.createElement("div");
   o.className = "fusion";
   o.setAttribute("role", "dialog");
-  o.setAttribute("aria-label", `5 cristais ${GEMS[k - 1][0]} viram 1 cristal ${GEMS[k][0]}`);
+  o.setAttribute(
+    "aria-label",
+    `5 cristais ${GEMS[k - 1][0]} viram 1 cristal ${GEMS[k][0]}`,
+  );
   o.innerHTML = `<div class="fbox"><div class="five">${Array.from({ length: 5 }, (_, i) => `<span style="--i:${i - 2}">${gem(k - 1)}</span>`).join("")}</div>
     <b>5 ${GEMS[k - 1][0]}</b><span class="down" aria-hidden="true">↓</span><div class="one">${gem(k)}</div><b>1 ${GEMS[k][0]}</b>
     <button class="btn">Entendi</button></div>`;
@@ -94,7 +96,11 @@ const themeIc = (fallback) => ic(theme() ? theme().icon : fallback);
 const signalKey = () => "cy_signals_" + S.u.id;
 const signals = () => {
   try {
-    return { errors: 0, stops: 0, ...JSON.parse(localStorage.getItem(signalKey())) };
+    return {
+      errors: 0,
+      stops: 0,
+      ...JSON.parse(localStorage.getItem(signalKey())),
+    };
   } catch (e) {
     return { errors: 0, stops: 0 };
   }

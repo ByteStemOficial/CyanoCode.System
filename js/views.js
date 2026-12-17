@@ -87,7 +87,8 @@ const VIEWS = {
           ? "O inglês ao seu redor"
           : "A matemática ao seu redor";
     return `<div class="trail-main"><h1 class="sr">Sua trilha</h1>
-    <div class="trail-top"><div class="row"><button class="pill" onclick="go('tower')">${ic("layers")} Torre: ${S.tw.floors}${S.tw.ready ? " · andar pronto" : ""}</button><div class="pill sun">${gem(levelOf(S.u.crystals))} ${S.u.crystals} cristais</div></div>
+    <div class="trail-top"><div class="row"><button class="pill" onclick="go('tower')">${ic("layers")} Torre: ${S.tw.floors}${S.tw.ready ? " · andar pronto" : ""}</button></div>
+    ${meter(S.u.crystals)}
     <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, goal)} / ${goal} exercícios</span></div><div class="bar"><b style="width:${pct}%"></b></div></div>
     ${suggestion()}
     <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
@@ -101,12 +102,12 @@ const VIEWS = {
         cls = d ? "dn" : cur ? "cur" : "lock",
         stt = d ? "Concluída · toque para rever" : cur ? "Atual" : "Bloqueada",
         ico = d
-        ? theme()
-          ? `${themeIc("check")}<em class="seal">${ic("check")}</em>`
-          : ic("check")
-        : cur
-          ? themeIc("star")
-          : ic("lock");
+          ? theme()
+            ? `${themeIc("check")}<em class="seal">${ic("check")}</em>`
+            : ic("check")
+          : cur
+            ? themeIc("star")
+            : ic("lock");
       return `<div class="pn ${x > 0 ? "ml" : "mr"}" style="--x:${x}px">
         ${cur ? '<span class="start">CONTINUAR</span>' : ""}
         <button class="node-btn ${cls}" ${lock ? 'disabled aria-disabled="true"' : `onclick="start(${k})"`} aria-label="${esc(l[0].ltitle)}, ${stt}"><span aria-hidden="true">${ico}</span></button>
@@ -117,7 +118,7 @@ const VIEWS = {
     </div></div>
     <aside class="trail-side" aria-label="Seu progresso">
       <section class="panel"><h2>Meta de hoje</h2><p class="sub">${Math.min(S.u.today, goal)} / ${goal} exercícios</p><div class="bar"><b style="width:${pct}%"></b></div></section>
-      <section class="panel"><h2>Progresso</h2><p class="sub">${L.filter(lessonDone).length} de ${L.length} etapas em ${S.subject}</p>${meter(S.u.crystals)}<p class="sub">${inWords(S.u.crystals) || "Nenhum ainda"} · <b>${S.u.crystals}</b> cristais</p></section>
+      <section class="panel"><h2>Progresso</h2><p class="sub">${L.filter(lessonDone).length} de ${L.length} etapas em ${S.subject}</p>${meter(S.u.crystals)}</section>
       <section class="panel"><h2>Torre</h2><p class="sub">${floorsTxt(S.tw.floors)}${S.tw.ready ? " · andar pronto" : ""}</p><button class="btn alt" onclick="go('tower')">Ver a Torre</button></section>
     </aside>`;
   },
@@ -130,7 +131,7 @@ const VIEWS = {
     return `<div class="center">${mascot("celebrate", "lg")}<span class="pill" style="display:inline-flex;flex:none">${themeIc("check")} Lição concluída!</span><div class="cube">${FACES}</div>
     <h1 class="mt">Mais uma ideia<br>para construir.</h1><span class="xp">+${l.xp} XP</span></div>
     <p class="tag mt">SEU NOVO MATERIAL</p><div class="grid2"><div class="prod"><h2>${gem(levelOf(l.cr))} +${l.cr}</h2>Cristais</div><div class="prod"><h2>${themeIc("check")} ${l.ok}/${l.items.length}</h2>Acertos</div></div>
-    <p class="sub mt">Agora você tem ${S.u.crystals} cristais para criar.</p>
+    ${meter(S.u.crystals)}
     <div class="note"><b>Você praticou</b><br>${[...new Set(l.items.map((a) => a.title))].map(esc).join(", ")}.</div>
     <button class="btn" onclick="go('${go_}')">${go_ === "atelier" ? "Usar no meu Ateliê" : "Comprar blocos na loja"}</button><button class="btn alt" onclick="go('trail')">Continuar trilha</button>`;
   },
