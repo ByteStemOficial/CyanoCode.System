@@ -1,109 +1,36 @@
 // Cyancube – minijogos. Cada exercício vem do banco como { type, c }: nenhum conteúdo fica fixo aqui.
 
 // ===== Desenhos usados como pista (sem emojis). Conteúdo novo também pode apontar para um arquivo de imagem. =====
-const O =
-  'stroke="#0f2a3a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const O = 'stroke="#0f2a3a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
 const eyes = (a, b, y) =>
   `<circle cx="${a}" cy="${y}" r="3" fill="#0f2a3a"/><circle cx="${b}" cy="${y}" r="3" fill="#0f2a3a"/>`;
 const PICS = {
-  cat: [
-    "gato",
-    `<path d="M14 54V10l13 12h10l13-12v44Q32 64 14 54Z" fill="#f5a84b" ${O}/>${eyes(25, 39, 34)}<path d="M28 44l4 3 4-3M6 40l12 3M6 50l12-2M58 40l-12 3M58 50l-12-2" fill="none" ${O}/>`,
-  ],
-  dog: [
-    "cachorro",
-    `<rect x="14" y="12" width="36" height="42" rx="17" fill="#d9a066" ${O}/><path d="M16 16Q2 16 7 36q4 7 11-2ZM48 16q14 0 9 20-4 7-11-2Z" fill="#8a5a3b" ${O}/>${eyes(25, 39, 29)}<ellipse cx="32" cy="39" rx="5" ry="4" fill="#0f2a3a"/><path d="M27 47q5 4 10 0" fill="none" ${O}/>`,
-  ],
-  bird: [
-    "pássaro",
-    `<circle cx="30" cy="34" r="20" fill="#4f9fe0" ${O}/><path d="M48 28l13 5-13 7Z" fill="#f5b82e" ${O}/><path d="M16 34q10 14 24 2" fill="#2f7fc4" ${O}/><path d="M26 54v7M36 53v8" ${O}/>${eyes(38, 38, 27)}`,
-  ],
-  fish: [
-    "peixe",
-    `<path d="M44 32l16-14v28Z" fill="#f5832a" ${O}/><ellipse cx="27" cy="32" rx="22" ry="16" fill="#f5a84b" ${O}/>${eyes(17, 17, 28)}<path d="M30 20q8 12 0 24" fill="none" ${O}/>`,
-  ],
-  apple: [
-    "maçã",
-    `<path d="M32 20C14 8 4 26 12 44c6 14 14 16 20 11 6 5 14 3 20-11 8-18-2-36-20-24Z" fill="#e5484d" ${O}/><path d="M32 20q0-9 5-13" fill="none" ${O}/><path d="M36 11q9-8 16-3-6 10-16 3Z" fill="#35a853" ${O}/>`,
-  ],
-  banana: [
-    "banana",
-    `<path d="M46 8q18 34-10 48Q18 62 7 49q24 2 32-14 6-11 2-25Z" fill="#f7d231" ${O}/>`,
-  ],
-  orange: [
-    "laranja",
-    `<circle cx="32" cy="36" r="22" fill="#f5832a" ${O}/><path d="M32 14q6-10 18-6-6 11-18 6Z" fill="#35a853" ${O}/>`,
-  ],
-  book: [
-    "livro",
-    `<path d="M32 16Q20 8 5 13v38q15-4 27 4 12-8 27-4V13q-15-5-27 3Z" fill="#fff" ${O}/><path d="M32 16v39M12 23l13 2M12 33l13 2M52 23l-13 2M52 33l-13 2" fill="none" ${O}/>`,
-  ],
-  sun: [
-    "sol",
-    `<circle cx="32" cy="32" r="13" fill="#ffc757" ${O}/><path d="M32 4v8M32 52v8M4 32h8M52 32h8M12 12l6 6M46 46l6 6M52 12l-6 6M18 46l-6 6" ${O}/>`,
-  ],
-  moon: [
-    "lua",
-    `<path d="M40 7a26 26 0 1 0 17 39A22 22 0 0 1 40 7Z" fill="#f7e08a" ${O}/>`,
-  ],
-  star: [
-    "estrela",
-    `<path d="M32 6l8 17 18 2-13 13 4 19-17-10-17 10 4-19L6 25l18-2Z" fill="#ffc757" ${O}/>`,
-  ],
-  house: [
-    "casa",
-    `<path d="M12 30v28h40V30" fill="#f0d9a8" ${O}/><path d="M5 33 32 8l27 25Z" fill="#d9694b" ${O}/><rect x="26" y="40" width="12" height="18" fill="#8a5a3b" ${O}/>`,
-  ],
-  tree: [
-    "árvore",
-    `<rect x="27" y="38" width="10" height="22" fill="#8a5a3b" ${O}/><circle cx="32" cy="25" r="20" fill="#35a853" ${O}/>`,
-  ],
-  ball: [
-    "bola",
-    `<circle cx="32" cy="32" r="25" fill="#fff" ${O}/><path d="M32 21l11 8-4 13H25l-4-13Z" fill="#0f2a3a"/><path d="M32 21V8M43 29l13-5M39 42l8 11M25 42l-8 11M21 29 8 24" ${O}/>`,
-  ],
-  car: [
-    "carro",
-    `<path d="M5 44V32l9-3 7-13h22l9 13 7 3v12Z" fill="#3563d9" ${O}/><path d="M22 28l4-7h12l5 7Z" fill="#bfe9ee" ${O}/><circle cx="18" cy="46" r="7" fill="#33383d" ${O}/><circle cx="46" cy="46" r="7" fill="#33383d" ${O}/>`,
-  ],
-  hand: [
-    "mão",
-    `<path d="M20 58 8 38q-1-7 6-4l6 8V14q4-6 8 0v18V9q4-6 8 0v23V12q4-6 8 0v22-13q4-6 8 0v24q-2 15-14 15Z" fill="#f5c6a0" ${O}/>`,
-  ],
-  eye: [
-    "olho",
-    `<path d="M4 32q28-32 56 0-28 32-56 0Z" fill="#fff" ${O}/><circle cx="32" cy="32" r="11" fill="#2f6fc4" ${O}/><circle cx="32" cy="32" r="4" fill="#0f2a3a"/>`,
-  ],
-  foot: [
-    "pé",
-    `<path d="M22 6h16v30q20 4 20 16 0 6-10 6H20q-8 0-6-12 8-10 8-22Z" fill="#f5c6a0" ${O}/><path d="M46 50v8M52 52v5" ${O}/>`,
-  ],
-  balloon: [
-    "balão",
-    `<ellipse cx="32" cy="25" rx="18" ry="21" fill="#ee7fb2" ${O}/><path d="M29 46h6l-3 5q-5 5 2 11" fill="none" ${O}/>`,
-  ],
+  cat: ["gato", `<path d="M14 54V10l13 12h10l13-12v44Q32 64 14 54Z" fill="#f5a84b" ${O}/>${eyes(25, 39, 34)}<path d="M28 44l4 3 4-3M6 40l12 3M6 50l12-2M58 40l-12 3M58 50l-12-2" fill="none" ${O}/>`],
+  dog: ["cachorro", `<rect x="14" y="12" width="36" height="42" rx="17" fill="#d9a066" ${O}/><path d="M16 16Q2 16 7 36q4 7 11-2ZM48 16q14 0 9 20-4 7-11-2Z" fill="#8a5a3b" ${O}/>${eyes(25, 39, 29)}<ellipse cx="32" cy="39" rx="5" ry="4" fill="#0f2a3a"/><path d="M27 47q5 4 10 0" fill="none" ${O}/>`],
+  bird: ["pássaro", `<circle cx="30" cy="34" r="20" fill="#4f9fe0" ${O}/><path d="M48 28l13 5-13 7Z" fill="#f5b82e" ${O}/><path d="M16 34q10 14 24 2" fill="#2f7fc4" ${O}/><path d="M26 54v7M36 53v8" ${O}/>${eyes(38, 38, 27)}`],
+  fish: ["peixe", `<path d="M44 32l16-14v28Z" fill="#f5832a" ${O}/><ellipse cx="27" cy="32" rx="22" ry="16" fill="#f5a84b" ${O}/>${eyes(17, 17, 28)}<path d="M30 20q8 12 0 24" fill="none" ${O}/>`],
+  apple: ["maçã", `<path d="M32 20C14 8 4 26 12 44c6 14 14 16 20 11 6 5 14 3 20-11 8-18-2-36-20-24Z" fill="#e5484d" ${O}/><path d="M32 20q0-9 5-13" fill="none" ${O}/><path d="M36 11q9-8 16-3-6 10-16 3Z" fill="#35a853" ${O}/>`],
+  banana: ["banana", `<path d="M46 8q18 34-10 48Q18 62 7 49q24 2 32-14 6-11 2-25Z" fill="#f7d231" ${O}/>`],
+  orange: ["laranja", `<circle cx="32" cy="36" r="22" fill="#f5832a" ${O}/><path d="M32 14q6-10 18-6-6 11-18 6Z" fill="#35a853" ${O}/>`],
+  book: ["livro", `<path d="M32 16Q20 8 5 13v38q15-4 27 4 12-8 27-4V13q-15-5-27 3Z" fill="#fff" ${O}/><path d="M32 16v39M12 23l13 2M12 33l13 2M52 23l-13 2M52 33l-13 2" fill="none" ${O}/>`],
+  sun: ["sol", `<circle cx="32" cy="32" r="13" fill="#ffc757" ${O}/><path d="M32 4v8M32 52v8M4 32h8M52 32h8M12 12l6 6M46 46l6 6M52 12l-6 6M18 46l-6 6" ${O}/>`],
+  moon: ["lua", `<path d="M40 7a26 26 0 1 0 17 39A22 22 0 0 1 40 7Z" fill="#f7e08a" ${O}/>`],
+  star: ["estrela", `<path d="M32 6l8 17 18 2-13 13 4 19-17-10-17 10 4-19L6 25l18-2Z" fill="#ffc757" ${O}/>`],
+  house: ["casa", `<path d="M12 30v28h40V30" fill="#f0d9a8" ${O}/><path d="M5 33 32 8l27 25Z" fill="#d9694b" ${O}/><rect x="26" y="40" width="12" height="18" fill="#8a5a3b" ${O}/>`],
+  tree: ["árvore", `<rect x="27" y="38" width="10" height="22" fill="#8a5a3b" ${O}/><circle cx="32" cy="25" r="20" fill="#35a853" ${O}/>`],
+  ball: ["bola", `<circle cx="32" cy="32" r="25" fill="#fff" ${O}/><path d="M32 21l11 8-4 13H25l-4-13Z" fill="#0f2a3a"/><path d="M32 21V8M43 29l13-5M39 42l8 11M25 42l-8 11M21 29 8 24" ${O}/>`],
+  car: ["carro", `<path d="M5 44V32l9-3 7-13h22l9 13 7 3v12Z" fill="#3563d9" ${O}/><path d="M22 28l4-7h12l5 7Z" fill="#bfe9ee" ${O}/><circle cx="18" cy="46" r="7" fill="#33383d" ${O}/><circle cx="46" cy="46" r="7" fill="#33383d" ${O}/>`],
+  hand: ["mão", `<path d="M20 58 8 38q-1-7 6-4l6 8V14q4-6 8 0v18V9q4-6 8 0v23V12q4-6 8 0v22-13q4-6 8 0v24q-2 15-14 15Z" fill="#f5c6a0" ${O}/>`],
+  eye: ["olho", `<path d="M4 32q28-32 56 0-28 32-56 0Z" fill="#fff" ${O}/><circle cx="32" cy="32" r="11" fill="#2f6fc4" ${O}/><circle cx="32" cy="32" r="4" fill="#0f2a3a"/>`],
+  foot: ["pé", `<path d="M22 6h16v30q20 4 20 16 0 6-10 6H20q-8 0-6-12 8-10 8-22Z" fill="#f5c6a0" ${O}/><path d="M46 50v8M52 52v5" ${O}/>`],
+  balloon: ["balão", `<ellipse cx="32" cy="25" rx="18" ry="21" fill="#ee7fb2" ${O}/><path d="M29 46h6l-3 5q-5 5 2 11" fill="none" ${O}/>`],
 };
 Object.assign(PICS, {
-  rocket: [
-    "foguete",
-    `<path d="M32 4q17 14 12 38H20Q15 18 32 4Z" fill="#fff" ${O}/><circle cx="32" cy="23" r="6" fill="#4f9fe0" ${O}/><path d="M20 30 8 48l13-4M44 30l12 18-13-4" fill="#e5484d" ${O}/><path d="M26 46q6 18 12 0" fill="#f5b82e" ${O}/>`,
-  ],
-  paw: [
-    "patinha",
-    `<ellipse cx="32" cy="43" rx="15" ry="13" fill="#d9a066" ${O}/><g fill="#d9a066" ${O}><circle cx="11" cy="29" r="6"/><circle cx="23" cy="15" r="7"/><circle cx="41" cy="15" r="7"/><circle cx="53" cy="29" r="6"/></g>`,
-  ],
-  note: [
-    "nota musical",
-    `<path d="M24 48V12l28-6v36" fill="none" ${O}/><ellipse cx="16" cy="48" rx="9" ry="7" fill="#8b55c9" ${O}/><ellipse cx="44" cy="42" rx="9" ry="7" fill="#8b55c9" ${O}/>`,
-  ],
-  play: [
-    "botão de vídeo",
-    `<rect x="6" y="12" width="52" height="40" rx="10" fill="#e5484d" ${O}/><path d="M26 22l16 10-16 10Z" fill="#fff" ${O}/>`,
-  ],
-  gamepad: [
-    "controle",
-    `<path d="M18 18h28q10 0 13 20t-8 16q-6-2-9-10H22q-3 8-9 10Q2 58 5 38t13-20Z" fill="#4f9fe0" ${O}/><path d="M19 26v12M13 32h12" ${O}/><circle cx="43" cy="29" r="3" fill="#fff"/><circle cx="50" cy="36" r="3" fill="#fff"/>`,
-  ],
+  rocket: ["foguete", `<path d="M32 4q17 14 12 38H20Q15 18 32 4Z" fill="#fff" ${O}/><circle cx="32" cy="23" r="6" fill="#4f9fe0" ${O}/><path d="M20 30 8 48l13-4M44 30l12 18-13-4" fill="#e5484d" ${O}/><path d="M26 46q6 18 12 0" fill="#f5b82e" ${O}/>`],
+  paw: ["patinha", `<ellipse cx="32" cy="43" rx="15" ry="13" fill="#d9a066" ${O}/><g fill="#d9a066" ${O}><circle cx="11" cy="29" r="6"/><circle cx="23" cy="15" r="7"/><circle cx="41" cy="15" r="7"/><circle cx="53" cy="29" r="6"/></g>`],
+  note: ["nota musical", `<path d="M24 48V12l28-6v36" fill="none" ${O}/><ellipse cx="16" cy="48" rx="9" ry="7" fill="#8b55c9" ${O}/><ellipse cx="44" cy="42" rx="9" ry="7" fill="#8b55c9" ${O}/>`],
+  play: ["botão de vídeo", `<rect x="6" y="12" width="52" height="40" rx="10" fill="#e5484d" ${O}/><path d="M26 22l16 10-16 10Z" fill="#fff" ${O}/>`],
+  gamepad: ["controle", `<path d="M18 18h28q10 0 13 20t-8 16q-6-2-9-10H22q-3 8-9 10Q2 58 5 38t13-20Z" fill="#4f9fe0" ${O}/><path d="M19 26v12M13 32h12" ${O}/><circle cx="43" cy="29" r="3" fill="#fff"/><circle cx="50" cy="36" r="3" fill="#fff"/>`],
 });
 // contas usam os desenhos do tema principal
 const themed = (a) =>
@@ -303,14 +230,7 @@ const optsHTML = (c, asPic) => {
   return `<div class="opts ${asPic ? "pics" : ""}">${c.options
     .map((o, i) => {
       const on = g.choice === i,
-        cls =
-          S.res && on
-            ? "ok"
-            : g.wrong.includes(i) && on
-              ? "soft"
-              : on
-                ? "sel"
-                : "";
+        cls = S.res && on ? "ok" : g.wrong.includes(i) && on ? "soft" : on ? "sel" : "";
       return `<button class="opt ${cls}" aria-pressed="${on}" onclick="choose(${i})">${cls === "ok" ? ic("check") : cls === "soft" ? ic("repeat") : ""}<span>${asPic ? pic(o) : esc(o)}</span></button>`;
     })
     .join("")}</div>`;
@@ -318,15 +238,12 @@ const optsHTML = (c, asPic) => {
 // área da resposta + banco de peças (tocar envia, tocar de novo devolve)
 const piecesHTML = (c, slots) => {
   const g = S.g;
-  return `<div class="answerline" aria-label="Sua resposta">${Array.from(
-    { length: slots },
-    (_, p) => {
-      const i = g.picked[p];
-      return i == null
-        ? '<span class="slot"></span>'
-        : `<button class="piece ${g.wrong.includes(p) ? "soft" : ""} ${S.res ? "ok" : ""}" aria-label="Devolver ${esc(c.pieces[i])}${g.wrong.includes(p) ? ", revisar" : ""}" onclick="removePiece(${p})">${esc(c.pieces[i])}${g.wrong.includes(p) ? ic("repeat") : ""}</button>`;
-    },
-  ).join("")}</div>
+  return `<div class="answerline" aria-label="Sua resposta">${Array.from({ length: slots }, (_, p) => {
+    const i = g.picked[p];
+    return i == null
+      ? '<span class="slot"></span>'
+      : `<button class="piece ${g.wrong.includes(p) ? "soft" : ""} ${S.res ? "ok" : ""}" aria-label="Devolver ${esc(c.pieces[i])}${g.wrong.includes(p) ? ", revisar" : ""}" onclick="removePiece(${p})">${esc(c.pieces[i])}${g.wrong.includes(p) ? ic("repeat") : ""}</button>`;
+  }).join("")}</div>
   <div class="bank">${c.pieces
     .map((w, i) =>
       g.picked.includes(i)
@@ -344,10 +261,7 @@ const GAMES = {
   gap: (c) =>
     `<p class="q">${esc(c.text).replace("___", `<span class="blank">${S.g.choice == null ? "" : esc(c.options[S.g.choice])}</span>`)}</p>${optsHTML(c)}`,
   listen: (c) =>
-    `<div class="center">${listenBtn("Ouvir")}</div>${optsHTML(
-      c,
-      c.options.every((o) => PICS[o] || /[./]/.test(o)),
-    )}`,
+    `<div class="center">${listenBtn("Ouvir")}</div>${optsHTML(c, c.options.every((o) => PICS[o] || /[./]/.test(o)))}`,
   sentence: (c) =>
     `<p class="q">${esc(c.pt)}</p>${listenBtn("Ouvir a frase")}${piecesHTML(c, c.n)}`,
   spell: (c) => `<div class="hero">${pic(c.img)}</div>${piecesHTML(c, c.n)}`,
