@@ -1150,9 +1150,10 @@ button.pill {
 }
 .meter {
   display: flex;
-  justify-content: center;
+  flex-wrap: wrap;
+  justify-content: flex-start;
   gap: 2px;
-  width: max-content;
+  width: 203px;
   max-width: 100%;
   margin: 10px auto;
   padding: 4px 7px;

@@ -32,16 +32,14 @@ const gem = (k, empty) =>
   }</svg>`;
 // maior nível que o total alcança
 const levelOf = (n) => (split(n)[0] || [0])[0];
-// medidor horizontal de 11 espaços: cada gema tem a cor do valor que representa (as maiores primeiro)
-const SLOTS = 11;
+// medidor horizontal: mostra todas as gemas (11 por linha), cada uma na cor do valor que representa
+const SLOTS = 11; // mínimo de espaços; com mais gemas, abre novas linhas
 const meter = (n) => {
-  const have = split(n)
-      .flatMap(([k, q]) => Array(Math.min(q, SLOTS)).fill(k))
-      .slice(0, SLOTS),
+  const have = split(n).flatMap(([k, q]) => Array(q).fill(k)),
     label = split(n)
       .map(([k, q]) => `${q} ${GEMS[k][0]}`)
       .join(", ");
-  return `<div class="meter" role="img" aria-label="Suas gemas: ${label || "nenhuma"}">${Array.from({ length: SLOTS }, (_, i) => (i < have.length ? gem(have[i]) : gem(0, true))).join("")}</div>`;
+  return `<div class="meter" role="img" aria-label="Suas gemas: ${label || "nenhuma"}">${Array.from({ length: Math.max(SLOTS, have.length) }, (_, i) => (i < have.length ? gem(have[i]) : gem(0, true))).join("")}</div>`;
 };
 const price = (n) =>
   split(n)
