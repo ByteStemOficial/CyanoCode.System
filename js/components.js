@@ -60,16 +60,19 @@ const chestHTML = (c) => {
     <div class="chest-scene"><span class="chest-rays"></span><span class="chest-glow"></span>
       <div class="chest-prize">${prize}</div>
       <svg class="chest-box" viewBox="0 -70 200 240" aria-hidden="true">
-        <defs><linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff6c0" stop-opacity=".95"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></linearGradient></defs>
-        <ellipse cx="100" cy="158" rx="80" ry="8" fill="rgba(0,0,0,.3)"/>
-        <polygon class="chest-beam" points="38,86 162,86 140,-60 60,-60" fill="url(#beam)"/>
-        <g class="chest-lid-in"><path d="M28 84V62Q28 28 100 28Q172 28 172 62V84Z" fill="#6b3818" stroke="#4a260e" stroke-width="3" stroke-linejoin="round"/><path d="M40 84V64Q40 42 100 42Q160 42 160 64V84Z" fill="#8a4e24"/><rect x="28" y="50" width="13" height="34" fill="#f5b82e" stroke="#7a4a1a" stroke-width="2.5"/><rect x="159" y="50" width="13" height="34" fill="#f5b82e" stroke="#7a4a1a" stroke-width="2.5"/></g>
+        <defs><linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff6c0" stop-opacity=".8"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></linearGradient></defs>
+        <ellipse cx="100" cy="158" rx="78" ry="8" fill="rgba(0,0,0,.3)"/>
+        <g class="chest-inside"><rect x="31" y="40" width="138" height="52" fill="#f5b82e" stroke="#7a4a1a" stroke-width="3"/><rect x="41" y="44" width="118" height="46" fill="#4a260e"/><ellipse class="chest-light" cx="100" cy="84" rx="58" ry="9" fill="#fff6c0"/></g>
+        <g class="chest-lid">
+          <path d="M28 86V68C28 42 58 28 100 28S172 42 172 68V86Z" fill="#f5b82e" stroke="#7a4a1a" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M40 74V68C40 51 64 40 100 40S160 51 160 68V74Z" fill="#8b4a22" stroke="#7a4a1a" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M50 64Q56 48 96 46" fill="none" stroke="#b8672f" stroke-width="5" stroke-linecap="round"/>
+          <path d="M28 74H172" stroke="#7a4a1a" stroke-width="3"/>
+        </g>
+        <polygon class="chest-beam" points="42,86 158,86 146,-55 54,-55" fill="url(#beam)"/>
         <rect x="28" y="84" width="144" height="70" rx="8" fill="#f5b82e" stroke="#7a4a1a" stroke-width="3"/>
-        <rect x="40" y="95" width="120" height="51" rx="3" fill="#b5682f" stroke="#7a4a1a" stroke-width="2.5"/>
-        <path d="M40 108H160M40 121H160M40 134H160" stroke="#8a4a1f" stroke-width="2.5"/><path d="M47 100H153" stroke="#d98c4a" stroke-width="2" stroke-linecap="round" opacity=".8"/>
-        <rect x="31" y="145" width="138" height="6" rx="3" fill="#e0a21f"/>
-        <ellipse class="chest-light" cx="100" cy="87" rx="66" ry="7" fill="#fff6c0"/>
-        <g class="chest-lid"><path d="M28 84V62Q28 28 100 28Q172 28 172 62V84Z" fill="#8b4a22" stroke="#7a4a1a" stroke-width="3" stroke-linejoin="round"/><path d="M45 66Q49 44 100 41" fill="none" stroke="#b8672f" stroke-width="5" stroke-linecap="round"/><rect x="28" y="46" width="13" height="40" fill="#f5b82e" stroke="#7a4a1a" stroke-width="2.5"/><rect x="159" y="46" width="13" height="40" fill="#f5b82e" stroke="#7a4a1a" stroke-width="2.5"/><rect x="24" y="74" width="152" height="15" rx="5" fill="#f5b82e" stroke="#7a4a1a" stroke-width="3"/></g>
+        <rect x="40" y="95" width="120" height="49" rx="3" fill="#b5682f" stroke="#7a4a1a" stroke-width="2.5"/>
+        <path d="M40 108H160M40 120H160M40 132H160" stroke="#8a4a1f" stroke-width="2.5"/><path d="M47 100H153" stroke="#d98c4a" stroke-width="2" stroke-linecap="round" opacity=".8"/>
         <g class="chest-lock"><path d="M91 86V76a9 9 0 0 1 18 0V86" fill="none" stroke="#7a4a1a" stroke-width="8" stroke-linecap="round"/><path d="M91 86V76a9 9 0 0 1 18 0V86" fill="none" stroke="#ffe27a" stroke-width="3.5" stroke-linecap="round"/><rect x="86" y="84" width="28" height="26" rx="5" fill="#ffd23f" stroke="#7a4a1a" stroke-width="3"/><circle cx="100" cy="94" r="3.5" fill="#7a4a1a"/><rect x="98.5" y="96" width="3" height="8" rx="1.5" fill="#7a4a1a"/></g>
       </svg>
     </div>

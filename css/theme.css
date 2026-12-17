@@ -1188,3 +1188,25 @@ button.pill {
   width: 20px;
   height: 28px;
 }
+
+/* ===== baú: a tampa sobe inteira, com o fundo do baú aparecendo embaixo ===== */
+.chest-inside {
+  opacity: 0;
+  transition: opacity 0.25s 0.15s;
+}
+.chest-overlay.open .chest-inside {
+  opacity: 1;
+}
+.chest-overlay.open .chest-lid {
+  transform: translateY(-38px);
+  opacity: 1;
+}
+.chest-beam {
+  pointer-events: none;
+}
+.chest-overlay.open .chest-scene {
+  margin-top: 56px;
+}
+.chest-overlay.open .chest-prize {
+  bottom: 78%;
+}
