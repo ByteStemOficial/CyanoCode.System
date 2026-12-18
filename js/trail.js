@@ -155,40 +155,78 @@ const hint = () =>
     "Leia com calma e elimine as opções que parecem erradas. Não há limite de tempo.",
   );
 
-// ===== Confirmação no topo: Começar ou Cancelar (Esc fecha; clique duplo não abre duas vezes) =====
-function askStart(k) {
-  if (S.asking || S.starting) return;
+// ===== Balão de confirmação: abre abaixo do botão, com seta (Esc ou clique fora fecham; clique duplo não abre duas vezes) =====
+let popClose = null;
+function askStart(k, btn) {
+  if (S.starting) return;
+  if (popClose) popClose(); // já havia um balão aberto: fecha antes de abrir o novo
   const l = pathOf(S.subject)[k];
-  if (!l) return;
+  if (!l || !btn) return;
   S.asking = true;
   const done = lessonDone(l),
     rec = l.some((a) => a.video && a.video.rec),
     o = document.createElement("div");
-  o.className = "topsheet";
+  o.className = "pop";
   o.setAttribute("role", "dialog");
-  o.setAttribute("aria-modal", "true");
   o.setAttribute("aria-label", l[0].ltitle);
-  o.innerHTML = `<div class="tsbox"><div class="tstxt"><small>${done ? "REVISÃO" : "ATIVIDADE"}</small><b>${esc(l[0].ltitle)}</b>${rec ? `<span class="badge rec">${ic("play")} Vídeo recomendado</span>` : ""}</div>
-    <div class="tsact"><button class="btn alt" data-x>Cancelar</button><button class="btn" data-go>Começar</button></div></div>`;
+  o.innerHTML = `<span class="pop-arrow" aria-hidden="true"></span>
+    <b class="ptitle">${esc(l[0].ltitle)}</b>
+    <p class="psub">${done ? "Quer rever? É só praticar de novo, sem pressa." : "Vamos começar? Sem cronômetro, no seu ritmo."}</p>
+    ${rec ? `<span class="badge rec">${ic("play")} Vídeo recomendado</span>` : ""}
+    <button class="btn alt" data-x>Cancelar</button><button class="btn go" data-go>Começar</button>`;
+  document.body.append(o);
+
+  // posição: logo abaixo do botão, centralizado nele e sem sair da tela
+  const place = () => {
+    const r = btn.getBoundingClientRect(),
+      w = Math.min(340, innerWidth - 24),
+      cx = r.left + r.width / 2,
+      left = Math.max(12, Math.min(cx - w / 2, innerWidth - w - 12));
+    o.style.width = w + "px";
+    o.style.left = left + scrollX + "px";
+    o.style.top = r.bottom + scrollY + 20 + "px";
+    o.firstChild.style.left =
+      Math.max(18, Math.min(cx - left, w - 18)) - 10 + "px";
+  };
+  place();
+  // se a parte de baixo do balão ficar escondida (ou atrás da barra de abas), rola a página até ele aparecer
+  const room = innerWidth < 1000 ? 96 : 20,
+    over = o.getBoundingClientRect().bottom - (innerHeight - room);
+  if (over > 0)
+    scrollBy({ top: over, behavior: calmMotion() ? "auto" : "smooth" });
+
   const onKey = (e) => e.key === "Escape" && close(),
+    onDown = (e) => {
+      if (!o.contains(e.target)) close();
+    },
     close = () => {
       removeEventListener("keydown", onKey);
+      removeEventListener("pointerdown", onDown, true);
+      removeEventListener("resize", close);
       o.remove();
       S.asking = false;
+      popClose = null;
+      if (btn.isConnected) btn.focus({ preventScroll: true });
     };
+  popClose = close;
   addEventListener("keydown", onKey);
-  o.addEventListener("click", (e) => e.target === o && close());
+  addEventListener("pointerdown", onDown, true);
+  addEventListener("resize", close);
   o.querySelector("[data-x]").onclick = close;
   o.querySelector("[data-go]").onclick = (e) => {
     if (S.starting) return;
     S.starting = true;
     e.currentTarget.disabled = true;
-    close();
+    popClose = null;
+    removeEventListener("keydown", onKey);
+    removeEventListener("pointerdown", onDown, true);
+    removeEventListener("resize", close);
+    o.remove();
+    S.asking = false;
     start(k);
     S.starting = false;
   };
-  document.body.append(o);
-  o.querySelector("[data-go]").focus();
+  o.querySelector("[data-go]").focus({ preventScroll: true });
 }
 
 // ===== Trilha: começa embaixo e a progressão sobe =====
@@ -197,6 +235,7 @@ const trailFocus = () => {
   if (c) c.scrollIntoView({ block: "center" });
 };
 const setSubject = (s) => {
+  if (popClose) popClose();
   S.subject = s;
   draw();
   trailFocus();
@@ -222,16 +261,12 @@ VIEWS.trail = () => {
       x = OFF[k % OFF.length],
       cls = d ? "dn" : cur ? "cur" : "lock",
       stt = d ? "concluída, toque para rever" : cur ? "atual" : "bloqueada",
-      ico = d
-        ? theme()
-          ? `${themeIc("check")}<em class="seal">${ic("check")}</em>`
-          : ic("check")
-        : cur
-          ? themeIc("star")
-          : ic("lock");
+      // o ícone da etapa fica no centro; o símbolo de feito vai para o canto superior direito
+      ico = lock ? ic("lock") : themeIc("star"),
+      seal = d ? `<em class="seal" aria-hidden="true">${ic("check")}</em>` : "";
     return `<div class="pn ${x > 0 ? "ml" : "mr"}" style="--x:${x}px">
       ${cur ? '<span class="start">CONTINUAR</span>' : ""}
-      <button class="node-btn ${cls}"${cur ? ' id="curnode"' : ""} ${lock ? 'disabled aria-disabled="true"' : `onclick="askStart(${k})"`} aria-label="${esc(l[0].ltitle)}, ${stt}"><span aria-hidden="true">${ico}</span></button>
+      <button class="node-btn ${cls}"${cur ? ' id="curnode"' : ""} ${lock ? 'disabled aria-disabled="true"' : `onclick="askStart(${k},this)"`} aria-label="${esc(l[0].ltitle)}, ${stt}"><span aria-hidden="true">${ico}</span>${seal}</button>
     </div>`;
   };
   // cabeçalho da unidade: o bloco que representa o desbloqueio dela
