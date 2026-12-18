@@ -56,12 +56,9 @@
 }
 
 /* ===== botões das atividades: quadrados arredondados, vistos de cima ===== */
-/* distância entre um botão e o outro: a altura de um botão (84px) */
+/* distância entre um botão e o outro: meio botão (84px ÷ 2 = 42px) */
 .path .pn {
-  margin-top: 96px;
-}
-.path .pn:last-child {
-  margin-top: 96px;
+  margin-top: 42px;
 }
 .path .node-btn {
   --sh: #b7dde2;
