@@ -77,7 +77,9 @@ function cell(i, e) {
   if (S.tool === "select") {
     const key = i + "-" + at,
       twice =
-        pointer === "mouse" && lastTap.key === key && Date.now() - lastTap.t < 400;
+        pointer === "mouse" &&
+        lastTap.key === key &&
+        Date.now() - lastTap.t < 400;
     lastTap = { key, t: Date.now() };
     if (twice) return erase(i, at);
     S.selb = c[at] != null ? { i, h: at } : null;
@@ -342,3 +344,59 @@ addEventListener("blur", stopIDrag);
 addEventListener("contextmenu", stopIDrag);
 addEventListener("keydown", (e) => e.key === "Escape" && stopIDrag());
 app.addEventListener("dragstart", (e) => e.preventDefault()); // evita o arrasto nativo do navegador
+
+// ===== Ateliê: o mundo não rola com a página; só o inventário rola =====
+// a roda do mouse sobre o mundo nunca leva a página junto
+app.addEventListener(
+  "wheel",
+  (e) => {
+    if (e.target.closest(".stage")) e.preventDefault();
+  },
+  { passive: false },
+);
+// segurança de edição: se ainda há mudança sem salvar, o navegador pergunta antes de fechar a página
+addEventListener("beforeunload", (e) => {
+  if (saveT || S.unsaved) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+
+// tela do Ateliê (substitui a de views.js): lixeira só com ícone, inventário em área própria com rolagem
+VIEWS.atelier = () => {
+  const used = (id) =>
+      S.build.reduce((n, c) => n + c.filter((x) => x === id).length, 0),
+    has = S.blocks.filter((b) => S.inv[b.id]),
+    tl = ([k, i, l]) =>
+      `<button class="${S.tool === k ? "on" : ""}" aria-pressed="${S.tool === k}" onclick="tool('${k}')">${ic(i)}${l}</button>`;
+  return `${head("Meu Ateliê", "Construa do seu jeito.")}
+    <div class="at-main"><div class="row"><input id="wn" maxlength="40" aria-label="Nome do mundo" value="${esc(S.world)}" oninput="S.world=this.value;queueSave()"><button class="btn" style="width:auto;margin:10px 0 0;padding:14px 22px" onclick="saveWorld()">Salvar</button></div>
+    <div class="stage">${worldHTML()}</div></div>
+    <div class="at-side">
+    ${
+      S.selb
+        ? `<div class="actionrow" role="status"><b>Bloco selecionado</b><button class="pill trash" aria-label="Apagar bloco selecionado" title="Apagar" onclick="erase(S.selb.i, S.selb.h)">${ic("trash")}</button></div>`
+        : S.erased
+          ? `<div class="actionrow" role="status"><b>Bloco apagado</b><button class="pill" onclick="undo()">${ic("undo")} Desfazer</button></div>`
+          : `<p class="sub small layer-hint">Para apagar: segure o bloco, ou use Selecionar.</p>`
+    }
+    <div class="tools">${[
+      ["place", "plus", "Colocar"],
+      ["select", "box", "Selecionar"],
+      ["paint", "brush", "Pintar"],
+    ]
+      .map(tl)
+      .join(
+        "",
+      )}<button onclick="S.rot=Math.round(S.rot)+1;draw()">${ic("rotate")}Girar</button><button onclick="undo()">${ic("undo")}Desfazer</button></div>
+    ${err()}<div class="inv-wrap">${
+      has.length
+        ? CATS.map(([cat, title]) => {
+            const list = has.filter((b) => b.cat === cat);
+            return list.length
+              ? `<p class="tag mt">${title.toUpperCase()}</p><div class="inv">${list.map((b) => `<button class="${S.blk === b.id ? "on" : ""}" aria-pressed="${S.blk === b.id}" data-blk="${b.id}" onclick="S.blk=${b.id};draw()">${cubeIcon(b)}${b.name} ×${S.inv[b.id] - used(b.id)}</button>`).join("")}</div>`
+              : "";
+          }).join("")
+        : `<div class="note">Você ainda não tem blocos. Faça atividades, ganhe cristais e compre na loja.</div><button class="btn" onclick="go('shop')">Ir para a loja</button>`
+    }</div></div>`;
+};

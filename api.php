@@ -416,7 +416,7 @@ if (in_array($a, ['tower_build', 'tower_collect', 'tower_save', 'tower_accept'],
   $db->exec('BEGIN IMMEDIATE'); // evita colocar ou recolher duas vezes
   $t = towerLoad($uid); $n = $t['floors'];
   $fail = function ($m) use ($db) { $db->exec('ROLLBACK'); out(['error' => $m], 422); };
-  $pay = 0; $result = '';
+  $pay = 0; $result = ''; $blk = null;
   $reset = function () use (&$t) { $t['floors'] = 0; $t['pending'] = false; $t['saved'] = false; };
   if ($a === 'tower_build') {
     if ($t['pending']) $fail('Primeiro decida o que fazer com a torre.');
@@ -436,12 +436,14 @@ if (in_array($a, ['tower_build', 'tower_collect', 'tower_save', 'tower_accept'],
     $t['pending'] = false; $t['saved'] = true; $t['save_day'] = $today; $result = 'saved';
   } else {
     if (!$t['pending']) $fail('A torre está de pé.');
-    $pay = towerFall($n); $reset(); $result = 'fell';
+    $pay = towerFall($n);
+    if ($n >= TOWER_MILESTONE) $blk = towerBlock($uid); // marco: passou de 5 andares, ganha 1 bloco aleatório
+    $reset(); $result = 'fell';
   }
   if ($pay) q("UPDATE users SET crystals=crystals+? WHERE id=?", [$pay, $uid]);
   towerStore($uid, $t);
   $db->exec('COMMIT');
-  out(['ok' => 1, 'result' => $result, 'pay' => $pay]);
+  out(['ok' => 1, 'result' => $result, 'pay' => $pay, 'block' => $blk ? $blk['name'] : null]);
 }
 
 if ($a === 'buy') {
