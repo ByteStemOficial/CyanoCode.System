@@ -88,6 +88,8 @@
 }
 .path .node-btn > span {
   position: relative;
+  display: grid;
+  place-items: center;
 }
 .path .node-btn.dn {
   --sh: #005f69;
@@ -116,28 +118,30 @@
 .path .node-btn:active:not(:disabled):before {
   opacity: 0;
 }
+/* ícone dentro do botão: maior */
 .path .node-btn .ic {
-  width: 36px;
-  height: 36px;
+  width: 52px;
+  height: 52px;
+  stroke-width: 2.2;
 }
 .path .node-btn.lock .ic {
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
 }
 /* símbolo de feito: canto superior direito do botão */
 .path .node-btn .seal {
-  right: -8px;
-  top: -10px;
-  width: 30px;
-  height: 30px;
+  right: -10px;
+  top: -12px;
+  width: 34px;
+  height: 34px;
   background: #fff;
   border: 3px solid var(--cyd);
   color: var(--cyd);
   box-shadow: 0 2px 0 rgba(0, 60, 70, 0.18);
 }
 .path .node-btn .seal .ic {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   stroke-width: 3.5;
 }
 .start {
