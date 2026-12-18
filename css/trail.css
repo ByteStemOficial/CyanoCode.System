@@ -1,4 +1,4 @@
-/* Cyancube – trilha de baixo para cima, botões achatados, confirmação no topo e moldura de cristais */
+/* Cyancube – trilha de baixo para cima, botões quadrados, balão de confirmação e moldura de cristais */
 
 /* ===== trilha: a primeira unidade fica embaixo e a progressão sobe ===== */
 .units {
@@ -9,7 +9,7 @@
 .ublock {
   display: flex;
   flex-direction: column;
-  margin-top: 26px;
+  margin-top: 40px;
 }
 .ublock .path {
   flex-direction: column-reverse;
@@ -55,113 +55,187 @@
   color: #5d727c;
 }
 
-/* ===== botões das atividades: discos achatados, vistos de cima ===== */
-.pn {
-  margin-top: 26px;
+/* ===== botões das atividades: quadrados arredondados, vistos de cima ===== */
+/* distância entre um botão e o outro: a altura de um botão (84px) */
+.path .pn {
+  margin-top: 96px;
 }
-.node-btn {
+.path .pn:last-child {
+  margin-top: 96px;
+}
+.path .node-btn {
   --sh: #b7dde2;
-  width: 92px;
-  height: 62px;
-  border-radius: 50%;
+  position: relative;
+  width: 96px;
+  height: 84px;
+  border: 0;
+  border-radius: 28px;
   box-shadow: 0 10px 0 var(--sh);
+  transform: none;
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.14s ease;
 }
-.node-btn:before {
+/* brilho suave no topo (some quando o botão é pressionado) */
+.path .node-btn:before {
   content: "";
   position: absolute;
-  left: 14px;
-  right: 14px;
-  top: 5px;
-  height: 38%;
-  border-radius: 50%;
+  left: 16px;
+  right: 16px;
+  top: 7px;
+  height: 30%;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.22);
   pointer-events: none;
+  transition: opacity 0.14s;
 }
-.node-btn > span {
+.path .node-btn > span {
   position: relative;
 }
-.node-btn.dn {
+.path .node-btn.dn {
   --sh: #005f69;
   box-shadow: 0 10px 0 var(--sh);
 }
-.node-btn.cur {
+.path .node-btn.cur {
   --sh: var(--amberd);
   box-shadow: 0 10px 0 var(--sh);
 }
-.node-btn.lock {
+.path .node-btn.lock {
   --sh: #c6d1d5;
   box-shadow: 0 10px 0 var(--sh);
 }
-.node-btn:active:not(:disabled) {
-  transform: translateY(7px) !important;
-  box-shadow: 0 3px 0 var(--sh) !important;
-}
-.node-btn .ic {
-  width: 32px;
-  height: 32px;
-}
-.node-btn.lock .ic {
-  width: 26px;
-  height: 26px;
-}
-.node-btn .seal {
-  right: -2px;
-  top: -12px;
-}
-.start {
-  margin-bottom: 22px;
-}
-
-/* ===== confirmação no topo: Começar ou Cancelar ===== */
-.topsheet {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: calc(12px + env(safe-area-inset-top)) 14px 0;
-  background: rgba(6, 20, 30, 0.45);
-  animation: fadein 0.2s;
-}
-.tsbox {
-  width: min(520px, 100%);
-  padding: 16px;
-  border-radius: 22px;
-  background: var(--bg);
-  box-shadow: 0 12px 30px rgba(0, 40, 50, 0.3);
-  animation: sheetdown 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@keyframes sheetdown {
-  from {
-    transform: translateY(-30px);
-    opacity: 0;
+/* hover: fica um pouco menor e afundado, meio pressionado (nunca sobe) */
+@media (hover: hover) {
+  .path .node-btn:hover:not(:disabled):not(:active) {
+    transform: translateY(4px) scale(0.96);
+    box-shadow: 0 6px 0 var(--sh);
   }
 }
-.tstxt small {
-  display: block;
+/* clique: afunda por completo e fica liso, como se tivesse sido pressionado */
+.path .node-btn:active:not(:disabled) {
+  transform: translateY(10px) scale(0.96) !important;
+  box-shadow: 0 0 0 var(--sh) !important;
+}
+.path .node-btn:active:not(:disabled):before {
+  opacity: 0;
+}
+.path .node-btn .ic {
+  width: 36px;
+  height: 36px;
+}
+.path .node-btn.lock .ic {
+  width: 28px;
+  height: 28px;
+}
+/* símbolo de feito: canto superior direito do botão */
+.path .node-btn .seal {
+  right: -8px;
+  top: -10px;
+  width: 30px;
+  height: 30px;
+  background: #fff;
+  border: 3px solid var(--cyd);
   color: var(--cyd);
-  font-weight: 700;
-  letter-spacing: 0.5px;
+  box-shadow: 0 2px 0 rgba(0, 60, 70, 0.18);
 }
-.tstxt b {
+.path .node-btn .seal .ic {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3.5;
+}
+.start {
+  margin-bottom: 24px;
+}
+
+/* ===== balão de fala: abre logo abaixo do botão clicado, com a setinha apontando para ele ===== */
+.pop {
+  position: absolute;
+  z-index: 90;
+  box-sizing: border-box;
+  padding: 18px 16px 16px;
+  border-radius: 22px;
+  background: var(--cy);
+  color: var(--ink);
+  box-shadow: 0 10px 26px rgba(0, 60, 70, 0.28);
+  animation: popin 0.2s ease-out;
+}
+.pop-arrow {
+  position: absolute;
+  top: -9px;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--cy);
+  transform: rotate(45deg);
+}
+@keyframes popin {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.pop .ptitle {
+  position: relative;
   display: block;
-  margin-top: 2px;
-  font-size: 20px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
 }
-.tstxt .badge {
+.pop .psub {
+  position: relative;
+  margin: 6px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.pop .badge {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin: 8px 0 0;
+  margin: 10px 0 0;
 }
-.tsact {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.tsact .btn {
+.pop .btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 52px;
   margin-top: 12px;
+  border: 0;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  transition:
+    transform 0.1s,
+    box-shadow 0.1s;
+}
+.pop .btn.alt {
+  background: #fff;
+  box-shadow: 0 4px 0 #b7dde2;
+  color: var(--cyd);
+}
+.pop .btn.go {
+  background: var(--amber);
+  box-shadow: 0 4px 0 var(--amberd);
+  color: #5a4000;
+}
+.pop .btn:active:not(:disabled) {
+  transform: translateY(4px) !important;
+  box-shadow: 0 0 0 transparent !important;
+}
+.pop .btn:disabled {
+  opacity: 0.7;
+}
+@media (hover: hover) {
+  .pop .btn:hover:not(:disabled):not(:active) {
+    transform: none;
+    box-shadow: 0 4px 0 var(--amberd);
+  }
+  .pop .btn.alt:hover:not(:disabled):not(:active) {
+    box-shadow: 0 4px 0 #b7dde2;
+  }
 }
 
 /* ===== exercício: moldura de cristais no topo ===== */
@@ -203,308 +277,16 @@
   .flygem {
     display: none;
   }
+  .path .node-btn,
+  .pop,
+  .pop .btn {
+    transition: none;
+    animation: none;
+  }
 }
 
 /* ===== cartão de teoria ===== */
 .learn {
-  /* Cyancube – trilha de baixo para cima, botões achatados, balão de confirmação e moldura de cristais */
-
-  /* ===== trilha: a primeira unidade fica embaixo e a progressão sobe ===== */
-  .units {
-    display: flex;
-    flex-direction: column-reverse;
-    margin-top: 6px;
-  }
-  .ublock {
-    display: flex;
-    flex-direction: column;
-    margin-top: 34px;
-  }
-  .ublock .path {
-    flex-direction: column-reverse;
-    padding-bottom: 6px;
-  }
-
-  /* cabeçalho da unidade: bloco que representa o desbloqueio dela */
-  .unit {
-    cursor: default;
-  }
-  .unit:active {
-    transform: none !important;
-    box-shadow: 0 5px 0 #006a75 !important;
-  }
-  .unit:not(.done) {
-    background: #3b7882;
-    box-shadow: 0 5px 0 #2c5c64;
-  }
-  .unit:not(.done):active {
-    box-shadow: 0 5px 0 #2c5c64 !important;
-  }
-  .unit-ico {
-    position: relative;
-  }
-  .unit-ico .ic {
-    width: 30px;
-    height: 30px;
-  }
-  .unit-ico .seal {
-    right: -6px;
-    top: -10px;
-    width: 24px;
-    height: 24px;
-    color: var(--cyd);
-  }
-  .unit-ico .seal .ic {
-    width: 14px;
-    height: 14px;
-    stroke-width: 3;
-  }
-  .unit-ico .seal.lockd {
-    border-color: #5d727c;
-    color: #5d727c;
-  }
-
-  /* ===== botões das atividades: quadrados arredondados, vistos de cima ===== */
-  .pn {
-    margin-top: 52px; /* mais distância entre um botão e o outro */
-  }
-  .node-btn {
-    --sh: #b7dde2;
-    position: relative;
-    width: 96px;
-    height: 84px;
-    border-radius: 28px;
-    box-shadow: 0 10px 0 var(--sh);
-    transition:
-      transform 0.14s ease,
-      box-shadow 0.14s ease;
-  }
-  /* brilho suave no topo (some quando o botão é pressionado) */
-  .node-btn:before {
-    content: "";
-    position: absolute;
-    left: 16px;
-    right: 16px;
-    top: 7px;
-    height: 30%;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.22);
-    pointer-events: none;
-    transition: opacity 0.14s;
-  }
-  .node-btn > span {
-    position: relative;
-  }
-  .node-btn.dn {
-    --sh: #005f69;
-    box-shadow: 0 10px 0 var(--sh);
-  }
-  .node-btn.cur {
-    --sh: var(--amberd);
-    box-shadow: 0 10px 0 var(--sh);
-  }
-  .node-btn.lock {
-    --sh: #c6d1d5;
-    box-shadow: 0 10px 0 var(--sh);
-  }
-  /* hover: fica um pouco menor, meio pressionado */
-  @media (hover: hover) {
-    .node-btn:hover:not(:disabled):not(:active) {
-      transform: translateY(4px) scale(0.96);
-      box-shadow: 0 6px 0 var(--sh);
-    }
-  }
-  /* clique: afunda por completo e fica liso, como se tivesse sido pressionado */
-  .node-btn:active:not(:disabled) {
-    transform: translateY(10px) scale(0.96) !important;
-    box-shadow: 0 0 0 var(--sh) !important;
-  }
-  .node-btn:active:not(:disabled):before {
-    opacity: 0;
-  }
-  .node-btn .ic {
-    width: 36px;
-    height: 36px;
-  }
-  .node-btn.lock .ic {
-    width: 28px;
-    height: 28px;
-  }
-  /* símbolo de feito: canto superior direito do botão */
-  .node-btn .seal {
-    right: -8px;
-    top: -10px;
-    width: 30px;
-    height: 30px;
-    background: #fff;
-    border: 3px solid var(--cyd);
-    color: var(--cyd);
-    box-shadow: 0 2px 0 rgba(0, 60, 70, 0.18);
-  }
-  .node-btn .seal .ic {
-    width: 16px;
-    height: 16px;
-    stroke-width: 3.5;
-  }
-  .start {
-    margin-bottom: 24px;
-  }
-
-  /* ===== balão de confirmação: abre logo abaixo do botão clicado, com a setinha apontando para ele ===== */
-  .pop {
-    position: absolute;
-    z-index: 90;
-    padding: 18px 16px 16px;
-    border-radius: 22px;
-    background: var(--cy);
-    color: var(--ink);
-    box-shadow: 0 10px 26px rgba(0, 60, 70, 0.28);
-    animation: popin 0.2s ease-out;
-  }
-  .pop-arrow {
-    position: absolute;
-    top: -9px;
-    width: 20px;
-    height: 20px;
-    border-radius: 4px;
-    background: var(--cy);
-    transform: rotate(45deg);
-  }
-  @keyframes popin {
-    from {
-      opacity: 0;
-      transform: translateY(-8px);
-    }
-  }
-  .pop .ptitle {
-    position: relative;
-    display: block;
-    font-size: 21px;
-    font-weight: 700;
-    line-height: 1.2;
-  }
-  .pop .psub {
-    position: relative;
-    margin-top: 6px;
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 1.3;
-  }
-  .pop .badge {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin: 10px 0 0;
-  }
-  .pop .btn {
-    position: relative;
-    min-height: 52px;
-    margin-top: 12px;
-    border-radius: 16px;
-    font-size: 16px;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    transition:
-      transform 0.1s,
-      box-shadow 0.1s;
-  }
-  .pop .btn.alt {
-    background: #fff;
-    border: 0;
-    box-shadow: 0 4px 0 #b7dde2;
-    color: var(--cyd);
-  }
-  .pop .btn.go {
-    background: var(--amber);
-    box-shadow: 0 4px 0 var(--amberd);
-    color: #5a4000;
-  }
-  .pop .btn:active:not(:disabled) {
-    transform: translateY(4px) !important;
-    box-shadow: 0 0 0 transparent !important;
-  }
-  .pop .btn:disabled {
-    opacity: 0.7;
-  }
-  @media (hover: hover) {
-    .pop .btn:hover:not(:disabled):not(:active) {
-      transform: translateY(0);
-      box-shadow: 0 4px 0 var(--amberd);
-    }
-    .pop .btn.alt:hover:not(:disabled):not(:active) {
-      box-shadow: 0 4px 0 #b7dde2;
-    }
-  }
-
-  /* ===== exercício: moldura de cristais no topo ===== */
-  .actTop {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .cframe .meter {
-    margin: 0;
-  }
-  .mt-s {
-    margin-top: 10px;
-  }
-  .flygem {
-    position: fixed;
-    left: 0;
-    top: 0;
-    z-index: 80;
-    margin: -12px 0 0 -9px;
-    pointer-events: none;
-    filter: drop-shadow(0 3px 4px rgba(0, 60, 70, 0.3));
-  }
-  .flygem .gem {
-    width: 18px;
-    height: 25px;
-  }
-  .gem.born {
-    animation: born2 0.55s cubic-bezier(0.3, 1.6, 0.5, 1);
-  }
-  @keyframes born2 {
-    from {
-      transform: scale(0.2);
-      opacity: 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .flygem {
-      display: none;
-    }
-    .node-btn,
-    .pop,
-    .pop .btn {
-      transition: none;
-      animation: none;
-    }
-  }
-
-  /* ===== cartão de teoria ===== */
-  .learn {
-    margin-top: 12px;
-    text-align: center;
-  }
-  .learn h3 {
-    margin-top: 10px;
-    font-size: 24px;
-  }
-  .ltext {
-    margin-top: 8px;
-    font-size: 19px;
-    line-height: 1.4;
-  }
-
-  /* link de reserva do vídeo */
-  a.link {
-    display: block;
-    text-align: center;
-    text-decoration: none;
-  }
   margin-top: 12px;
   text-align: center;
 }
