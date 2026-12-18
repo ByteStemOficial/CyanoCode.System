@@ -3,8 +3,6 @@
 .tw-scene {
   --alt: 0; /* 0 = chão, 1 = topo da torre completa */
   position: relative;
-  height: min(64dvh, 480px);
-  min-height: 400px;
   margin-top: 8px;
   border-radius: 28px;
   overflow: hidden;
@@ -112,43 +110,92 @@
   height: 20px;
 }
 
-/* a torre */
+/* a torre: andares de pedra medieval (SVG em js/tower.js), com a escala ajustada pelo JS em --s */
+.tw-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.tw-scene {
+  height: min(68dvh, 540px);
+  min-height: 440px;
+}
 .tw-stack {
+  --s: 1;
   position: absolute;
   left: 0;
   right: 0;
   bottom: 30px;
   z-index: 2;
+  transform: scale(var(--s));
+  transform-origin: 50% 100%;
+  transition: transform 0.6s ease;
+}
+.tw-tower {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  transform-origin: 50% 100%;
+}
+.tw-stack.drop .tw-tower {
+  animation: twthud 0.9s ease-out;
+}
+.tw-floor,
+.tw-cap {
+  position: relative;
+  display: block;
+  flex: none;
 }
 .tw-floor {
-  display: flex;
+  width: 124px;
+  filter: drop-shadow(0 2px 0 rgba(60, 54, 44, 0.35));
+}
+.tw-floor svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.tw-cap {
+  width: 136px;
+  margin-top: 34px; /* espaço da bandeira, que sai do desenho */
+}
+.tw-cap-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+/* número do andar (volta ao tamanho normal mesmo com a torre reduzida); marco de bloco: âmbar + ícone */
+.tw-num {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  z-index: 1;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  width: 124px;
-  height: 26px;
-  border-radius: 8px;
-  background: var(--cy);
-  border-bottom: 5px solid var(--cyd);
+  gap: calc(3px / var(--s, 1));
+  min-width: calc(24px / var(--s, 1));
+  height: calc(24px / var(--s, 1));
+  padding: 0 calc(5px / var(--s, 1));
+  border-radius: 999px;
+  background: #fff;
+  border: calc(2px / var(--s, 1)) solid #3a2a2a;
   color: var(--ink);
-  font-size: 15px;
+  font-size: calc(14px / var(--s, 1));
+  line-height: 1;
+  transform: translate(calc(-100% - 6px / var(--s, 1)), -50%);
+  box-shadow: 0 calc(2px / var(--s, 1)) 0 rgba(0, 0, 0, 0.25);
 }
-.tw-floor .ic {
-  width: 16px;
-  height: 16px;
+.tw-num .ic {
+  width: calc(14px / var(--s, 1));
+  height: calc(14px / var(--s, 1));
 }
-/* marco de bloco (a cada 5 andares): âmbar + ícone de bloco, nunca só cor */
-.tw-floor.ms {
-  width: 138px;
+.tw-floor.ms .tw-num {
   background: var(--amber);
-  border-bottom-color: var(--amberd);
-}
-.tw-scene.lean .tw-floor:first-child {
-  transform: translateX(14px) rotate(6deg);
+  border-color: var(--amberd);
 }
 .tw-ground {
   position: absolute;
@@ -159,7 +206,149 @@
   height: 10px;
   margin-left: -95px;
   border-radius: 8px;
-  background: var(--cyd);
+  background: #7d776b;
+}
+
+/* ===== animações da torre (todas desligadas em "reduzir movimento") ===== */
+/* andar novo: cai sobre a torre junto com o topo; depois a torre assenta */
+.tw-floor.new,
+.tw-cap.new {
+  animation: twdrop 0.7s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+@keyframes twdrop {
+  0% {
+    transform: translateY(-110px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(0);
+  }
+  85% {
+    transform: translateY(-5px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes twthud {
+  0%,
+  72% {
+    transform: none;
+  }
+  82% {
+    transform: scaleY(0.985);
+  }
+  92% {
+    transform: scaleY(1.004);
+  }
+  100% {
+    transform: none;
+  }
+}
+/* tochas: chama que tremula e brilho que pulsa */
+.tw-fl,
+.tw-glow {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.tw-fl {
+  animation: twflame 0.9s ease-in-out infinite alternate;
+}
+.tw-glow {
+  transform-origin: 50% 50%;
+  animation: twglow 1.4s ease-in-out infinite alternate;
+}
+@keyframes twflame {
+  0% {
+    transform: scale(1, 1) rotate(-3deg);
+  }
+  50% {
+    transform: scale(0.92, 1.12) rotate(2deg);
+  }
+  100% {
+    transform: scale(1.05, 0.95) rotate(-1deg);
+  }
+}
+@keyframes twglow {
+  from {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+/* bandeira, estandartes e correntes balançam devagar, presos pelo alto */
+.tw-flag,
+.tw-bn,
+.tw-ch {
+  transform-box: fill-box;
+}
+.tw-flag {
+  transform-origin: 0 50%;
+  animation: twflag 2.2s ease-in-out infinite alternate;
+}
+@keyframes twflag {
+  0% {
+    transform: scaleX(1) skewY(0deg);
+  }
+  50% {
+    transform: scaleX(0.86) skewY(5deg);
+  }
+  100% {
+    transform: scaleX(1) skewY(-4deg);
+  }
+}
+.tw-bn,
+.tw-ch {
+  transform-origin: 50% 0;
+  animation: twsway 3.4s ease-in-out infinite alternate;
+}
+@keyframes twsway {
+  from {
+    transform: rotate(-2.5deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+/* a torre balançou: o topo oscila até você decidir */
+.tw-scene.lean .tw-cap,
+.tw-scene.lean .tw-floor.top {
+  transform-origin: 50% 100%;
+  animation: twwobble 1.6s ease-in-out infinite alternate;
+}
+@keyframes twwobble {
+  from {
+    transform: translateX(-4px) rotate(-3deg);
+  }
+  to {
+    transform: translateX(14px) rotate(6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-floor.new,
+  .tw-cap.new,
+  .tw-stack.drop .tw-tower,
+  .tw-fl,
+  .tw-glow,
+  .tw-flag,
+  .tw-bn,
+  .tw-ch {
+    animation: none;
+  }
+  .tw-scene.lean .tw-cap,
+  .tw-scene.lean .tw-floor.top {
+    animation: none;
+    transform: translateX(14px) rotate(6deg);
+  }
+  .tw-stack {
+    transition: none;
+  }
 }
 
 /* ações: só recolher (com o prêmio ao lado) e, quando há andar pronto, colocar */
