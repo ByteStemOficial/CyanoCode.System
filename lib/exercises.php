@@ -3,6 +3,7 @@ defined('CYANO') or exit; // não pode ser aberto direto
 
 // ===== Exercícios configurados por dados =====
 // Cada atividade é (type, content). Para criar conteúdo novo basta preencher dados (activity_save).
+//  learn    {title, text, img?, say?}  (cartão de teoria: ler e tocar em "Entendi")
 //  quiz     {q, options[], answer}
 //  gap      {text com ___, options[2-3], answer}
 //  sentence {pt, words[] na ordem certa, extra[] (só níveis avançados)}
@@ -11,7 +12,8 @@ defined('CYANO') or exit; // não pode ser aberto direto
 //  spell    {img, word}
 //  listen   {say, options[] (palavras ou imagens), answer}
 //  math     {mode:'build', a, op, b, img}  ou  {mode:'group', total, groups, img}
-// Opcionais em todos: hint (dica), audio (arquivo de áudio; sem ele o aparelho lê o texto).
+// Opcionais em todos: hint (dica), audio (arquivo de áudio; sem ele o aparelho lê o texto),
+// lang ('pt-BR' ou 'en-US': idioma da voz; padrão en-US).
 // "imagem" é o nome de um desenho do app (cat, apple...) ou o caminho de um arquivo.
 function mathResult($c) {
   $a = $c['a']; $b = $c['b'];
@@ -31,6 +33,11 @@ function cleanContent($type, $c) {
   };
   $o = [];
   switch ($type) {
+    case 'learn':
+      $o = ['title' => mb_substr($str($c['title'] ?? ''), 0, 60), 'text' => $str($c['text'] ?? ''), 'img' => $str($c['img'] ?? '')];
+      if ($o['title'] === '' || $o['text'] === '') return null;
+      if ($str($c['say'] ?? '') !== '') $o['say'] = $str($c['say']);
+      break;
     case 'quiz': case 'gap': case 'listen':
       $key = ['quiz' => 'q', 'gap' => 'text', 'listen' => 'say'][$type];
       $o[$key] = $str($c[$key] ?? ''); $o['options'] = $list($c['options'] ?? null); $o['answer'] = $c['answer'] ?? -1;
@@ -65,6 +72,7 @@ function cleanContent($type, $c) {
     default: return null;
   }
   foreach (['hint', 'audio'] as $k) if ($str($c[$k] ?? '') !== '') $o[$k] = $str($c[$k]);
+  if (in_array($c['lang'] ?? '', ['pt-BR', 'en-US'], true)) $o['lang'] = $c['lang'];
   return $o;
 }
 function mixed_order($v) { // embaralha sem devolver já na ordem certa
@@ -76,7 +84,9 @@ function mixed_order($v) { // embaralha sem devolver já na ordem certa
 // o que o aparelho recebe (sem o índice da resposta certa)
 function exerciseView($type, $c) {
   $v = isset($c['audio']) ? ['audio' => $c['audio']] : [];
+  if (isset($c['lang'])) $v['lang'] = $c['lang'];
   switch ($type) {
+    case 'learn': return $v + ['title' => $c['title'], 'text' => $c['text'], 'img' => $c['img'] ?? '', 'say' => $c['say'] ?? ''];
     case 'quiz': return $v + ['q' => $c['q'], 'options' => $c['options']];
     case 'gap': return $v + ['text' => $c['text'], 'options' => $c['options']];
     case 'listen': return $v + ['say' => $c['say'], 'options' => $c['options']];
@@ -105,6 +115,7 @@ function checkExercise($type, $c, $ans) {
   };
   $hint = $c['hint'] ?? null;
   switch ($type) {
+    case 'learn': return [$ans === true, [], null];
     case 'quiz': case 'gap': case 'listen':
       $ok = $ans === $c['answer'];
       return [$ok, $ok ? [] : [$ans], $hint ?? 'A resposta começa com "' . mb_substr($c['options'][$c['answer']], 0, 1) . '".'];

@@ -1,0 +1,228 @@
+/* Cyancube – trilha de baixo para cima, botões achatados, confirmação no topo e moldura de cristais */
+
+/* ===== trilha: a primeira unidade fica embaixo e a progressão sobe ===== */
+.units {
+  display: flex;
+  flex-direction: column-reverse;
+  margin-top: 6px;
+}
+.ublock {
+  display: flex;
+  flex-direction: column;
+  margin-top: 26px;
+}
+.ublock .path {
+  flex-direction: column-reverse;
+  padding-bottom: 6px;
+}
+
+/* cabeçalho da unidade: bloco que representa o desbloqueio dela */
+.unit {
+  cursor: default;
+}
+.unit:active {
+  transform: none !important;
+  box-shadow: 0 5px 0 #006a75 !important;
+}
+.unit:not(.done) {
+  background: #3b7882;
+  box-shadow: 0 5px 0 #2c5c64;
+}
+.unit:not(.done):active {
+  box-shadow: 0 5px 0 #2c5c64 !important;
+}
+.unit-ico {
+  position: relative;
+}
+.unit-ico .ic {
+  width: 30px;
+  height: 30px;
+}
+.unit-ico .seal {
+  right: -6px;
+  top: -10px;
+  width: 24px;
+  height: 24px;
+  color: var(--cyd);
+}
+.unit-ico .seal .ic {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.unit-ico .seal.lockd {
+  border-color: #5d727c;
+  color: #5d727c;
+}
+
+/* ===== botões das atividades: discos achatados, vistos de cima ===== */
+.pn {
+  margin-top: 26px;
+}
+.node-btn {
+  --sh: #b7dde2;
+  width: 92px;
+  height: 62px;
+  border-radius: 50%;
+  box-shadow: 0 10px 0 var(--sh);
+}
+.node-btn:before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 5px;
+  height: 38%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+.node-btn > span {
+  position: relative;
+}
+.node-btn.dn {
+  --sh: #005f69;
+  box-shadow: 0 10px 0 var(--sh);
+}
+.node-btn.cur {
+  --sh: var(--amberd);
+  box-shadow: 0 10px 0 var(--sh);
+}
+.node-btn.lock {
+  --sh: #c6d1d5;
+  box-shadow: 0 10px 0 var(--sh);
+}
+.node-btn:active:not(:disabled) {
+  transform: translateY(7px) !important;
+  box-shadow: 0 3px 0 var(--sh) !important;
+}
+.node-btn .ic {
+  width: 32px;
+  height: 32px;
+}
+.node-btn.lock .ic {
+  width: 26px;
+  height: 26px;
+}
+.node-btn .seal {
+  right: -2px;
+  top: -12px;
+}
+.start {
+  margin-bottom: 22px;
+}
+
+/* ===== confirmação no topo: Começar ou Cancelar ===== */
+.topsheet {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: calc(12px + env(safe-area-inset-top)) 14px 0;
+  background: rgba(6, 20, 30, 0.45);
+  animation: fadein 0.2s;
+}
+.tsbox {
+  width: min(520px, 100%);
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--bg);
+  box-shadow: 0 12px 30px rgba(0, 40, 50, 0.3);
+  animation: sheetdown 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes sheetdown {
+  from {
+    transform: translateY(-30px);
+    opacity: 0;
+  }
+}
+.tstxt small {
+  display: block;
+  color: var(--cyd);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.tstxt b {
+  display: block;
+  margin-top: 2px;
+  font-size: 20px;
+}
+.tstxt .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 0;
+}
+.tsact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.tsact .btn {
+  margin-top: 12px;
+}
+
+/* ===== exercício: moldura de cristais no topo ===== */
+.actTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cframe .meter {
+  margin: 0;
+}
+.mt-s {
+  margin-top: 10px;
+}
+.flygem {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 80;
+  margin: -12px 0 0 -9px;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px rgba(0, 60, 70, 0.3));
+}
+.flygem .gem {
+  width: 18px;
+  height: 25px;
+}
+.gem.born {
+  animation: born2 0.55s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes born2 {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flygem {
+    display: none;
+  }
+}
+
+/* ===== cartão de teoria ===== */
+.learn {
+  margin-top: 12px;
+  text-align: center;
+}
+.learn h3 {
+  margin-top: 10px;
+  font-size: 24px;
+}
+.ltext {
+  margin-top: 8px;
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+/* link de reserva do vídeo */
+a.link {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}

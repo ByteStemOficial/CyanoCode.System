@@ -78,54 +78,7 @@ const VIEWS = {
       <button class="btn" onclick="intSave()">Salvar e continuar</button><button class="link" onclick="intBack()">Voltar</button>`;
   },
 
-  // Trilha: cada missão é concluída (toque para rever), atual ou bloqueada. Sempre texto + ícone, nunca só cor.
-  trail: () => {
-    const subs = [...new Set(S.feed.map((a) => a.subject))],
-      L = pathOf(S.subject),
-      goal = dailyGoal(),
-      pct = Math.min(100, (S.u.today / goal) * 100),
-      nx = L.findIndex((l) => !lessonDone(l)),
-      OFF = [0, 44, 64, 44, 0, -44, -64, -44],
-      unitTitle =
-        S.subject === "Inglês"
-          ? "O inglês ao seu redor"
-          : "A matemática ao seu redor";
-    return `<div class="trail-main"><h1 class="sr">Sua trilha</h1>
-    <div class="trail-top"><div class="row"><button class="pill" onclick="go('tower')">${ic("layers")} Torre: ${S.tw.floors}${S.tw.ready ? " · andar pronto" : ""}</button></div>
-    ${meter(S.u.crystals)}
-    <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, goal)} / ${goal} exercícios</span></div><div class="bar"><b style="width:${pct}%"></b></div></div>
-    ${suggestion()}
-    <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" onclick="S.subject='${s}';draw()">${s}</button>`).join("")}</div>
-    <button class="unit" aria-expanded="${!S.closed}" aria-controls="path" onclick="S.closed=!S.closed;draw()"><span class="unit-txt"><small>UNIDADE 01 · ${S.subject.toUpperCase()}</small><b>${unitTitle}</b></span><span class="unit-ico" aria-hidden="true">${ic(S.closed ? "folder" : "folderOpen")}</span></button>
-    <div class="path" id="path"${S.closed ? " hidden" : ""}>${L.map((l, k) => {
-      const d = lessonDone(l),
-        cur = k === nx,
-        lock = !d && !cur,
-        x = OFF[k % OFF.length],
-        rv = !d && !lock && l.some((a) => a.video && a.video.rec),
-        cls = d ? "dn" : cur ? "cur" : "lock",
-        stt = d ? "Concluída · toque para rever" : cur ? "Atual" : "Bloqueada",
-        ico = d
-          ? theme()
-            ? `${themeIc("check")}<em class="seal">${ic("check")}</em>`
-            : ic("check")
-          : cur
-            ? themeIc("star")
-            : ic("lock");
-      return `<div class="pn ${x > 0 ? "ml" : "mr"}" style="--x:${x}px">
-        ${cur ? '<span class="start">CONTINUAR</span>' : ""}
-        <button class="node-btn ${cls}" ${lock ? 'disabled aria-disabled="true"' : `onclick="start(${k})"`} aria-label="${esc(l[0].ltitle)}, ${stt}"><span aria-hidden="true">${ico}</span></button>
-        <span class="pl">${esc(l[0].ltitle)}<small>${stt}</small>${rv ? `<span class="badge rec">${ic("play")} Vídeo recomendado</span>` : ""}</span>
-      </div>`;
-    }).join("")}
-      <div class="pn mr" style="--x:0px"><button class="node-btn chest" onclick="go('atelier')" aria-label="Ir para o meu Ateliê"><span aria-hidden="true">${ic("box")}</span></button><span class="pl">Meu Ateliê</span></div>
-    </div></div>
-    <aside class="trail-side" aria-label="Seu progresso">
-      <section class="panel"><h2>Meta de hoje</h2><p class="sub">${Math.min(S.u.today, goal)} / ${goal} exercícios</p><div class="bar"><b style="width:${pct}%"></b></div></section>
-      <section class="panel"><h2>Progresso</h2><p class="sub">${L.filter(lessonDone).length} de ${L.length} etapas em ${S.subject}</p>${meter(S.u.crystals)}</section>
-      <section class="panel"><h2>Torre</h2><p class="sub">${floorsTxt(S.tw.floors)}${S.tw.ready ? " · andar pronto" : ""}</p><button class="btn alt" onclick="go('tower')">Ver a Torre</button></section>
-    </aside>`;
-  },
+  // A trilha (VIEWS.trail) fica em js/trail.js, junto do motor de interesses.
 
   act: () => actView(), // ver games.js
 

@@ -31,7 +31,8 @@ const resetLocal = () => {
   S.blk = null;
   S.selb = null;
   S.erased = false;
-  S.fuse = 0;
+  S.mshow = null;
+  S.pend = 0;
   S.twMsg = "";
   S.twAsk = false;
   S.res = null;
@@ -140,10 +141,7 @@ function draw(top) {
     app.querySelectorAll(".inv").forEach((e, i) => (e.scrollLeft = sx[i] || 0));
   S.shown = v;
   if (v === "auth") initGoogle();
-  if (S.fuse && ["trail", "tower", "shop", "atelier", "reward"].includes(v)) {
-    showFusion(S.fuse);
-    S.fuse = 0;
-  }
+  if (v === "trail" && !same) trailFocus(); // a trilha começa embaixo: leva até a etapa atual
   if (idx >= 0) {
     // mantém o foco do teclado no mesmo elemento após redesenhar
     const el = items()[idx];

@@ -1,5 +1,5 @@
 <?php
-// CyanoCode – backend. Banco SQLite criado e populado automaticamente (cyano_data/data.sqlite).
+// Cyancube – backend. Banco SQLite criado e populado automaticamente (cyano_data/data.sqlite).
 // Login com Google: defina o ID de cliente na variável de ambiente CYANCUBE_GOOGLE_CLIENT_ID
 // ou troque o texto abaixo. Sem ID válido, o botão do Google fica oculto e só o e-mail/senha funciona.
 $GCID = getenv('CYANCUBE_GOOGLE_CLIENT_ID') ?: 'COLE_SEU_CLIENT_ID.apps.googleusercontent.com';
@@ -37,6 +37,7 @@ $SETTINGS = ['reducedMotion' => 'bool', 'sound' => 'bool', 'textSize' => ['m', '
 
 // Cria e atualiza o banco só quando necessário (antes isso era conferido a cada requisição).
 if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 9) require __DIR__ . '/lib/migrations.php';
+if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 10) require __DIR__ . '/lib/content.php';
 
 function out($d, $code = 200) { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 function q($sql, $p = []) { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
@@ -101,7 +102,7 @@ function wipe($ids) {
 }
 function login($id) { session_regenerate_id(true); $_SESSION['uid'] = (int) $id; unset($_SESSION['pid']); }
 
-// Baú dos 5 acertos seguidos: sorteia entre bloco de construção, bloco de cor ou 1 a 50 cristais.
+// Baú dos 5 acertos seguidos: sorteia entre bloco de construção, bloco de cor ou 1 a 10 cristais.
 function openChest($uid) {
   $t = ['block', 'color', 'crystals'][random_int(0, 2)];
   if ($t !== 'crystals') {
@@ -111,7 +112,7 @@ function openChest($uid) {
       return ['type' => $t, 'block' => $b];
     }
   }
-  $n = random_int(1, 50);
+  $n = random_int(1, 10);
   q("UPDATE users SET crystals=crystals+? WHERE id=?", [$n, $uid]);
   return ['type' => 'crystals', 'amount' => $n];
 }
@@ -266,7 +267,7 @@ if ($a === 'activity_save') {
   $theme = mb_substr(trim((string) ($in['theme'] ?? '')) ?: $subject, 0, 40);
   $dur = max(1, min(30, (int) ($in['duration'] ?? 1)));
   $active = array_key_exists('active', $in) ? (int) !empty($in['active']) : 1;
-  $lesson = max(0, min(99, (int) ($in['lesson'] ?? 0))); $pos = max(1, min(99, (int) ($in['pos'] ?? 9)));
+  $lesson = max(0, min(99, (int) ($in['lesson'] ?? 0))); $pos = max(0, min(99, (int) ($in['pos'] ?? 9)));
   $row = [$type, $subject, $theme, $title, $type, $dur, $content['q'] ?? '', json_encode($content['options'] ?? [], JSON_UNESCAPED_UNICODE),
     $content['answer'] ?? 0, json_encode($content, JSON_UNESCAPED_UNICODE), $tags, $active, $lesson, $pos];
   $id = (int) ($in['id'] ?? 0);
@@ -343,7 +344,7 @@ if ($a === 'avatar') {
 }
 
 if ($a === 'feed') {
-  // Algoritmo: pontua cada atividade pelas tags em comum com os interesses; mais relevantes primeiro.
+  // Entrega todas as atividades com unidade e lição. A ordem e a frequência por metodologia são decididas no aparelho (js/trail.js).
   $mine = $S['user']['tags'];
   $main = $S['user']['theme_main'];
   $done = array_column(q("SELECT activity_id FROM done WHERE user_id=?", [$uid])->fetchAll(), 'activity_id');
@@ -356,11 +357,24 @@ if ($a === 'feed') {
     if (!$cur || $m > $cur['m']) $vids[$v['activity_id']] = ['m' => $m, 'v' => $v];
   }
   $list = [];
-  $LES = ['Matemática' => ['Operações do dia a dia', 'Padrões e compras', 'Contas maiores', 'Multiplicar e repartir', 'Formas, tempo e frações'], 'Inglês' => ['Primeiras palavras', 'Frases e números', 'Família, frutas e escola', 'Dias e pronomes', 'Conversas e corpo']];
+  // Título de cada lição (por matéria) e de cada unidade (5 lições por unidade: unidade = lição ÷ 5)
+  $LES = [
+    'Matemática' => ['Operações do dia a dia', 'Padrões e compras', 'Contas maiores', 'Multiplicar e repartir', 'Formas, tempo e frações', 'Dezenas', 'Dobro e metade', 'Tempo e dinheiro'],
+    'Inglês' => ['Primeiras palavras', 'Frases e números', 'Família, frutas e escola', 'Dias e pronomes', 'Conversas e corpo', 'Casa e rotina', 'Ações', 'Perguntas'],
+    'Ciências' => ['Seres vivos', 'Corpo humano', 'Planeta Terra'],
+  ];
+  $UNITS = [
+    'Matemática' => ['A matemática ao seu redor', 'Contas com mais passos'],
+    'Inglês' => ['O inglês ao seu redor', 'Falando do dia a dia'],
+    'Ciências' => ['O mundo ao seu redor'],
+  ];
   foreach (q("SELECT id,subject,title,type,content,tags,lesson,pos FROM activities WHERE active=1 ORDER BY lesson,pos,id")->fetchAll() as $r) {
     $c = json_decode($r['content'] ?? 'null', true);
     if (!is_array($c)) continue;
-    $r['lesson'] = (int) $r['lesson']; $r['pos'] = (int) $r['pos']; $r['ltitle'] = $LES[$r['subject']][$r['lesson']] ?? 'Lição';
+    $r['lesson'] = (int) $r['lesson']; $r['pos'] = (int) $r['pos'];
+    $r['ltitle'] = $LES[$r['subject']][$r['lesson']] ?? 'Lição';
+    $r['unit'] = intdiv($r['lesson'], 5);
+    $r['utitle'] = $UNITS[$r['subject']][$r['unit']] ?? 'Unidade';
     $tags = explode(',', $r['tags']);
     $r['c'] = exerciseView($r['type'], $c);
     $r['match'] = array_values(array_intersect($tags, $mine));
@@ -384,13 +398,10 @@ if ($a === 'answer') {
   if ($ok && $first) {
     $u = $S['user'];
     $streak = $u['last_day'] === $today ? $u['streak'] : ($u['last_day'] === date('Y-m-d', strtotime('-1 day')) ? $u['streak'] + 1 : 1);
-    $r['crystals'] = 2; $r['xp'] = 10;
+    // economia: 1 cristal por atividade nova (antes eram 2). Revisão é só prática: sem cristais e sem XP.
+    $r['crystals'] = 1; $r['xp'] = 10;
     q("INSERT INTO done VALUES(?,?,?)", [$uid, $act['id'], $today]);
-    q("UPDATE users SET crystals=crystals+2,xp=xp+10,streak=?,last_day=? WHERE id=?", [$streak, $today, $uid]);
-  } elseif ($ok) {
-    // revisão (etapa já concluída antes): +1 cristal por acerto, sem XP
-    $r['crystals'] = 1;
-    q("UPDATE users SET crystals=crystals+1 WHERE id=?", [$uid]);
+    q("UPDATE users SET crystals=crystals+1,xp=xp+10,streak=?,last_day=? WHERE id=?", [$streak, $today, $uid]);
   }
   // acertos juntados: errar não tira nada; no 5º abre o baú e recomeça
   $combo = (int) $S['user']['combo'] + ($ok ? 1 : 0);

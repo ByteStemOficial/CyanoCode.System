@@ -79,7 +79,7 @@ const chestHTML = (c) => {
     <p class="chest-hint"><span class="h-closed">Toque em qualquer lugar para abrir</span><span class="h-open">Toque para continuar</span></p>
   </div>`;
 };
-// toque no baú: 1º abre, 2º fecha a tela do prêmio
+// toque no baú: 1º abre, 2º fecha a tela do prêmio e as gemas ganhas voam para a moldura
 function chestTap() {
   const o = document.querySelector(".chest-overlay");
   if (!o) return;
@@ -90,8 +90,12 @@ function chestTap() {
     o.setAttribute("aria-label", "Baú aberto. Toque para continuar.");
     burst();
   } else if (Date.now() - S.chestAt > 900) {
+    const ch = S.res && S.res.chest,
+      gain = (S.pend || 0) + (ch && ch.type === "crystals" ? ch.amount : 0);
+    S.pend = 0;
     S.chestDone = true;
     draw();
+    gainCrystals(gain);
   }
 }
 
@@ -105,7 +109,8 @@ const keep = () =>
 // duração do vídeo em texto curto
 const vdur = (s) =>
   s < 60 ? `${s} s` : `${Math.max(1, Math.round(s / 60))} min`;
-// vídeo da etapa: um cartão calmo; o vídeo só carrega depois que a pessoa toca (nada toca sozinho)
+// vídeo da etapa: um cartão calmo; o vídeo só carrega depois que a pessoa toca (nada toca sozinho).
+// Se o player incorporado não abrir, há um link direto para o YouTube.
 const videoHTML = (v) => {
   if (!v) return "";
   const rec = v.rec ? `<span class="badge rec">Recomendado</span>` : "";
@@ -113,6 +118,7 @@ const videoHTML = (v) => {
     return `<button class="vcard" onclick="S.vidOpen=true;draw()"><span class="vplay">${ic("play")}</span><span class="vtxt"><b>${esc(v.title)}</b><small>Vídeo curto · ${vdur(v.sec)}</small></span>${rec}</button>`;
   return `<div class="row sp mt"><b>${esc(v.title)}</b>${rec}</div>
     <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.yt)}?rel=0&modestbranding=1&playsinline=1" title="${esc(v.title)}" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <a class="link" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.yt)}" target="_blank" rel="noopener noreferrer">Não abriu? Ver no YouTube</a>
     <button class="link" onclick="S.vidOpen=false;draw()">Fechar vídeo</button>`;
 };
 
