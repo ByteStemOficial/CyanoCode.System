@@ -38,6 +38,7 @@ const resetLocal = () => {
   S.res = null;
   S.les = null;
   S.vidOpen = false;
+  S.feed = null;
 };
 
 // aplica as preferências do perfil (animações reduzidas, texto maior)
@@ -55,6 +56,36 @@ const hideSplash = () => {
   setTimeout(() => s.remove(), 450);
 };
 setTimeout(hideSplash, 4000);
+
+// ===== Barra de abas no celular: sempre colada na parte realmente visível da tela =====
+// (navegadores com barra que aparece e some deixam a barra fixa cortada; aqui a posição é recalculada)
+let navRaf = 0;
+function fitNav() {
+  if (innerWidth >= 1000) {
+    nav.style.top = nav.style.bottom = "";
+    return;
+  }
+  const h = nav.offsetHeight;
+  if (!h || nav.hidden) return;
+  const vv = window.visualViewport,
+    top = vv ? vv.offsetTop + vv.height : innerHeight;
+  nav.style.bottom = "auto";
+  nav.style.top = Math.round(top - h) + "px";
+}
+const fitNavSoon = () => {
+  if (navRaf) return;
+  navRaf = requestAnimationFrame(() => {
+    navRaf = 0;
+    fitNav();
+  });
+};
+addEventListener("resize", fitNavSoon);
+addEventListener("orientationchange", () => setTimeout(fitNav, 250));
+addEventListener("scroll", fitNavSoon, { passive: true });
+if (window.visualViewport) {
+  visualViewport.addEventListener("resize", fitNavSoon);
+  visualViewport.addEventListener("scroll", fitNavSoon);
+}
 
 async function load() {
   await flush();
@@ -76,21 +107,68 @@ async function load() {
   });
   applyPrefs(r.user.settings);
   checkFusion();
-  if (!S.unsaved) {
+  // não sobrescreve uma construção em andamento no Ateliê (só se o terreno mudou de tamanho)
+  const size = r.user.area ** 2,
+    editing = S.view === "atelier" && S.build && S.build.length === size;
+  if (!S.unsaved && !saveT && !editing) {
     S.world = r.user.world;
-    S.build = Array.from({ length: r.user.area ** 2 }, (_, i) =>
+    S.build = Array.from({ length: size }, (_, i) =>
       (r.user.build[i] || []).slice(),
     );
   }
   S.blk = S.blk ?? (S.blocks[0] || {}).id;
   return true;
 }
+// prepara o que cada tela precisa antes de desenhar
+const prep = (v) => {
+  if (v === "interests") {
+    S.sel = new Set(S.u.tags);
+    S.main = S.u.theme_main || null;
+    S.len = (S.u.settings || {}).sessionLength || "medium";
+    S.istep = 0;
+    S.intSkip = false;
+  }
+  if (v === "avatar") S.av = { ...AV0, ...S.u.avatar };
+};
 async function go(v) {
   S.err = "";
+  const from = S.shown;
   S.view = v;
   if (v !== "tower") {
     S.twMsg = "";
     S.twAsk = false;
+  }
+  // Troca rápida: se já temos os dados, desenha na hora e atualiza em segundo plano
+  const warm =
+    v !== "auth" &&
+    S.u &&
+    !S.step &&
+    S.cfg &&
+    VIEWS[v] &&
+    (v !== "trail" || S.feed) &&
+    !["act", "reward", "setup", "auth", "interests", "avatar"].includes(from);
+  if (warm) {
+    prep(v);
+    draw();
+    hideSplash();
+    const nb = S.build ? S.build.length : 0;
+    if (!(await load())) return;
+    if (S.step) {
+      S.view = "setup";
+      return draw(true);
+    }
+    if (v === "trail")
+      try {
+        S.feed = await (await fetch("api.php?a=feed")).json();
+      } catch (e) {}
+    if (S.view !== v || S.asking) return;
+    const grew = (S.build ? S.build.length : 0) !== nb;
+    if (
+      ["trail", "tower", "shop", "settings"].includes(v) ||
+      (v === "atelier" && grew)
+    )
+      draw();
+    return;
   }
   if (!S.cfg)
     try {
@@ -105,14 +183,7 @@ async function go(v) {
     else if (v === "setup") v = S.view = "trail";
   }
   if (v === "trail") S.feed = await (await fetch("api.php?a=feed")).json();
-  if (v === "interests") {
-    S.sel = new Set(S.u.tags);
-    S.main = S.u.theme_main || null;
-    S.len = (S.u.settings || {}).sessionLength || "medium";
-    S.istep = 0;
-    S.intSkip = false;
-  }
-  if (v === "avatar") S.av = { ...AV0, ...S.u.avatar };
+  prep(v);
   draw();
   hideSplash();
 }
@@ -133,6 +204,7 @@ function draw(top) {
     ([k, i, l]) =>
       `<button class="${v === k ? "on" : ""}" aria-label="${l}"${v === k ? ' aria-current="page"' : ""} onclick="go('${k}')">${ic(i)}<span>${l}</span></button>`,
   ).join("");
+  fitNav();
   app.className = same && !top ? "" : "enter";
   app.dataset.view = v; // o layout de computador muda conforme a tela
   app.innerHTML = VIEWS[v]();
@@ -141,7 +213,10 @@ function draw(top) {
     app.querySelectorAll(".inv").forEach((e, i) => (e.scrollLeft = sx[i] || 0));
   S.shown = v;
   if (v === "auth") initGoogle();
-  if (v === "trail" && !same) trailFocus(); // a trilha começa embaixo: leva até a etapa atual
+  if (v === "trail") {
+    if (!same) trailFocus(); // a trilha começa embaixo: leva até a etapa atual
+    trailFade();
+  }
   if (idx >= 0) {
     // mantém o foco do teclado no mesmo elemento após redesenhar
     const el = items()[idx];

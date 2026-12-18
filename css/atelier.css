@@ -1,98 +1,7 @@
-/* Cyancube – Ateliê: mundo alto, sem rolagem da página; só o inventário rola. Seleção em halo vermelho. */
-
-/* a página não rola no Ateliê */
-body:has(#app[data-view="atelier"]) {
-  overflow: hidden;
-}
-
-/* celular: a tela é uma coluna com a altura da janela (menos a barra de abas) */
-#app[data-view="atelier"] {
-  display: flex;
-  flex-direction: column;
-  height: calc(100vh - 88px);
-  height: calc(100dvh - 88px - env(safe-area-inset-bottom, 0px));
-  padding-top: 12px;
-  padding-bottom: 0;
-  overflow: hidden;
-}
-#app[data-view="atelier"] > :first-child {
-  flex: none;
-}
-#app[data-view="atelier"] > :first-child h1 {
-  font-size: 24px;
-}
-#app[data-view="atelier"] > :first-child .sub {
-  display: none;
-}
-#app[data-view="atelier"] > :first-child .mascot {
-  width: 44px;
-  height: 44px;
-}
-#app[data-view="atelier"] .at-main {
-  flex: 1 1 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-#app[data-view="atelier"] .at-main .stage {
-  flex: 1;
-  height: auto;
-  min-height: 0;
-  margin-top: 10px;
-  overscroll-behavior: contain;
-}
-#app[data-view="atelier"] .at-side {
-  flex: none;
-  max-height: 40%;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.at-side > .actionrow,
-.at-side > .layer-hint,
-.at-side > .tools,
-.at-side > .err {
-  flex: none;
-}
-/* só o inventário rola */
-.inv-wrap {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* computador: mundo grande à esquerda, painel à direita, tudo na altura da janela */
-@media (min-width: 1000px) {
-  #app[data-view="atelier"] {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    grid-template-rows: auto minmax(0, 1fr);
-    column-gap: 28px;
-    align-content: stretch;
-    height: 100dvh;
-    padding-top: 24px;
-    padding-bottom: 24px;
-  }
-  #app[data-view="atelier"] > :first-child {
-    grid-column: 1 / -1;
-  }
-  #app[data-view="atelier"] > :first-child .sub {
-    display: block;
-  }
-  #app[data-view="atelier"] > :first-child .mascot {
-    width: 56px;
-    height: 56px;
-  }
-  #app[data-view="atelier"] .at-main .stage {
-    --wp: min(560px, 62dvh);
-    height: auto;
-  }
-  #app[data-view="atelier"] .at-side {
-    max-height: none;
-  }
-}
+/* Cyancube – Ateliê.
+   Celular: layout de antes (mundo de 380px, a página rola normalmente).
+   Computador: mundo alto na altura da janela, e só o inventário rola.
+   Nos dois: halo vermelho na seleção e lixeira só com ícone. */
 
 /* bloco selecionado: halo vermelho que passa da borda do bloco */
 .blk.sel .f {
@@ -121,4 +30,57 @@ body:has(#app[data-view="atelier"]) {
 }
 .pill.trash:active {
   background: #b3261e;
+}
+
+/* computador */
+@media (min-width: 1000px) {
+  /* a página não rola no Ateliê */
+  body:has(#app[data-view="atelier"]) {
+    overflow: hidden;
+  }
+  #app[data-view="atelier"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 28px;
+    align-content: stretch;
+    max-width: 1100px;
+    height: 100dvh;
+    padding-top: 24px;
+    padding-bottom: 24px;
+    overflow: hidden;
+  }
+  #app[data-view="atelier"] > :first-child {
+    grid-column: 1 / -1;
+  }
+  #app[data-view="atelier"] .at-main {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  #app[data-view="atelier"] .at-main .stage {
+    --wp: min(560px, 62dvh);
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+  #app[data-view="atelier"] .at-side {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .at-side > .actionrow,
+  .at-side > .layer-hint,
+  .at-side > .tools,
+  .at-side > .err {
+    flex: none;
+  }
+  /* só o inventário rola */
+  .inv-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }

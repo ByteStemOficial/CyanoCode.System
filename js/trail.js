@@ -239,7 +239,36 @@ const setSubject = (s) => {
   S.subject = s;
   draw();
   trailFocus();
+  trailFade();
 };
+
+// Itens que se aproximam do topo fixo vão ficando transparentes até sumir
+let fadeRaf = 0;
+function trailFade() {
+  if (S.view !== "trail") return;
+  const hd = document.querySelector(".trail-sticky");
+  if (!hd) return;
+  const hb = hd.getBoundingClientRect().bottom;
+  document.querySelectorAll(".path .pn, .ublock .unit").forEach((el) => {
+    const o = Math.max(
+      0,
+      Math.min(1, (el.getBoundingClientRect().top - hb) / 110),
+    );
+    el.style.opacity = o >= 1 ? "" : o.toFixed(2);
+  });
+}
+addEventListener(
+  "scroll",
+  () => {
+    if (S.view !== "trail" || fadeRaf) return;
+    fadeRaf = requestAnimationFrame(() => {
+      fadeRaf = 0;
+      trailFade();
+    });
+  },
+  { passive: true },
+);
+addEventListener("resize", trailFade);
 
 VIEWS.trail = () => {
   const subs = SUBJECTS.filter((s) => S.feed.some((a) => a.subject === s));
@@ -275,11 +304,12 @@ VIEWS.trail = () => {
     return `<div class="unit${done ? " done" : ""}"><span class="unit-txt"><small>UNIDADE ${String(g.u + 1).padStart(2, "0")} · ${esc(S.subject.toUpperCase())}</small><b>${esc(g.title)}</b></span><span class="unit-ico" role="img" aria-label="${done ? "Bloco da unidade desbloqueado" : "Bloco da unidade ainda bloqueado"}">${ic("box")}<em class="seal${done ? "" : " lockd"}">${ic(done ? "check" : "lock")}</em></span></div>`;
   };
   return `<div class="trail-main"><h1 class="sr">Sua trilha</h1>
-    <div class="trail-top"><div class="row"><button class="pill" onclick="go('tower')">${ic("layers")} Torre: ${S.tw.floors}${S.tw.ready ? " · andar pronto" : ""}</button></div>
-    ${meter(S.u.crystals)}
-    <div class="row sp mt"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, goal)} / ${goal} exercícios</span></div><div class="bar"><b style="width:${pct}%"></b></div></div>
+    <div class="trail-sticky">
+      <div class="trail-top"><div class="row sp"><button class="pill" aria-label="Torre: ${floorsTxt(S.tw.floors)}${S.tw.ready ? ", andar pronto" : ""}" onclick="go('tower')">${ic("layers")} ${S.tw.floors}${S.tw.ready ? " · pronto" : ""}</button>${meter(S.u.crystals)}</div>
+      <div class="row sp mt-s"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, goal)} / ${goal}</span></div><div class="bar"><b style="width:${pct}%"></b></div></div>
+      <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" aria-pressed="${s === S.subject}" onclick="setSubject('${s}')">${s}</button>`).join("")}</div>
+    </div>
     ${suggestion()}
-    <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" aria-pressed="${s === S.subject}" onclick="setSubject('${s}')">${s}</button>`).join("")}</div>
     <div class="units">${units
       .filter(Boolean)
       .map(

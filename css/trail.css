@@ -1,4 +1,60 @@
-/* Cyancube – trilha de baixo para cima, botões quadrados, balão de confirmação e moldura de cristais */
+/* Cyancube – trilha de baixo para cima, topo fixo, botões quadrados, balão de confirmação e moldura de cristais */
+
+/* ===== toque rápido no celular: sem espera de duplo toque ===== */
+button,
+a,
+input,
+[role="button"],
+.cell {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+/* a entrada das telas é curta e sem atraso (antes parecia demora no clique) */
+.enter > * {
+  animation-duration: 0.18s !important;
+  animation-delay: 0s !important;
+}
+.enter .prod,
+.enter .chip {
+  animation-duration: 0.18s !important;
+  animation-delay: 0s !important;
+}
+
+/* ===== topo da trilha sempre fixo: Torre, cristais, meta e matérias ===== */
+html {
+  scroll-padding-top: 150px;
+}
+.trail-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0 -20px;
+  padding: max(8px, env(safe-area-inset-top)) 20px 14px;
+  background: linear-gradient(
+    180deg,
+    var(--bg) 0,
+    var(--bg) calc(100% - 14px),
+    rgba(240, 249, 250, 0) 100%
+  );
+}
+.trail-sticky .trail-top .row .pill {
+  flex: none;
+  min-height: 44px;
+  padding: 6px 12px;
+}
+.trail-sticky .trail-top .meter {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+.trail-sticky .bar {
+  margin-top: 6px;
+}
+.trail-sticky .tabs {
+  margin-top: 10px;
+  padding-bottom: 2px;
+}
 
 /* ===== trilha: a primeira unidade fica embaixo e a progressão sobe ===== */
 .units {
