@@ -1,3 +1,7 @@
+// campo de idade: só dígitos, no máximo 3 (sem negativos nem letras)
+const AGE_ATTR =
+  'type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9]/g,\'\').slice(0,3)"';
+
 const VIEWS = {
   auth: () => `<p class="tag">Cyancube</p>${head("Seu jeito, seu começo", S.reg ? "Crie sua conta para começar." : "Entre para continuar sua trilha.")}
     <div class="mt">${S.gid ? '<div id="g" style="display:flex;justify-content:center;min-height:44px"></div><p class="sub center mt">ou use e-mail e senha</p>' : ""}${S.reg ? '<input id="n" placeholder="Seu nome" autocomplete="name">' : ""}
@@ -9,7 +13,7 @@ const VIEWS = {
   setup: () => {
     const F = S.f,
       ck = (t) =>
-        `<div class="chips"><button class="chip ${S.ck ? "on" : ""}" aria-pressed="${!!S.ck}" onclick="keep();S.ck=!S.ck;draw()">${S.ck ? ic("check") : ""}${t}</button></div>`,
+        `<label class="check"><input type="checkbox" ${S.ck ? "checked" : ""} onchange="S.ck=this.checked"><span>${t}</span></label>`,
       policy =
         '<div class="note mt"><b>Seus dados, com cuidado</b><br>Guardamos só o necessário: nome, e-mail (se houver), idade, seu progresso e o que você constrói. Nada disso aparece para outras pessoas. Não há rankings nem anúncios. Você, ou o responsável, pode apagar tudo quando quiser, em Ajustes.</div>',
       st = S.step;
@@ -19,7 +23,7 @@ const VIEWS = {
       <button class="btn alt" onclick="setup('setup_role',{role:'guardian'})">Meu filho(a) / alguém que eu acompanho</button>${err()}</div>`;
     if (st === "age")
       return `<p class="tag">Cyancube</p>${head("Quantos anos você tem?", "Usamos só para proteger você.")}
-      <div class="mt"><input id="ag" type="number" inputmode="numeric" min="3" max="120" placeholder="Idade" value="${esc(F.ag || "")}">
+      <div class="mt"><input id="ag" ${AGE_ATTR} placeholder="Idade" value="${esc(F.ag || "")}">
       ${err()}<button class="btn" onclick="setup('setup_age',{age:parseInt($('#ag').value)})">Continuar</button></div>`;
     if (st === "consent")
       return `<p class="tag">Cyancube</p>${head("Antes de começar", "Leia com calma.")}${policy}${ck("Li e aceito a política de privacidade")}
@@ -32,7 +36,7 @@ const VIEWS = {
     if (st === "child")
       return `<p class="tag">Cyancube</p>${head("Quem você acompanha?", "Crie o perfil de quem vai usar.")}
       <div class="mt"><input id="cn" maxlength="40" placeholder="Nome ou apelido" autocomplete="off" value="${esc(F.cn || "")}">
-      <input id="ca" type="number" inputmode="numeric" min="3" max="99" placeholder="Idade" value="${esc(F.ca || "")}"></div>
+      <input id="ca" ${AGE_ATTR} placeholder="Idade" value="${esc(F.ca || "")}"></div>
       ${policy}${ck("Sou responsável por esta pessoa e aceito a política de privacidade")}
       ${err()}<button class="btn" onclick="setup('child_create',{name:$('#cn').value,age:parseInt($('#ca').value),accept:S.ck},true)">Criar perfil</button>
       ${S.profiles.length ? `<button class="link" onclick="go('settings')">Cancelar</button>` : ""}`;
@@ -158,28 +162,34 @@ const VIEWS = {
 
   tower: () => towerView(),
 
-  shop: () => `${head("Loja de blocos", "Troque cristais por blocos e construa no Ateliê.")}
-    ${wallet()}${err()}
+  // Loja: só o contador (moldura de cristais) fixo no topo à direita; cards limpos
+  shop: () => {
+    const cash = S.u.crystals,
+      card = (b) => {
+        const own = S.inv[b.id] || 0,
+          poor = cash < b.price;
+        return `<div class="prod">${own ? `<span class="own">${ic("check")}<span class="sr">Você já tem </span>×${own}</span>` : ""}${cubeIcon(b)}<b>${esc(b.name)}</b>
+      <button data-buy="${b.id}" class="${poor ? "poor" : ""}" ${poor ? 'disabled aria-disabled="true"' : ""} onclick="buy(${b.id})"><span class="sr">Comprar ${esc(b.name)}${poor ? ", saldo insuficiente: " : ": "}</span>${poor ? ic("lock") : ""}${price(b.price)}</button></div>`;
+      };
+    return `<div class="shop-top"><h1>Loja</h1>${meter(cash)}</div>
+    ${err()}
     ${CATS.map(
       ([cat, title]) =>
         `<h2 class="mt">${title}</h2><div class="grid2">${S.blocks
           .filter((b) => b.cat === cat)
-          .map(
-            (
-              b,
-            ) => `<div class="prod">${cubeIcon(b)}<b>${b.name}</b><br><small class="sub">Você tem ×${S.inv[b.id] || 0}</small>
-      <button data-buy="${b.id}" onclick="buy(${b.id})">${price(b.price)}</button></div>`,
-          )
+          .map(card)
           .join("")}</div>`,
     ).join("")}
     <h2 class="mt">Melhorias</h2><div class="grid2">${UPS.map(
       ([k, i, t, txt]) => {
         const { price: cost, max } = S.upgrades[k],
-          full = S.u[k] >= max;
+          full = S.u[k] >= max,
+          poor = !full && cash < cost;
         return `<div class="prod"><span class="prize-ico">${ic(i)}</span><br><b>${t}</b><br><small class="sub">Atual: ${txt(S.u[k])}</small>
-      <button data-up="${k}" ${full ? 'disabled style="opacity:.55"' : ""} onclick="buyUpgrade('${k}')">${full ? "Nível máximo" : price(cost)}</button></div>`;
+      <button data-up="${k}" class="${poor ? "poor" : ""}" ${full ? 'disabled style="opacity:.55"' : poor ? 'disabled aria-disabled="true"' : ""} onclick="buyUpgrade('${k}')">${full ? "Nível máximo" : `${poor ? `${ic("lock")}<span class="sr">Saldo insuficiente: </span>` : ""}${price(cost)}`}</button></div>`;
       },
-    ).join("")}</div>`,
+    ).join("")}</div>`;
+  },
 
   atelier: () => {
     const used = (id) =>

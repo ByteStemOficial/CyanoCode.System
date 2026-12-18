@@ -2,6 +2,15 @@
 const I = {
   compass:
     '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+  // Trilha: 3 cubinhos em zigue-zague ligados por uma linha
+  trail:
+    '<rect x="2.5" y="15.5" width="6" height="6" rx="1.5"/><rect x="15.5" y="9.5" width="6" height="6" rx="1.5"/><rect x="2.5" y="2.5" width="6" height="6" rx="1.5"/><path d="M8.5 18.5H12V12.5h3.5"/><path d="M18.5 9.5v-4H8.5"/>',
+  // Torre: andares empilhados, com bordas laterais ligando tudo
+  tower:
+    '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/><path d="M2 7v10"/><path d="M22 7v10"/>',
+  // Loja: fachada com toldo
+  store:
+    '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/>',
   repeat:
     '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
   gem: '<path d="M12 2l7 5v10l-7 5-7-5V7z"/><path d="M12 7l3 2v6l-3 2-3-2V9zM12 2v5M19 7l-4 2M19 17l-4-2M12 22v-5M5 17l4-2M5 7l4 2"/>',
@@ -72,9 +81,9 @@ const mascot = (x = "happy", sz = "") =>
 
 // Barra inferior: 5 abas, sempre as mesmas e no mesmo lugar
 const NAV = [
-  ["trail", "compass", "Trilha"],
-  ["tower", "layers", "Torre"],
-  ["shop", "gem", "Loja"],
+  ["trail", "trail", "Trilha"],
+  ["tower", "tower", "Torre"],
+  ["shop", "store", "Loja"],
   ["atelier", "box", "Ateliê"],
   ["settings", "settings", "Ajustes"],
 ];

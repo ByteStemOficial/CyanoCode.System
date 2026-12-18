@@ -178,7 +178,12 @@ html.big #app {
   padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
   gap: 2px;
 }
+/* o atributo hidden precisa vencer o display:flex da barra (telas secundárias não mostram a barra) */
+#nav[hidden] {
+  display: none;
+}
 #nav button {
+  position: relative;
   min-height: 58px;
   min-width: 0;
   max-width: 96px;
@@ -204,6 +209,18 @@ html.big #app {
 #nav .on {
   color: var(--cyd);
   background: var(--soft);
+}
+/* aba atual: além da cor, uma barrinha indicadora */
+#nav button.on:after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 22px;
+  height: 4px;
+  margin-left: -11px;
+  border-radius: 4px;
+  background: var(--cyd);
 }
 
 /* ===== trilha: botões 3D táteis, superfície limpa ===== */
@@ -410,6 +427,33 @@ html.big #app {
 }
 .small {
   font-size: 14px;
+}
+
+/* ===== caixa de seleção padrão (aceite da política) ===== */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 8px 0;
+  font-size: 15px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--cyd);
+  cursor: pointer;
+}
+.check span {
+  flex: 1;
+  min-width: 0;
 }
 
 /* ===== tela de abertura (splash) ===== */
@@ -1074,6 +1118,14 @@ button.pill {
     padding: 10px 16px;
     font-size: 16px;
   }
+  /* aba atual: barrinha na lateral */
+  #nav button.on:after {
+    top: 50%;
+    left: 0;
+    width: 4px;
+    height: 26px;
+    margin: -13px 0 0 0;
+  }
   #app {
     max-width: 600px;
     padding-top: 32px;
@@ -1105,12 +1157,12 @@ button.pill {
     border: 1.5px solid var(--line);
   }
 
-  /* loja: mais itens por linha */
+  /* loja: usa a largura toda, com quantas colunas couberem */
   #app[data-view="shop"] {
-    max-width: 900px;
+    max-width: 1240px;
   }
   #app[data-view="shop"] .grid2 {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   }
 
   /* ateliê: grade grande à esquerda, ferramentas e blocos à direita */
@@ -1209,4 +1261,62 @@ button.pill {
 }
 .chest-overlay.open .chest-prize {
   bottom: 78%;
+}
+
+/* ===== loja: contador de cristais fixo no topo à direita, cards limpos ===== */
+.shop-top {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 -20px;
+  padding: 12px 20px;
+  background: rgba(240, 249, 250, 0.94);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.shop-top .meter {
+  flex: none;
+  margin: 0;
+}
+.prod {
+  position: relative;
+}
+/* já desbloqueado: selo discreto no canto do card */
+.prod .own {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 8px 2px 6px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1.5px solid var(--cyd);
+  color: var(--cyd);
+  font-size: 13px;
+  font-weight: 700;
+}
+.prod .own .ic {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+/* saldo insuficiente: botão apagado com cadeado (texto + ícone, não só cor) */
+.prod button.poor {
+  background: #fff;
+  color: var(--mut);
+  border: 1.5px solid var(--line);
+  cursor: default;
+}
+.prod button:disabled:hover {
+  transform: none;
+  box-shadow: none;
+}
+.prod button .sr {
+  position: absolute;
 }

@@ -130,7 +130,7 @@ function draw(top) {
   nav.hidden = !NAVVIEWS.includes(v);
   nav.innerHTML = NAV.map(
     ([k, i, l]) =>
-      `<button class="${v === k ? "on" : ""}"${v === k ? ' aria-current="page"' : ""} onclick="go('${k}')">${ic(i)}<span>${l}</span></button>`,
+      `<button class="${v === k ? "on" : ""}" aria-label="${l}"${v === k ? ' aria-current="page"' : ""} onclick="go('${k}')">${ic(i)}<span>${l}</span></button>`,
   ).join("");
   app.className = same && !top ? "" : "enter";
   app.dataset.view = v; // o layout de computador muda conforme a tela
