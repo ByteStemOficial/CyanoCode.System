@@ -36,13 +36,6 @@
   height: 58px;
   color: var(--cyd);
 }
-.chest-prize .ic {
-  color: #8fe9f2;
-}
-.chest-prize .prize-ico .ic {
-  width: 64px;
-  height: 64px;
-}
 .unit-ico .ic {
   width: 28px;
   height: 28px;
@@ -989,41 +982,9 @@ html.big #app {
   font-size: 12px;
 }
 
-/* ===== torre (sem animações de queda) ===== */
+/* ===== botão da torre na trilha ===== */
 button.pill {
   cursor: pointer;
-}
-.towerbox {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 3px;
-  min-height: 150px;
-  margin-top: 16px;
-  padding: 16px;
-  border-radius: 24px;
-  background: var(--soft);
-}
-.towerbox i {
-  width: 110px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--cy);
-  border-bottom: 5px solid var(--cyd);
-  display: grid;
-  place-items: center;
-  font-style: normal;
-  font-weight: 700;
-}
-.towerbox.lean i:first-child {
-  transform: translateX(14px) rotate(6deg);
-}
-.towerbox .ground {
-  width: 180px;
-  height: 8px;
-  border-radius: 8px;
-  background: var(--cyd);
 }
 .risk {
   display: flex;
@@ -1239,28 +1200,6 @@ button.pill {
 .prod h2 .gem {
   width: 20px;
   height: 28px;
-}
-
-/* ===== baú: a tampa sobe inteira, com o fundo do baú aparecendo embaixo ===== */
-.chest-inside {
-  opacity: 0;
-  transition: opacity 0.25s 0.15s;
-}
-.chest-overlay.open .chest-inside {
-  opacity: 1;
-}
-.chest-overlay.open .chest-lid {
-  transform: translateY(-38px);
-  opacity: 1;
-}
-.chest-beam {
-  pointer-events: none;
-}
-.chest-overlay.open .chest-scene {
-  margin-top: 56px;
-}
-.chest-overlay.open .chest-prize {
-  bottom: 78%;
 }
 
 /* ===== loja: contador de cristais fixo no topo à direita, cards limpos ===== */

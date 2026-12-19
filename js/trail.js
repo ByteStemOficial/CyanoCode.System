@@ -239,36 +239,7 @@ const setSubject = (s) => {
   S.subject = s;
   draw();
   trailFocus();
-  trailFade();
 };
-
-// Itens que se aproximam do topo fixo vão ficando transparentes até sumir
-let fadeRaf = 0;
-function trailFade() {
-  if (S.view !== "trail") return;
-  const hd = document.querySelector(".trail-sticky");
-  if (!hd) return;
-  const hb = hd.getBoundingClientRect().bottom;
-  document.querySelectorAll(".path .pn, .ublock .unit").forEach((el) => {
-    const o = Math.max(
-      0,
-      Math.min(1, (el.getBoundingClientRect().top - hb) / 110),
-    );
-    el.style.opacity = o >= 1 ? "" : o.toFixed(2);
-  });
-}
-addEventListener(
-  "scroll",
-  () => {
-    if (S.view !== "trail" || fadeRaf) return;
-    fadeRaf = requestAnimationFrame(() => {
-      fadeRaf = 0;
-      trailFade();
-    });
-  },
-  { passive: true },
-);
-addEventListener("resize", trailFade);
 
 VIEWS.trail = () => {
   const subs = SUBJECTS.filter((s) => S.feed.some((a) => a.subject === s));

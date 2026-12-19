@@ -887,14 +887,17 @@ body::before {
 }
 .chest-scene {
   position: relative;
-  width: min(76vw, 280px, 40vh);
-  aspect-ratio: 200 / 240;
+  /* cabe na altura da tela (menos o título e a dica); 0,736 = 530 ÷ 720 */
+  width: min(80vw, 300px, calc((100vh - 180px) * 0.736));
+  width: min(80vw, 300px, calc((100dvh - 180px) * 0.736));
+  container-type: inline-size; /* o prêmio usa cqw: ele encolhe junto com o baú em telas pequenas */
+  aspect-ratio: 530 / 720; /* o desenho do baú (530 × 490) mais 230 de folga em cima, para o prêmio flutuar sobre a tampa aberta */
 }
 .chest-glow,
 .chest-rays {
   position: absolute;
   left: 50%;
-  top: 62%;
+  top: 66.6%;
   border-radius: 50%;
   pointer-events: none;
 }
@@ -904,8 +907,8 @@ body::before {
   margin: -85% 0 0 -85%;
   background: radial-gradient(
     circle,
-    rgba(255, 236, 140, 0.9) 0,
-    rgba(255, 199, 87, 0.4) 30%,
+    rgba(255, 236, 140, 0.55) 0,
+    rgba(255, 199, 87, 0.25) 30%,
     transparent 62%
   );
   animation: glowpulse 2s ease-in-out infinite;
@@ -915,7 +918,7 @@ body::before {
   aspect-ratio: 1;
   margin: -115% 0 0 -115%;
   background: repeating-conic-gradient(
-    rgba(255, 230, 140, 0.4) 0 8deg,
+    rgba(255, 230, 140, 0.22) 0 8deg,
     transparent 8deg 20deg
   );
   -webkit-mask: radial-gradient(circle, #000 8%, transparent 62%);
@@ -933,28 +936,20 @@ body::before {
     transform: rotate(360deg);
   }
 }
+.chest-overlay.open .chest-glow {
+  animation-duration: 1.2s;
+  filter: brightness(1.25);
+}
 .chest-box {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 0 14px rgba(255, 214, 90, 0.75));
-  animation: chestbob 2.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 10px rgba(255, 214, 90, 0.4));
 }
-@keyframes chestbob {
-  50% {
-    transform: translateY(-5px);
-  }
-}
-.chest-box g,
-.chest-box ellipse,
-.chest-box polygon {
-  transform-box: fill-box;
-}
-/* fechadura tremendo */
+/* cadeado tremendo (cada peça gira em volta do próprio eixo, definido no desenho) */
 .chest-lock {
-  transform-origin: 50% 15%;
   animation: lockshake 1.3s ease-in-out infinite;
 }
 @keyframes lockshake {
@@ -965,93 +960,125 @@ body::before {
   }
   10%,
   30% {
-    transform: rotate(-12deg) translateX(-1.5px);
+    transform: rotate(-8deg);
   }
   20%,
   40% {
-    transform: rotate(12deg) translateX(1.5px);
+    transform: rotate(8deg);
   }
   47% {
-    transform: rotate(-6deg);
+    transform: rotate(-4deg);
   }
 }
-/* partes do baú: fechado x aberto */
-.chest-lid {
-  transform-origin: 50% 100%;
-  transition:
-    transform 0.45s ease-in,
-    opacity 0.2s 0.2s;
-}
+/* o que aparece só com o baú aberto: o fundo, a luz e a parte de dentro da tampa */
+.chest-inside,
 .chest-lid-in {
   opacity: 0;
-  transform-origin: 50% 100%;
-  transform: scaleY(0.1);
-  transition:
-    transform 0.6s 0.2s cubic-bezier(0.3, 1.6, 0.5, 1),
-    opacity 0.2s 0.2s;
 }
-.chest-beam,
-.chest-light {
+/* abrindo (a linha do tempo inteira dura cerca de 2 s; o estado final fica escrito sem animação,
+   então com "reduzir movimento" o baú já aparece aberto e certo):
+   0,00 s  o cadeado gira 45° para a esquerda
+   0,35 s  a argola sobe e o corpo do cadeado cai
+   0,75 s  a frente da tampa vira para trás, dobrando sobre a dobradiça
+   1,15 s  a parte de dentro da tampa sobe e fica aberta, em pé atrás do baú
+   1,35 s  o prêmio sai do baú */
+.chest-overlay.open .chest-lock {
+  transform: rotate(-45deg);
+  animation: lockturn 0.35s ease-out both;
+}
+.chest-overlay.open .lock-top {
   opacity: 0;
-  transition: opacity 0.4s 0.25s;
+  animation: lockup 0.55s 0.35s ease-in both;
+}
+.chest-overlay.open .lock-bot {
+  opacity: 0;
+  animation: lockdown 0.55s 0.35s ease-in both;
 }
 .chest-overlay.open .chest-lid {
-  transform: translateY(-14px) scaleY(0.12);
   opacity: 0;
+  transform: scaleY(0.04);
+  animation: lidfold 0.5s 0.75s ease-in both;
+}
+.chest-overlay.open .chest-inside {
+  opacity: 1;
+  transition: opacity 0.3s 0.85s;
 }
 .chest-overlay.open .chest-lid-in {
   opacity: 1;
-  transform: translateY(-20px) scaleY(0.62);
+  animation: lidrise 0.6s 1.15s cubic-bezier(0.3, 1.45, 0.5, 1) both;
 }
-.chest-overlay.open .chest-light {
-  opacity: 1;
-}
-.chest-overlay.open .chest-beam {
-  opacity: 0.85;
-  animation: beampulse 1.6s ease-in-out infinite alternate;
-}
-@keyframes beampulse {
+@keyframes lockturn {
   from {
-    opacity: 0.55;
+    transform: none;
   }
   to {
-    opacity: 0.95;
+    transform: rotate(-45deg);
   }
 }
-.chest-overlay.open .chest-lock {
-  opacity: 0;
-  animation: lockfall 0.6s ease-in both;
-}
-@keyframes lockfall {
+@keyframes lockup {
   from {
     opacity: 1;
     transform: none;
   }
   to {
     opacity: 0;
-    transform: translateY(46px) rotate(35deg);
+    transform: translate(-40px, -120px) rotate(-24deg);
   }
 }
-.chest-overlay.open .chest-glow {
-  animation-duration: 1.2s;
-  filter: brightness(1.25);
+@keyframes lockdown {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translate(40px, 120px) rotate(22deg);
+  }
+}
+@keyframes lidfold {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-14px) scaleY(0.72);
+  }
+  to {
+    opacity: 0;
+    transform: scaleY(0.04);
+  }
+}
+@keyframes lidrise {
+  from {
+    opacity: 0;
+    transform: scaleY(0.04);
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 /* prêmio sobe do baú */
 .chest-prize {
   position: absolute;
   left: 50%;
-  bottom: 64%;
+  bottom: 65%;
   width: 100%;
   transform: translateX(-50%);
   display: none;
   flex-direction: column;
   align-items: center;
   color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 20, 30, 0.6);
   z-index: 2;
 }
 .chest-overlay.open .chest-prize {
   display: flex;
-  animation: prizeup 0.8s 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  animation: prizeup 0.8s 1.35s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
 }
 @keyframes prizeup {
   from {
@@ -1061,18 +1088,36 @@ body::before {
 }
 .chest-prize b {
   font-size: 22px;
+  font-size: 7.3cqw;
 }
 .chest-prize small {
   color: #bfe9ee;
+  font-size: 16px;
+  font-size: 5.3cqw;
 }
 .chest-prize .ico {
   --s: 40px;
+  --s: 13.3cqw;
   width: 90px;
+  width: 30cqw;
   margin: 0 auto 8px;
+  margin: 0 auto 2.7cqw;
 }
-.prize-ico {
-  font-size: 58px;
-  line-height: 1.15;
+.prize-gems {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  gap: 1.7cqw;
+  margin-bottom: 6px;
+  margin-bottom: 2cqw;
+}
+.prize-gems .gem {
+  width: 30px;
+  height: 42px;
+  width: 10cqw;
+  height: 14cqw;
+  filter: drop-shadow(0 2px 4px rgba(0, 20, 30, 0.45));
 }
 .chest-hint {
   color: #d5eef1;
@@ -1081,6 +1126,15 @@ body::before {
 .chest-overlay.open .h-closed,
 .chest-overlay:not(.open) .h-open {
   display: none;
+}
+/* "toque para continuar" só aparece quando o toque já vale (depois da abertura) */
+.chest-overlay.open .h-open {
+  animation: hintin 0.4s 1.9s both;
+}
+@keyframes hintin {
+  from {
+    opacity: 0;
+  }
 }
 @keyframes hint {
   50% {

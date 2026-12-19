@@ -213,10 +213,7 @@ function draw(top) {
     app.querySelectorAll(".inv").forEach((e, i) => (e.scrollLeft = sx[i] || 0));
   S.shown = v;
   if (v === "auth") initGoogle();
-  if (v === "trail") {
-    if (!same) trailFocus(); // a trilha começa embaixo: leva até a etapa atual
-    trailFade();
-  }
+  if (v === "trail" && !same) trailFocus(); // a trilha começa embaixo: leva até a etapa atual
   if (idx >= 0) {
     // mantém o foco do teclado no mesmo elemento após redesenhar
     const el = items()[idx];

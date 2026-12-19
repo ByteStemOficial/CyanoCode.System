@@ -49,37 +49,65 @@ const comboHTML = () => {
 };
 const chestText = (c) =>
   c.type === "crystals" ? `+${c.amount} cristais` : `bloco ${c.block.name}`;
+// ===== Baú de frente: o cadeado treme; ao abrir ele gira e se parte, a tampa vira para trás e fica aberta, em pé =====
+// as peças (corpo, tampa, fecho, cadeado) são recortes da arte do baú em img/, todas do mesmo tamanho para encaixar.
+// Cada peça que gira fica dentro de dois <g> com translate: o eixo de giro fica no ponto certo em qualquer navegador.
+const CHEST_IMGS = ["body", "lid", "hasp", "lock-top", "lock-bot"].map((n) => `img/chest-${n}.webp`);
+// carrega as imagens antes de o baú aparecer (ele não surge peça por peça)
+setTimeout(() => CHEST_IMGS.forEach((u) => (new Image().src = u)), 300);
+const chestImg = (n, cls = "") =>
+  `<image${cls ? ` class="${cls}"` : ""} href="img/chest-${n}.webp" width="530" height="465"/>`;
+const chestPivot = (x, y, cls, inner) =>
+  `<g transform="translate(${x} ${y})"><g class="${cls}"><g transform="translate(${-x} ${-y})">${inner}</g></g></g>`;
+const chestSVG = () => `<svg class="chest-box" viewBox="0 -230 530 720" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="chWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b4220"/><stop offset="1" stop-color="#3d1c08"/></linearGradient>
+    <radialGradient id="chLight"><stop offset="0" stop-color="#fff6c0" stop-opacity=".95"/><stop offset="1" stop-color="#ffd25a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="265" cy="466" rx="238" ry="18" fill="#000" opacity=".3"/>
+  <g class="chest-inside"><path d="M28 218 62 142H468L502 218Z" fill="#3b1a06" stroke="#4a2007" stroke-width="5" stroke-linejoin="round"/><path d="M62 142H468" stroke="#ffc232" stroke-width="9" stroke-linecap="round"/><path d="M48 214 78 160H452L482 214Z" fill="#5e2d0e"/><ellipse cx="265" cy="190" rx="205" ry="36" fill="url(#chLight)"/></g>
+  ${chestPivot(
+    265,
+    142,
+    "chest-lid-in",
+    `<path d="M62 142 72 54Q74 38 90 38H440Q456 38 458 54L468 142Z" fill="url(#chWood)" stroke="#643004" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M92 84H438M90 106H440M88 126H442" stroke="#2e1405" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+    <path d="M100 78H250M100 100H300M98 120H200" stroke="#a5642f" stroke-opacity=".4" stroke-width="2" stroke-linecap="round"/>
+    <g fill="#e3ac3f" stroke="#643004" stroke-width="3" stroke-linejoin="round"><path d="M146 62 142 142H184L181 62Z"/><path d="M349 62 346 142H388L384 62Z"/><path d="M62 142 72 62H100L94 142Z"/><path d="M468 142 458 62H430L436 142Z"/></g>
+    <path d="M160 68 157 136M363 68 360 136" stroke="#fbe992" stroke-opacity=".75" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M70 72 72 54Q74 36 92 36H438Q456 36 458 54L460 72Z" fill="#e3ac3f" stroke="#643004" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M92 45H438" stroke="#fbe992" stroke-width="3.5" stroke-linecap="round" opacity=".85"/><path d="M74 66H456" stroke="#b0733a" stroke-width="4" stroke-linecap="round"/>
+    <rect x="236" y="62" width="58" height="26" rx="6" fill="#e3ac3f" stroke="#643004" stroke-width="3.5"/><rect x="254" y="70" width="22" height="9" rx="4.5" fill="#3b1a06"/><circle cx="246" cy="75" r="3.4" fill="#fbdd71"/><circle cx="284" cy="75" r="3.4" fill="#fbdd71"/>`,
+  )}
+  ${chestImg("body")}
+  ${chestPivot(265, 142, "chest-lid", chestImg("lid") + chestImg("hasp"))}
+  ${chestPivot(
+    262,
+    235,
+    "chest-lock",
+    chestPivot(262, 207, "lock-top", chestImg("lock-top")) + chestPivot(262, 280, "lock-bot", chestImg("lock-bot")),
+  )}
+</svg>`;
+
 // Baú em tela cheia: fica fechado (fechadura tremendo) até a pessoa tocar em qualquer lugar
 const chestHTML = (c) => {
   const prize =
     c.type === "crystals"
-      ? `<span class="prize-ico">${gem(levelOf(c.amount))}</span><b>+${c.amount} cristais</b>`
+      ? `<span class="prize-gems" aria-hidden="true">${split(c.amount)
+          .map(([k, q]) => gem(k).repeat(q))
+          .join("")}</span><b>+${c.amount} ${c.amount > 1 ? "cristais" : "cristal"}</b>`
       : `${cubeIcon(c.block)}<b>${esc(c.block.name)}</b><small>${c.type === "color" ? "Bloco de cor" : "Bloco de construção"}</small>`;
   return `<div class="chest-overlay${S.chestOpen ? " open" : ""}" role="button" tabindex="0" aria-label="Baú de 5 acertos. Toque para abrir." onclick="chestTap()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();chestTap()}">
     <p class="chest-title">BAÚ DE 5 ACERTOS!</p>
     <div class="chest-scene"><span class="chest-rays"></span><span class="chest-glow"></span>
       <div class="chest-prize">${prize}</div>
-      <svg class="chest-box" viewBox="0 -70 200 240" aria-hidden="true">
-        <defs><linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff6c0" stop-opacity=".8"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></linearGradient></defs>
-        <ellipse cx="100" cy="158" rx="78" ry="8" fill="rgba(0,0,0,.3)"/>
-        <g class="chest-inside"><rect x="31" y="40" width="138" height="52" fill="#f5b82e" stroke="#7a4a1a" stroke-width="3"/><rect x="41" y="44" width="118" height="46" fill="#4a260e"/><ellipse class="chest-light" cx="100" cy="84" rx="58" ry="9" fill="#fff6c0"/></g>
-        <g class="chest-lid">
-          <path d="M28 86V68C28 42 58 28 100 28S172 42 172 68V86Z" fill="#f5b82e" stroke="#7a4a1a" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M40 74V68C40 51 64 40 100 40S160 51 160 68V74Z" fill="#8b4a22" stroke="#7a4a1a" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M50 64Q56 48 96 46" fill="none" stroke="#b8672f" stroke-width="5" stroke-linecap="round"/>
-          <path d="M28 74H172" stroke="#7a4a1a" stroke-width="3"/>
-        </g>
-        <polygon class="chest-beam" points="42,86 158,86 146,-55 54,-55" fill="url(#beam)"/>
-        <rect x="28" y="84" width="144" height="70" rx="8" fill="#f5b82e" stroke="#7a4a1a" stroke-width="3"/>
-        <rect x="40" y="95" width="120" height="49" rx="3" fill="#b5682f" stroke="#7a4a1a" stroke-width="2.5"/>
-        <path d="M40 108H160M40 120H160M40 132H160" stroke="#8a4a1f" stroke-width="2.5"/><path d="M47 100H153" stroke="#d98c4a" stroke-width="2" stroke-linecap="round" opacity=".8"/>
-        <g class="chest-lock"><path d="M91 86V76a9 9 0 0 1 18 0V86" fill="none" stroke="#7a4a1a" stroke-width="8" stroke-linecap="round"/><path d="M91 86V76a9 9 0 0 1 18 0V86" fill="none" stroke="#ffe27a" stroke-width="3.5" stroke-linecap="round"/><rect x="86" y="84" width="28" height="26" rx="5" fill="#ffd23f" stroke="#7a4a1a" stroke-width="3"/><circle cx="100" cy="94" r="3.5" fill="#7a4a1a"/><rect x="98.5" y="96" width="3" height="8" rx="1.5" fill="#7a4a1a"/></g>
-      </svg>
+      ${chestSVG()}
     </div>
     <p class="chest-hint"><span class="h-closed">Toque em qualquer lugar para abrir</span><span class="h-open">Toque para continuar</span></p>
   </div>`;
 };
 // toque no baú: 1º abre, 2º fecha a tela do prêmio e as gemas ganhas voam para a moldura
+// (o 2º toque só vale depois da abertura terminar; com animações reduzidas o baú já abre pronto)
 function chestTap() {
   const o = document.querySelector(".chest-overlay");
   if (!o) return;
@@ -89,7 +117,7 @@ function chestTap() {
     o.classList.add("open");
     o.setAttribute("aria-label", "Baú aberto. Toque para continuar.");
     burst();
-  } else if (Date.now() - S.chestAt > 900) {
+  } else if (Date.now() - S.chestAt > (calmMotion() ? 500 : 2000)) {
     const ch = S.res && S.res.chest,
       gain = (S.pend || 0) + (ch && ch.type === "crystals" ? ch.amount : 0);
     S.pend = 0;
