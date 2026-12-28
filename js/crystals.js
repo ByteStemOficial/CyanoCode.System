@@ -193,8 +193,13 @@ const THEMES = {
   games: { icon: "games", pic: "gamepad" },
   videos: { icon: "circlePlay", pic: "play" },
   music: { icon: "music", pic: "note" },
-  space: { icon: "rocket", pic: "rocket" },
-  animals: { icon: "paw", pic: "paw" },
+  space: { icon: "rocket", pic: "rocket", many: "foguetes" },
+  animals: { icon: "paw", pic: "paw", many: "patinhas" },
+  dinos: { icon: "dino", pic: "dino", many: "dinossauros" },
+  building: { icon: "crane", pic: "crane", many: "guindastes" },
+  trains: { icon: "train", pic: "train", many: "trens" },
+  sports: { icon: "trophy", pic: "ball", many: "bolas" },
+  nature: { icon: "leaf", pic: "tree", many: "árvores" },
 };
 const theme = () => THEMES[S.u && S.u.theme_main] || null;
 const themeIc = (fallback) => ic(theme() ? theme().icon : fallback);

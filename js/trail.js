@@ -25,8 +25,8 @@ const SUBJECTS = ["Matemática", "Inglês", "Ciências"];
 
 // ===== Motor de interesses =====
 // Cada atividade pertence a uma metodologia:
-//   games = jogos (montar frase, contas, memória) · art = desenho/visual (ligar, montar palavra)
-//   music = sonoras (ouvir e escolher) · learn = teoria (cartão) · quiz = perguntas (neutras)
+//   games = jogos (montar frase, contas, memória) · art = desenho/visual (traçar, ligar, montar palavra)
+//   music = sonoras (ouvir e escolher, repetir ritmo) · learn = teoria (cartão) · quiz = perguntas (neutras)
 // Peso de cada atividade na hora de montar a etapa:
 //   sem nenhuma preferência marcada  → base (1.0) para todas
 //   metodologia que a pessoa marcou   → pref  (2.0)
@@ -44,6 +44,8 @@ const METHOD_OF = {
   match: "art",
   spell: "art",
   listen: "music",
+  draw: "art",
+  rhythm: "music",
 };
 const picked = () =>
   new Set(

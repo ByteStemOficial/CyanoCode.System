@@ -108,6 +108,11 @@ Object.assign(PICS, {
 // contas usam os desenhos do tema principal
 const themed = (a) =>
   a.type === "math" && theme() ? { ...a.c, img: theme().pic } : a.c;
+// o tema de hiperfoco também dá o contexto da conta ("Hoje com trens")
+const themeLine = (a) =>
+  a.type === "math" && theme() && theme().many
+    ? `<p class="theme-line">${pic(theme().pic)}<span>Hoje com ${theme().many}</span></p>`
+    : "";
 
 const pic = (k) =>
   PICS[k]
@@ -168,6 +173,9 @@ function resetExercise() {
     tries: 0,
     hint: "",
     busy: false,
+    strokes: [], // traços do desenho
+    drawn: false,
+    beats: [], // batidas tocadas pela pessoa
   };
 }
 const INSTR = {
@@ -181,6 +189,8 @@ const INSTR = {
   listen: "Ouça e escolha.",
   build: "Monte a conta com as peças.",
   group: "Divida em grupos iguais.",
+  draw: "Desenhe por cima do guia.",
+  rhythm: "Ouça e repita o ritmo.",
 };
 const instruction = (a) =>
   INSTR[a.type === "math" ? a.c.mode : a.type] || "Resolva.";
@@ -255,6 +265,9 @@ function answerValue() {
       : null;
   if (a.type === "memory")
     return g.found.length === c.cards.length / 2 ? g.found : null;
+  if (a.type === "draw") return g.drawn ? true : null;
+  if (a.type === "rhythm")
+    return g.beats.length === c.pattern.length ? g.beats : null;
   if (c.mode === "group")
     return g.groups.reduce((x, y) => x + y, 0) === c.total ? g.groups : null;
   return g.picked.length === 5 ? g.picked.map((i) => c.pieces[i]) : null;
@@ -410,6 +423,20 @@ function restView() {
   <div class="actbar"><button class="btn" onclick="nextStep()">Continuar</button></div>`;
 }
 
+// passo a passo, só para quem escolheu "Mais texto"
+const HOWTO = {
+  learn: "Leia o cartão. Quando terminar, toque em Entendi.",
+  quiz: "Leia a pergunta, toque em uma resposta e depois em Verificar.",
+  gap: "Falta um pedaço na frase. Toque na opção que completa e depois em Verificar.",
+  sentence: "Toque nas peças na ordem da frase. Toque em uma peça usada para devolver.",
+  match: "Toque em uma palavra e depois no desenho que combina com ela.",
+  memory: "Vire duas cartas por vez. Quando combinam, ficam abertas.",
+  spell: "Toque nas letras na ordem do nome do desenho.",
+  listen: "Toque em Ouvir quantas vezes quiser e escolha a resposta.",
+  math: "Siga as peças ou os grupos até a conta ficar completa e toque em Verificar.",
+  draw: "Passe o dedo ou o mouse por cima de todo o desenho claro.",
+  rhythm: "Toque em Ouvir o ritmo e depois repita nos dois tambores, na mesma ordem.",
+};
 // moldura de cristais no topo, instrução sempre abaixo dela, botão principal sempre no rodapé
 function actView() {
   const l = S.les,
@@ -429,8 +456,9 @@ function actView() {
   <p class="tag mt-s">${esc(a.subject.toUpperCase())}${l.practice ? " · REVISÃO" : ""}</p>
   <div class="balls" role="img" aria-label="Exercício ${l.i + 1} de ${n}">${l.items.map((_, i) => `<i class="${i < l.i || (i === l.i && r) ? "on" : i === l.i ? "now" : ""}"></i>`).join("")}</div>
   <div class="instr"><button class="say" aria-label="Ouvir a instrução" onclick="speakInstruction()">${SPEAKER}</button><h2>${instruction(a)}</h2></div>
+  <p class="sub howto">${HOWTO[a.type] || ""}</p>
   ${(l.vids || [0]).includes(l.i) ? videoHTML(l.video) : ""}
-  <div class="game">${body}</div>${err()}${feedback}${comboHTML()}
+  <div class="game">${themeLine(a)}${body}</div>${err()}${feedback}${comboHTML()}
   ${r && r.chest && !S.chestDone ? chestHTML(r.chest) : ""}
   <div class="actbar">${
     r

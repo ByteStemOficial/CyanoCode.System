@@ -149,7 +149,3 @@ const videoHTML = (v) => {
     <a class="link" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.yt)}" target="_blank" rel="noopener noreferrer">Não abriu? Ver no YouTube</a>
     <button class="link" onclick="S.vidOpen=false;draw()">Fechar vídeo</button>`;
 };
-
-// interruptor com texto (não depende só de cor)
-const sw = (k, label, sub, on) =>
-  `<div class="setrow"><div><b>${label}</b><small class="sub">${sub}</small></div><button class="switch ${on ? "on" : ""}" role="switch" aria-checked="${on}" aria-label="${label}" onclick="setSet('${k}',${!on})"><i></i><span>${on ? "Ligado" : "Desligado"}</span></button></div>`;

@@ -30,14 +30,20 @@ $AVATAR = ['skin' => 6, 'hair' => 7, 'hairColor' => 8, 'eyes' => 5, 'eyeColor' =
 $UPGRADES = ['maxh' => ['price' => 20, 'max' => 8], 'area' => ['price' => 20, 'max' => 12]];
 
 // Interesses (tag => rótulo) – fonte única, enviada ao front
-$INTERESTS = ['games'=>'Jogos','videos'=>'Vídeos','music'=>'Música','space'=>'Espaço','animals'=>'Animais','sports'=>'Esportes','art'=>'Arte e desenho','nature'=>'Natureza'];
+// Metodologias (como a pessoa prefere aprender) e temas de hiperfoco (o que aparece nos exemplos)
+$METHODS = ['games'=>'Minigames','videos'=>'Vídeos','music'=>'Música','art'=>'Desenho'];
+$THEMES = ['dinos'=>'Dinossauros','building'=>'Construção','trains'=>'Trens','space'=>'Espaço','animals'=>'Animais','sports'=>'Esportes','nature'=>'Natureza'];
+$INTERESTS = $METHODS + $THEMES;
+$NEURO = ['adhd', 'autism', 'dyslexia', 'dyscalculia', 'other'];
 
 // Configurações de acessibilidade/preferências aceitas (chave => 'bool' ou lista de valores válidos)
-$SETTINGS = ['reducedMotion' => 'bool', 'sound' => 'bool', 'textSize' => ['m', 'g'], 'sessionLength' => ['short', 'medium', 'long']];
+$SETTINGS = ['reducedMotion' => 'bool', 'sound' => 'bool', 'textSize' => ['m', 'g', 'gg'], 'sessionLength' => ['short', 'medium', 'long'],
+  'theme' => ['light', 'dark'], 'density' => ['img', 'mix', 'text']];
 
 // Cria e atualiza o banco só quando necessário (antes isso era conferido a cada requisição).
 if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 9) require __DIR__ . '/lib/migrations.php';
 if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 10) require __DIR__ . '/lib/content.php';
+if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 11) require __DIR__ . '/lib/content2.php';
 
 function out($d, $code = 200) { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 function q($sql, $p = []) { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
@@ -169,7 +175,7 @@ if ($a === 'google') {
   login($u['id']); out(['ok' => 1]);
 }
 if ($a === 'logout') { session_destroy(); out(['ok' => 1]); }
-if ($a === 'meta') out(['interests' => $INTERESTS, 'googleClientId' => $GCID]);
+if ($a === 'meta') out(['interests' => $INTERESTS, 'methods' => array_keys($METHODS), 'themes' => array_keys($THEMES), 'googleClientId' => $GCID]);
 
 $acct = acct();
 if (!$acct) out(['error' => 'auth'], 401);
@@ -318,7 +324,7 @@ $S = state($pid);
 if ($a === 'interests') {
   $t = array_values(array_intersect(array_keys($INTERESTS), (array) ($in['tags'] ?? [])));
   $m = $in['main'] ?? null; // tema principal: um só, e precisa estar entre os escolhidos
-  if (!is_string($m) || !in_array($m, $t, true)) $m = count($t) === 1 ? $t[0] : null;
+  if (!is_string($m) || !in_array($m, $t, true) || !isset($THEMES[$m])) $m = array_values(array_intersect($t, array_keys($THEMES)))[0] ?? null;
   q("UPDATE users SET tags=?,theme_main=? WHERE id=?", [json_encode($t), $m, $uid]); out(['ok' => 1]);
 }
 
@@ -330,7 +336,19 @@ if ($a === 'settings') {
     if ($rule === 'bool' ? !is_bool($v) : !in_array($v, $rule, true)) out(['error' => 'Configuração inválida.'], 422);
     $cur[$k] = $v;
   }
+  // neurodivergência: opcional, só o que a pessoa marcar; lista vazia apaga
+  if (array_key_exists('neuro', $new)) {
+    if (!is_array($new['neuro'])) out(['error' => 'Configuração inválida.'], 422);
+    $cur['neuro'] = array_values(array_intersect($NEURO, $new['neuro']));
+    if (!$cur['neuro']) unset($cur['neuro']);
+  }
   q("UPDATE users SET settings=? WHERE id=?", [json_encode($cur), $uid]); out(['ok' => 1]);
+}
+
+if ($a === 'profile') {
+  $n = trim((string) ($in['name'] ?? ''));
+  if ($n === '' || mb_strlen($n) > 40) out(['error' => 'Digite o nome (até 40 letras).'], 422);
+  q("UPDATE users SET name=? WHERE id=?", [$n, $uid]); out(['ok' => 1]);
 }
 
 if ($a === 'avatar') {
