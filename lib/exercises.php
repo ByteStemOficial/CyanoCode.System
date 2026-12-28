@@ -11,10 +11,14 @@ defined('CYANO') or exit; // não pode ser aberto direto
 //  memory   {pairs: [[palavra, imagem]] 2 a 4 → 4 a 8 cartas}
 //  spell    {img, word}
 //  listen   {say, options[] (palavras ou imagens), answer}
+//  draw     {text, shape}  (traçar um número, letra ou forma por cima do guia)
+//  rhythm   {text, pattern[] de 0 (grave) e 1 (agudo), 2 a 6 batidas}
 //  math     {mode:'build', a, op, b, img}  ou  {mode:'group', total, groups, img}
 // Opcionais em todos: hint (dica), audio (arquivo de áudio; sem ele o aparelho lê o texto),
 // lang ('pt-BR' ou 'en-US': idioma da voz; padrão en-US).
 // "imagem" é o nome de um desenho do app (cat, apple...) ou o caminho de um arquivo.
+// formas que o aparelho sabe desenhar como guia (mesma lista de js/methods.js)
+const DRAW_SHAPES = ['1','2','4','7','A','L','T','V','triangle','square','circle','house','sun'];
 function mathResult($c) {
   $a = $c['a']; $b = $c['b'];
   return $c['op'] === '+' ? $a + $b : ($c['op'] === '-' ? $a - $b : ($c['op'] === '×' ? $a * $b : intdiv($a, $b)));
@@ -52,6 +56,15 @@ function cleanContent($type, $c) {
       $o['pairs'] = $pairs($c['pairs'] ?? null);
       if (!$o['pairs']) return null;
       break;
+    case 'draw':
+      $o = ['text' => $str($c['text'] ?? ''), 'shape' => $str($c['shape'] ?? '')];
+      if ($o['text'] === '' || !in_array($o['shape'], DRAW_SHAPES, true)) return null;
+      break;
+    case 'rhythm':
+      $p = is_array($c['pattern'] ?? null) ? array_values($c['pattern']) : [];
+      if (count($p) < 2 || count($p) > 6 || array_filter($p, fn($x) => $x !== 0 && $x !== 1)) return null;
+      $o = ['text' => $str($c['text'] ?? '') ?: 'Repita o ritmo.', 'pattern' => $p];
+      break;
     case 'spell':
       $o = ['img' => $str($c['img'] ?? ''), 'word' => mb_strtolower($str($c['word'] ?? ''))];
       if ($o['img'] === '' || mb_strlen($o['word']) < 2 || mb_strlen($o['word']) > 10) return null;
@@ -87,6 +100,8 @@ function exerciseView($type, $c) {
   if (isset($c['lang'])) $v['lang'] = $c['lang'];
   switch ($type) {
     case 'learn': return $v + ['title' => $c['title'], 'text' => $c['text'], 'img' => $c['img'] ?? '', 'say' => $c['say'] ?? ''];
+    case 'draw': return $v + ['text' => $c['text'], 'shape' => $c['shape']];
+    case 'rhythm': return $v + ['text' => $c['text'], 'pattern' => $c['pattern']];
     case 'quiz': return $v + ['q' => $c['q'], 'options' => $c['options']];
     case 'gap': return $v + ['text' => $c['text'], 'options' => $c['options']];
     case 'listen': return $v + ['say' => $c['say'], 'options' => $c['options']];
@@ -116,6 +131,9 @@ function checkExercise($type, $c, $ans) {
   $hint = $c['hint'] ?? null;
   switch ($type) {
     case 'learn': return [$ans === true, [], null];
+    // o traço é conferido no aparelho (js/methods.js): o servidor só registra que foi concluído
+    case 'draw': return [$ans === true, [], $hint ?? 'Passe o dedo por cima de todo o desenho claro.'];
+    case 'rhythm': return [...$wrongAt($c['pattern']), $hint ?? 'Toque em "Ouvir o ritmo" e olhe qual tambor acende.'];
     case 'quiz': case 'gap': case 'listen':
       $ok = $ans === $c['answer'];
       return [$ok, $ok ? [] : [$ans], $hint ?? 'A resposta começa com "' . mb_substr($c['options'][$c['answer']], 0, 1) . '".'];

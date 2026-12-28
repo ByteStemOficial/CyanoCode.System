@@ -199,21 +199,14 @@ html.big #app {
   width: 26px;
   height: 26px;
 }
-#nav .on {
-  color: var(--cyd);
-  background: var(--soft);
+#nav button {
+  border: 2px solid transparent;
+  border-radius: 12px;
 }
-/* aba atual: além da cor, uma barrinha indicadora */
-#nav button.on:after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 50%;
-  width: 22px;
-  height: 4px;
-  margin-left: -11px;
-  border-radius: 4px;
-  background: var(--cyd);
+#nav button.on {
+  color: #11709f;
+  background: #ddf4ff;
+  border-color: #84d8ff;
 }
 
 /* ===== trilha: botões 3D táteis, superfície limpa ===== */
@@ -952,12 +945,6 @@ html.big #app {
 }
 
 /* ===== ateliê: seleção, lixeira e desfazer ===== */
-.blk.sel .f {
-  box-shadow:
-    inset 0 0 0 3px var(--gold),
-    inset 0 0 0 5px var(--ink);
-  filter: brightness(1.2);
-}
 .actionrow {
   display: flex;
   align-items: center;
@@ -1078,14 +1065,6 @@ button.pill {
     width: 100%;
     padding: 10px 16px;
     font-size: 16px;
-  }
-  /* aba atual: barrinha na lateral */
-  #nav button.on:after {
-    top: 50%;
-    left: 0;
-    width: 4px;
-    height: 26px;
-    margin: -13px 0 0 0;
   }
   #app {
     max-width: 600px;
