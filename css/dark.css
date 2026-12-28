@@ -10,37 +10,165 @@ html.dark {
   --sun: #4a3c14;
   --surface: #132a35;
 }
-.dark :is(input, .btn.alt, .chip, .pill, .tabs button, .prod, .opt, .tools, .inv button, .vcard, .setrow,
-  .switch, .icard, .piece, .tile, .group, .say, .listen, .card-m.up, .panel, .pf-side, .pf-head,
-  .meter, .start, .pad, .drum, .pop .btn.alt, .btn:disabled, .prod button.poor) { background: var(--surface); }
-.dark .start:after { background: var(--surface); }
-.dark :is(.chip.on, .tabs .on, .icard.on, .switch.on, .opt.sel, .tile.sel, .inv .on, .tools .on, .drum.lit, .drum:active) { background: var(--soft); }
-.dark .trail-sticky, .dark .shop-top { background: rgba(12, 29, 38, 0.94); }
-.dark .trail-sticky:after { background: linear-gradient(180deg, rgba(12, 29, 38, 0.8), rgba(12, 29, 38, 0)); }
+.dark
+  :is(
+    input,
+    .btn.alt,
+    .chip,
+    .pill,
+    .tabs button,
+    .prod,
+    .opt,
+    .tools,
+    .inv button,
+    .vcard,
+    .setrow,
+    .switch,
+    .icard,
+    .piece,
+    .tile,
+    .group,
+    .say,
+    .listen,
+    .card-m.up,
+    .panel,
+    .pf-side,
+    .pf-head,
+    .meter,
+    .start,
+    .pad,
+    .drum,
+    .pop .btn.alt,
+    .btn:disabled,
+    .prod button.poor
+  ) {
+  background: var(--surface);
+}
+.dark .start:after {
+  background: var(--surface);
+}
+.dark
+  :is(
+    .chip.on,
+    .tabs .on,
+    .icard.on,
+    .switch.on,
+    .opt.sel,
+    .tile.sel,
+    .inv .on,
+    .tools .on,
+    .drum.lit,
+    .drum:active
+  ) {
+  background: var(--soft);
+}
+.dark .trail-sticky,
+.dark .shop-top {
+  background: rgba(12, 29, 38, 0.94);
+}
+.dark .trail-sticky:after {
+  background: linear-gradient(
+    180deg,
+    rgba(12, 29, 38, 0.8),
+    rgba(12, 29, 38, 0)
+  );
+}
 /* fundos claros e fortes mantêm texto escuro */
-.dark :is(.btn:not(.alt):not(:disabled), .prod button:not(.poor), .pop .btn.go, .xp, .node-btn.cur, .vcard .vplay) { color: #06222b; }
-.dark .pop { color: #06222b; }
-.dark .pop .btn.alt { color: var(--cyd); }
-.dark .unit { background: #0f6c77; }
-.dark .unit:not(.done) { background: #2b5563; }
-.dark .path .node-btn.lock { background: #24404b; --sh: #172e37; color: #93adb7; }
-.dark .path .node-btn.dn { background: #00828f; color: #fff; }
-.dark .seal, .dark .path .node-btn .seal { background: var(--surface); }
-.dark :is(.opt.ok, .piece.ok, .tile.ok, .card-m.ok) { background: #15452a; }
-.dark :is(.opt.soft, .piece.soft, .tile.soft, .group.soft) { background: var(--sun); }
-.dark .badge { color: #ffe3a3; background: var(--sun); }
-.dark .err { color: #ffb4ab; }
-.dark .pill.trash { background: #d6303a; color: #fff; }
-.dark .stage { background: #16404b; }
-.dark .pad .guide { stroke: #2b5563; }
-.dark .pad .stroke { stroke: #4fd8e4; }
-.dark .icheck:not(.off) .ic { color: #06222b; }
-.dark .icheck.off { background: var(--surface); }
-.dark .tw-num, .dark .tw-num b, .dark .tw-num .ic { color: #0f2a3a; }
-.dark .gem .slot-empty { fill: #0a171e; stroke: #2b5563; stroke-width: 1; }
-.dark .tw-btn.quiet { background: #fff; }
-.dark .pic { filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.55)); }
-.dark .tw-chip { color: #0f2a3a; }
-.dark .tw-chip .ic { color: #0f2a3a; }
-.dark .start { color: #ffd66b; }
-.dark #nav button.on { color: #49c0f8; background: #202f36; border-color: #3f85a7; }
+.dark
+  :is(
+    .btn:not(.alt):not(:disabled),
+    .prod button:not(.poor),
+    .pop .btn.go,
+    .xp,
+    .node-btn.cur,
+    .vcard .vplay
+  ) {
+  color: #06222b;
+}
+.dark .pop {
+  color: #06222b;
+}
+.dark .pop .btn.alt {
+  color: var(--cyd);
+}
+.dark .unit {
+  background: #0f6c77;
+}
+.dark .unit:not(.done) {
+  background: #2b5563;
+}
+.dark .path .node-btn.lock {
+  background: #24404b;
+  --sh: #172e37;
+  color: #93adb7;
+}
+.dark .path .node-btn.dn {
+  background: #00828f;
+  color: #fff;
+}
+.dark .seal,
+.dark .path .node-btn .seal {
+  background: var(--surface);
+}
+.dark :is(.opt.ok, .piece.ok, .tile.ok, .card-m.ok) {
+  background: #15452a;
+}
+.dark :is(.opt.soft, .piece.soft, .tile.soft, .group.soft) {
+  background: var(--sun);
+}
+.dark .badge {
+  color: #ffe3a3;
+  background: var(--sun);
+}
+.dark .err {
+  color: #ffb4ab;
+}
+.dark .pill.trash {
+  background: #d6303a;
+  color: #fff;
+}
+.dark .stage {
+  background: #16404b;
+}
+.dark .pad .guide {
+  stroke: #2b5563;
+}
+.dark .pad .stroke {
+  stroke: #4fd8e4;
+}
+.dark .icheck:not(.off) .ic {
+  color: #06222b;
+}
+.dark .icheck.off {
+  background: var(--surface);
+}
+.dark .tw-num,
+.dark .tw-num b,
+.dark .tw-num .ic {
+  color: #0f2a3a;
+}
+.dark .gem .slot-empty {
+  fill: #0a171e;
+  stroke: #2b5563;
+  stroke-width: 1;
+}
+.dark .tw-btn.quiet {
+  background: #fff;
+}
+.dark .pic {
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.55));
+}
+.dark .tw-chip {
+  color: #0f2a3a;
+}
+.dark .tw-chip .ic {
+  color: #0f2a3a;
+}
+.dark .start {
+  color: #ffd66b;
+}
+.dark #nav button.on {
+  color: #49c0f8;
+  background: #202f36;
+  border-color: #3f85a7;
+}
