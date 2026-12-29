@@ -17,7 +17,9 @@
   box-shadow: none;
   pointer-events: none;
 }
-.selbox .f:after { display: none; }
+.selbox .f:after {
+  display: none;
+}
 
 /* lixeira: só o ícone, branco sobre vermelho */
 .pill.trash {

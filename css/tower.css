@@ -456,11 +456,13 @@
   }
 }
 
-
-
 /* ===== a torre ocupa a tela toda, até o menu; os botões ficam por cima, embaixo ===== */
-html.big { --z: 1.12; }
-html.huge { --z: 1.25; }
+html.big {
+  --z: 1.12;
+}
+html.huge {
+  --z: 1.25;
+}
 #app[data-view="tower"] {
   position: relative;
   max-width: none;
@@ -478,10 +480,18 @@ html.huge { --z: 1.25; }
   border-radius: 0;
 }
 /* a entrada de tela usa transform, que tiraria as camadas do lugar */
-#app[data-view="tower"] > * { animation: none; }
-.tw-hud { top: max(12px, env(safe-area-inset-top)); }
-.tw-scene .tw-stack { bottom: var(--ground, 120px); }
-.tw-scene .tw-ground { bottom: calc(var(--ground, 120px) - 8px); }
+#app[data-view="tower"] > * {
+  animation: none;
+}
+.tw-hud {
+  top: max(12px, env(safe-area-inset-top));
+}
+.tw-scene .tw-stack {
+  bottom: var(--ground, 120px);
+}
+.tw-scene .tw-ground {
+  bottom: calc(var(--ground, 120px) - 8px);
+}
 .tw-dock {
   position: absolute;
   left: 50%;
@@ -490,7 +500,11 @@ html.huge { --z: 1.25; }
   width: min(560px, 100% - 28px);
   transform: translateX(-50%);
 }
-.tw-act { display: flex; flex-wrap: wrap; gap: 12px; }
+.tw-act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 /* botões no mesmo estilo dos botões das atividades: altos, com base e brilho, afundam ao tocar */
 .tw-btn {
   --sh: #00727d;
@@ -512,7 +526,9 @@ html.huge { --z: 1.25; }
   font-weight: 700;
   box-shadow: 0 8px 0 var(--sh);
   margin-bottom: 8px;
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.14s ease;
 }
 .tw-btn:before {
   content: "";
@@ -526,11 +542,26 @@ html.huge { --z: 1.25; }
   background: rgba(255, 255, 255, 0.25);
   pointer-events: none;
 }
-.tw-btn.go { --sh: var(--amberd); background: var(--amber); }
-.tw-btn.quiet { --sh: #b7dde2; background: #fff; color: #00626c; }
-.tw-btn:active { transform: translateY(8px); box-shadow: 0 0 0 var(--sh); }
+.tw-btn.go {
+  --sh: var(--amberd);
+  background: var(--amber);
+}
+.tw-btn.quiet {
+  --sh: #b7dde2;
+  background: #fff;
+  color: #00626c;
+}
+.tw-btn:active {
+  transform: translateY(8px);
+  box-shadow: 0 0 0 var(--sh);
+}
 /* contorno escuro só na gema, para nenhuma cor sumir no botão */
-.tw-btn .gem polygon:first-child { stroke: #06222b; stroke-width: 1.6; }
+.tw-btn .gem polygon:first-child {
+  stroke: #06222b;
+  stroke-width: 1.6;
+}
 @media (min-width: 1000px) {
-  #app[data-view="tower"] { height: calc(100dvh / var(--z, 1)); }
+  #app[data-view="tower"] {
+    height: calc(100dvh / var(--z, 1));
+  }
 }
