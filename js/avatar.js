@@ -151,11 +151,3 @@ const setAv = (k, i) => {
   S.av[k] = i;
   draw();
 };
-async function saveAvatar() {
-  const r = await api("avatar", { avatar: S.av });
-  if (r.error) {
-    S.err = r.error;
-    return draw();
-  }
-  go("settings");
-}

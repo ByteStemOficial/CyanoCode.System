@@ -156,57 +156,5 @@ async function delAccount() {
   go("auth");
 }
 
-const pick = (k) => {
-  S.sel.has(k) ? S.sel.delete(k) : S.sel.add(k);
-  draw();
-};
-// vai para outra pergunta (foco no título, para quem usa leitor de tela ou teclado)
-const intTo = (n) => {
-  S.istep = n;
-  S.err = "";
-  draw(true);
-  const h = app.querySelector("h1,h2");
-  if (h) {
-    h.tabIndex = -1;
-    h.focus({ preventScroll: true });
-  }
-};
-const intNext = () => {
-  if (S.istep === 0) {
-    S.intSkip = false;
-    if (S.sel.size > 1) {
-      if (!S.sel.has(S.main)) S.main = null;
-      return intTo(1);
-    }
-    S.main = [...S.sel][0] || null; // 0 ou 1 interesse: não precisa escolher o principal
-    return intTo(2);
-  }
-  if (!S.main) {
-    S.err = "Escolha um para continuar.";
-    return draw();
-  }
-  intTo(2);
-};
-const intSkip = () => {
-  S.intSkip = true;
-  intTo(2);
-};
-const intBack = () =>
-  intTo(S.istep === 2 && S.sel.size > 1 && !S.intSkip ? 1 : 0);
-async function intSave() {
-  if (!S.intSkip) {
-    const r = await api("interests", { tags: [...S.sel], main: S.main });
-    if (r.error) {
-      S.err = r.error;
-      return draw();
-    }
-  }
-  const r2 = await api("settings", { settings: { sessionLength: S.len } });
-  if (r2.error) {
-    S.err = r2.error;
-    return draw();
-  }
-  S.err = "";
-  go("trail");
-}
 // As lições (lessonDone, pathOf, start, nextStep, finish) e o motor de interesses ficam em js/trail.js.
+// Ajustes e perguntas iniciais ficam em js/settings.js.

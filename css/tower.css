@@ -456,69 +456,81 @@
   }
 }
 
-/* ações: só recolher (com o prêmio ao lado) e, quando há andar pronto, colocar */
-.tw-act {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 14px;
-  align-items: stretch;
+
+
+/* ===== a torre ocupa a tela toda, até o menu; os botões ficam por cima, embaixo ===== */
+html.big { --z: 1.12; }
+html.huge { --z: 1.25; }
+#app[data-view="tower"] {
+  position: relative;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  height: calc((100dvh - 78px - env(safe-area-inset-bottom)) / var(--z, 1));
+  overflow: hidden;
 }
-.tw-act .btn {
-  margin-top: 0;
+#app[data-view="tower"] > .tw-scene {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  border-radius: 0;
 }
-.tw-build {
-  grid-column: 1 / -1;
+/* a entrada de tela usa transform, que tiraria as camadas do lugar */
+#app[data-view="tower"] > * { animation: none; }
+.tw-hud { top: max(12px, env(safe-area-inset-top)); }
+.tw-scene .tw-stack { bottom: var(--ground, 120px); }
+.tw-scene .tw-ground { bottom: calc(var(--ground, 120px) - 8px); }
+.tw-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 4;
+  width: min(560px, 100% - 28px);
+  transform: translateX(-50%);
 }
-.tw-build small {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-}
-.tw-collect {
+.tw-act { display: flex; flex-wrap: wrap; gap: 12px; }
+/* botões no mesmo estilo dos botões das atividades: altos, com base e brilho, afundam ao tocar */
+.tw-btn {
+  --sh: #00727d;
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 200px;
+  min-height: 72px;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-}
-.tw-pay {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 22px;
+  gap: 4px 12px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--cy);
+  color: #06222b;
+  font-size: 18px;
   font-weight: 700;
+  box-shadow: 0 8px 0 var(--sh);
+  margin-bottom: 8px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
-.tw-next {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 8px;
-  border-radius: 18px;
-  background: #fff;
-  border: 1.5px solid var(--line);
-  text-align: center;
+.tw-btn:before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 6px;
+  height: 24%;
+  z-index: -1;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.25);
+  pointer-events: none;
 }
-.tw-next small {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--mut);
-  font-weight: 600;
-}
-.tw-blk {
-  display: inline-flex;
-  align-items: center;
-  color: var(--amberd);
-}
-.tw-blk .ic {
-  width: 16px;
-  height: 16px;
-}
-.tw-msg {
-  margin-top: 14px;
-  text-align: center;
-  font-weight: 700;
+.tw-btn.go { --sh: var(--amberd); background: var(--amber); }
+.tw-btn.quiet { --sh: #b7dde2; background: #fff; color: #00626c; }
+.tw-btn:active { transform: translateY(8px); box-shadow: 0 0 0 var(--sh); }
+/* contorno escuro só na gema, para nenhuma cor sumir no botão */
+.tw-btn .gem polygon:first-child { stroke: #06222b; stroke-width: 1.6; }
+@media (min-width: 1000px) {
+  #app[data-view="tower"] { height: calc(100dvh / var(--z, 1)); }
 }

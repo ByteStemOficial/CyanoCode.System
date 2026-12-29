@@ -41,12 +41,28 @@ const resetLocal = () => {
   S.feed = null;
 };
 
-// aplica as preferências do perfil (animações reduzidas, texto maior)
+// aplica as preferências do perfil (tema, letra, densidade, animações)
+// uma cópia fica no aparelho para a abertura já vir no tema certo; o servidor continua sendo a fonte
+const PREFS_KEY = "cy_prefs";
 const applyPrefs = (st = {}) => {
   const h = document.documentElement.classList;
   h.toggle("calm", !!st.reducedMotion);
   h.toggle("big", st.textSize === "g");
+  h.toggle("huge", st.textSize === "gg");
+  h.toggle("dark", st.theme === "dark");
+  h.toggle("dens-img", st.density === "img");
+  h.toggle("dens-text", st.density === "text");
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", st.theme === "dark" ? "#0c1d26" : "#00b8c8");
+  try {
+    const { reducedMotion, textSize, theme, density } = st;
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ reducedMotion, textSize, theme, density }));
+  } catch (e) {}
 };
+try {
+  applyPrefs(JSON.parse(localStorage.getItem(PREFS_KEY)) || {});
+} catch (e) {}
 
 // tela de abertura: some quando a primeira tela está pronta
 const hideSplash = () => {
@@ -124,11 +140,15 @@ const prep = (v) => {
   if (v === "interests") {
     S.sel = new Set(S.u.tags);
     S.main = S.u.theme_main || null;
-    S.len = (S.u.settings || {}).sessionLength || "medium";
+    S.neuro = [...((S.u.settings || {}).neuro || [])];
+    S.neuroApply = false;
     S.istep = 0;
-    S.intSkip = false;
   }
-  if (v === "avatar") S.av = { ...AV0, ...S.u.avatar };
+  if (v === "settings") {
+    S.av = { ...AV0, ...S.u.avatar };
+    S.nameDraft = null;
+    S.saved = "";
+  }
 };
 async function go(v) {
   S.err = "";
@@ -146,7 +166,7 @@ async function go(v) {
     S.cfg &&
     VIEWS[v] &&
     (v !== "trail" || S.feed) &&
-    !["act", "reward", "setup", "auth", "interests", "avatar"].includes(from);
+    !["act", "reward", "setup", "auth", "interests"].includes(from);
   if (warm) {
     prep(v);
     draw();

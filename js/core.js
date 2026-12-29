@@ -45,8 +45,8 @@ const S = {
   tw: null, // Torre
   twMsg: "", // resultado da última escolha na Torre
   twAsk: false, // confirmação para usar cristais
-  istep: 0, // tela atual das preferências (0 interesses, 1 tema principal, 2 duração)
+  istep: 0, // pergunta inicial atual (0 metodologia, 1 conforto, 2 temas, 3 neurodivergência)
   main: null, // tema principal escolhido
-  len: "medium", // duração escolhida
-  intSkip: false, // pulou a escolha de interesses
+  tab: "config", // aba dos Ajustes
+  neuro: [], // respostas da 4ª pergunta
 };
