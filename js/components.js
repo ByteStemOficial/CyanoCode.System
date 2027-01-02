@@ -52,14 +52,17 @@ const chestText = (c) =>
 // ===== Baú de frente: o cadeado treme; ao abrir ele gira e se parte, a tampa vira para trás e fica aberta, em pé =====
 // as peças (corpo, tampa, fecho, cadeado) são recortes da arte do baú em img/, todas do mesmo tamanho para encaixar.
 // Cada peça que gira fica dentro de dois <g> com translate: o eixo de giro fica no ponto certo em qualquer navegador.
-const CHEST_IMGS = ["body", "lid", "hasp", "lock-top", "lock-bot"].map((n) => `img/chest-${n}.webp`);
+const CHEST_IMGS = ["body", "lid", "hasp", "lock-top", "lock-bot"].map(
+  (n) => `img/chest-${n}.webp`,
+);
 // carrega as imagens antes de o baú aparecer (ele não surge peça por peça)
 setTimeout(() => CHEST_IMGS.forEach((u) => (new Image().src = u)), 300);
 const chestImg = (n, cls = "") =>
   `<image${cls ? ` class="${cls}"` : ""} href="img/chest-${n}.webp" width="530" height="465"/>`;
 const chestPivot = (x, y, cls, inner) =>
   `<g transform="translate(${x} ${y})"><g class="${cls}"><g transform="translate(${-x} ${-y})">${inner}</g></g></g>`;
-const chestSVG = () => `<svg class="chest-box" viewBox="0 -230 530 720" aria-hidden="true" focusable="false">
+const chestSVG =
+  () => `<svg class="chest-box" viewBox="0 -230 530 720" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="chWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b4220"/><stop offset="1" stop-color="#3d1c08"/></linearGradient>
     <radialGradient id="chLight"><stop offset="0" stop-color="#fff6c0" stop-opacity=".95"/><stop offset="1" stop-color="#ffd25a" stop-opacity="0"/></radialGradient>
@@ -85,7 +88,8 @@ const chestSVG = () => `<svg class="chest-box" viewBox="0 -230 530 720" aria-hid
     262,
     235,
     "chest-lock",
-    chestPivot(262, 207, "lock-top", chestImg("lock-top")) + chestPivot(262, 280, "lock-bot", chestImg("lock-bot")),
+    chestPivot(262, 207, "lock-top", chestImg("lock-top")) +
+      chestPivot(262, 280, "lock-bot", chestImg("lock-bot")),
   )}
 </svg>`;
 
@@ -95,7 +99,9 @@ const chestHTML = (c) => {
     c.type === "crystals"
       ? `<span class="prize-gems" aria-hidden="true">${split(c.amount)
           .map(([k, q]) => gem(k).repeat(q))
-          .join("")}</span><b>+${c.amount} ${c.amount > 1 ? "cristais" : "cristal"}</b>`
+          .join(
+            "",
+          )}</span><b>+${c.amount} ${c.amount > 1 ? "cristais" : "cristal"}</b>`
       : `${cubeIcon(c.block)}<b>${esc(c.block.name)}</b><small>${c.type === "color" ? "Bloco de cor" : "Bloco de construção"}</small>`;
   return `<div class="chest-overlay${S.chestOpen ? " open" : ""}" role="button" tabindex="0" aria-label="Baú de 5 acertos. Toque para abrir." onclick="chestTap()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();chestTap()}">
     <p class="chest-title">BAÚ DE 5 ACERTOS!</p>

@@ -17,9 +17,35 @@ const seg = (k, cur, opts, label) =>
 
 const comfortHTML = () => {
   const s = st_();
-  return `<section class="panel-s"><h2>Tamanho da letra</h2>${seg("textSize", s.textSize || "m", [["m", "Normal"], ["g", "Grande"], ["gg", "Muito grande"]], "Tamanho da letra")}</section>
-  <section class="panel-s"><h2>Tema</h2>${seg("theme", s.theme || "light", [["light", "Claro"], ["dark", "Escuro"]], "Tema")}</section>
-  <section class="panel-s"><h2>Telas com</h2>${seg("density", s.density || "mix", [["img", "Mais imagens"], ["mix", "Equilibrado"], ["text", "Mais texto"]], "Densidade visual")}</section>
+  return `<section class="panel-s"><h2>Tamanho da letra</h2>${seg(
+    "textSize",
+    s.textSize || "m",
+    [
+      ["m", "Normal"],
+      ["g", "Grande"],
+      ["gg", "Muito grande"],
+    ],
+    "Tamanho da letra",
+  )}</section>
+  <section class="panel-s"><h2>Tema</h2>${seg(
+    "theme",
+    s.theme || "light",
+    [
+      ["light", "Claro"],
+      ["dark", "Escuro"],
+    ],
+    "Tema",
+  )}</section>
+  <section class="panel-s"><h2>Telas com</h2>${seg(
+    "density",
+    s.density || "mix",
+    [
+      ["img", "Mais imagens"],
+      ["mix", "Equilibrado"],
+      ["text", "Mais texto"],
+    ],
+    "Densidade visual",
+  )}</section>
   ${sw("reducedMotion", "Animações reduzidas", "Menos movimento na tela.", !!s.reducedMotion)}
   ${sw("sound", "Som", "Sons curtos nas respostas e nos ritmos.", s.sound !== false)}`;
 };
@@ -32,15 +58,19 @@ const METHOD_DESC = {
   art: "Traçar e ver imagens",
 };
 const methodCards = (sel, fn) =>
-  `<div class="igrid">${(S.cfg.methods || []).map((k) => {
-    const on = sel.has(k);
-    return `<button class="icard ${on ? "on" : ""}" aria-pressed="${on}" onclick="${fn}('${k}')">${ic(INT_IC[k] || "star")}<span>${esc(S.meta[k])}</span><small class="dx">${METHOD_DESC[k] || ""}</small>${on ? `<span class="icheck" aria-hidden="true">${ic("check")}</span>` : ""}</button>`;
-  }).join("")}</div>`;
+  `<div class="igrid">${(S.cfg.methods || [])
+    .map((k) => {
+      const on = sel.has(k);
+      return `<button class="icard ${on ? "on" : ""}" aria-pressed="${on}" onclick="${fn}('${k}')">${ic(INT_IC[k] || "star")}<span>${esc(S.meta[k])}</span><small class="dx">${METHOD_DESC[k] || ""}</small>${on ? `<span class="icheck" aria-hidden="true">${ic("check")}</span>` : ""}</button>`;
+    })
+    .join("")}</div>`;
 const themeCards = (sel, main, fn) =>
-  `<div class="igrid themes">${(S.cfg.themes || []).map((k) => {
-    const on = sel.has(k);
-    return `<button class="icard ${on ? "on" : ""}" aria-pressed="${on}" onclick="${fn}('${k}')">${pic((THEMES[k] || {}).pic || "star")}<span>${esc(S.meta[k])}</span>${on ? `<span class="icheck" aria-hidden="true">${ic(k === main ? "star" : "check")}</span>` : ""}</button>`;
-  }).join("")}</div>`;
+  `<div class="igrid themes">${(S.cfg.themes || [])
+    .map((k) => {
+      const on = sel.has(k);
+      return `<button class="icard ${on ? "on" : ""}" aria-pressed="${on}" onclick="${fn}('${k}')">${pic((THEMES[k] || {}).pic || "star")}<span>${esc(S.meta[k])}</span>${on ? `<span class="icheck" aria-hidden="true">${ic(k === main ? "star" : "check")}</span>` : ""}</button>`;
+    })
+    .join("")}</div>`;
 const themesOf = (sel) => (S.cfg.themes || []).filter((k) => sel.has(k));
 const mainChips = (sel, main, fn) => {
   const t = themesOf(sel);
@@ -53,7 +83,10 @@ async function saveInterests(tags, main) {
   S.err = r.error || "";
   if (!r.error) {
     S.u.tags = tags;
-    S.u.theme_main = tags.includes(main) && (S.cfg.themes || []).includes(main) ? main : themesOf(new Set(tags))[0] || null;
+    S.u.theme_main =
+      tags.includes(main) && (S.cfg.themes || []).includes(main)
+        ? main
+        : themesOf(new Set(tags))[0] || null;
   }
   draw();
 }
@@ -80,10 +113,14 @@ const neuroChips = (list, fn) =>
 const NEURO_NOTE =
   "Opcional. Serve só para sugerir ajustes. Não é diagnóstico, não aparece para outras pessoas e você pode apagar quando quiser.";
 const neuroTips = (list) => NEURO.filter(([k, , , t]) => t && list.includes(k));
-const flip_ = (list, k) => (list.includes(k) ? list.filter((x) => x !== k) : [...list, k]);
+const flip_ = (list, k) =>
+  list.includes(k) ? list.filter((x) => x !== k) : [...list, k];
 const toggleNeuro = (k) => setSet("neuro", flip_(st_().neuro || [], k));
 async function applyNeuro() {
-  const patch = Object.assign({}, ...neuroTips(st_().neuro || []).map((n) => n[2]));
+  const patch = Object.assign(
+    {},
+    ...neuroTips(st_().neuro || []).map((n) => n[2]),
+  );
   for (const [k, v] of Object.entries(patch)) await setSet(k, v);
 }
 
@@ -149,15 +186,34 @@ VIEWS.settings = () => {
     s = st_();
   app.dataset.sub = t;
   const panel = {
-    comfort: () => `<section class="panel-s"><h2>Duração das etapas</h2>${seg("sessionLength", s.sessionLength || "medium", [["short", "Curta"], ["medium", "Média"], ["long", "Longa"]], "Duração das etapas")}
+    comfort: () => `<section class="panel-s"><h2>Duração das etapas</h2>${seg(
+      "sessionLength",
+      s.sessionLength || "medium",
+      [
+        ["short", "Curta"],
+        ["medium", "Média"],
+        ["long", "Longa"],
+      ],
+      "Duração das etapas",
+    )}
         <p class="sub small">Meta por dia: curta 3, média 6, longa 10 exercícios.</p></section>
       ${comfortHTML()}`,
     profile: profileHTML,
-    interests: () => `<section class="panel-s"><h2>Como você prefere estudar?</h2><p class="sub dx">O que você marcar aparece mais vezes. O resto continua aparecendo.</p>${methodCards(new Set(S.u.tags), "toggleTag")}</section>
+    interests:
+      () => `<section class="panel-s"><h2>Como você prefere estudar?</h2><p class="sub dx">O que você marcar aparece mais vezes. O resto continua aparecendo.</p>${methodCards(new Set(S.u.tags), "toggleTag")}</section>
       <section class="panel-s"><h2>Temas favoritos</h2>${themeCards(new Set(S.u.tags), S.u.theme_main, "toggleTag")}${mainChips(new Set(S.u.tags), S.u.theme_main, "setMain")}</section>
       <section class="panel-s"><h2>Adaptações</h2><p class="sub small">${NEURO_NOTE}</p>${neuroChips(s.neuro || [], "toggleNeuro")}
-        ${neuroTips(s.neuro || []).length ? `<button class="btn alt" onclick="applyNeuro()">Aplicar sugestão: ${neuroTips(s.neuro).map((n) => n[3]).join(", ")}</button>` : ""}</section>`,
-    account: () => `<section class="panel-s"><h2>Sua conta</h2><p class="sub">${esc(S.u.email || (S.acct ? "Acompanhado por " + S.acct.name : ""))}</p>
+        ${
+          neuroTips(s.neuro || []).length
+            ? `<button class="btn alt" onclick="applyNeuro()">Aplicar sugestão: ${neuroTips(
+                s.neuro,
+              )
+                .map((n) => n[3])
+                .join(", ")}</button>`
+            : ""
+        }</section>`,
+    account:
+      () => `<section class="panel-s"><h2>Sua conta</h2><p class="sub">${esc(S.u.email || (S.acct ? "Acompanhado por " + S.acct.name : ""))}</p>
         <button class="btn alt" onclick="logout()">Sair</button></section>
       ${S.inst ? `<section class="panel-s"><h2>Aplicativo</h2><button class="btn alt" onclick="installApp()">${ic("download")} Instalar na tela inicial</button></section>` : ""}
       ${
@@ -187,9 +243,19 @@ VIEWS.interests = () => {
     body = [
       () => methodCards(S.sel, "obPick"),
       comfortHTML,
-      () => themeCards(S.sel, S.main, "obPick") + mainChips(S.sel, S.main, "obMain"),
+      () =>
+        themeCards(S.sel, S.main, "obPick") +
+        mainChips(S.sel, S.main, "obMain"),
       () => `<p class="note">Você tem alguma neurodivergência? ${NEURO_NOTE}</p>${neuroChips(S.neuro, "obNeuro")}
-        ${neuroTips(S.neuro).length ? `<label class="check"><input type="checkbox" ${S.neuroApply ? "checked" : ""} onchange="S.neuroApply=this.checked"><span>Aplicar os ajustes sugeridos: ${neuroTips(S.neuro).map((x) => x[3]).join(", ")}.</span></label>` : ""}`,
+        ${
+          neuroTips(S.neuro).length
+            ? `<label class="check"><input type="checkbox" ${S.neuroApply ? "checked" : ""} onchange="S.neuroApply=this.checked"><span>Aplicar os ajustes sugeridos: ${neuroTips(
+                S.neuro,
+              )
+                .map((x) => x[3])
+                .join(", ")}.</span></label>`
+            : ""
+        }`,
     ][n];
   return `${head(t, sub, n === 3 ? "think" : "happy")}<div class="steps" aria-hidden="true">${STEPS_TXT.map((_, i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div><p class="sub small">Pergunta ${n + 1} de ${STEPS_TXT.length}</p>
   <div class="ob">${body()}</div>${err()}
@@ -230,7 +296,9 @@ async function obNext(skip) {
     S.err = r.error;
     return draw();
   }
-  const patch = S.neuroApply ? Object.assign({}, ...neuroTips(S.neuro).map((x) => x[2])) : {};
+  const patch = S.neuroApply
+    ? Object.assign({}, ...neuroTips(S.neuro).map((x) => x[2]))
+    : {};
   const r2 = await api("settings", { settings: { neuro: S.neuro, ...patch } });
   if (r2.error) {
     S.err = r2.error;

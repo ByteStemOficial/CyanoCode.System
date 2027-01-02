@@ -88,17 +88,41 @@ const twBuild = () => {
   for (let r = 0; r < 8; r++) {
     const y = 51 - r * 7,
       odd = r % 2,
-      xs = odd ? [18, ...Array.from({ length: 6 }, (_, c) => 24 + c * 12), 96] : Array.from({ length: 7 }, (_, c) => 18 + c * 12);
+      xs = odd
+        ? [18, ...Array.from({ length: 6 }, (_, c) => 24 + c * 12), 96]
+        : Array.from({ length: 7 }, (_, c) => 18 + c * 12);
     xs.forEach((x, c) => {
       const w = odd && (c === 0 || c === xs.length - 1) ? 6 : 12;
       bricks += `<rect class="tw-brk" x="${x + 0.4}" y="${y + 0.4}" width="${w - 0.8}" height="6.2" rx="1" fill="${cols[(r * 3 + c) % 3]}" stroke="#8f887c" stroke-width=".8" style="animation-delay:${(r * 0.16 + ((c * 37) % 5) * 0.025).toFixed(2)}s"/>`;
     });
   }
-  const smoke = [[30, 36, 11], [48, 26, 13], [66, 34, 14], [84, 26, 12], [98, 38, 10], [58, 44, 12]]
-      .map(([x, y, r], i) => `<circle class="tw-sm" cx="${x}" cy="${y}" r="${r}" fill="#f6f3ec" stroke="#d9d4c8" stroke-width="1" style="animation-delay:${(1.5 + i * 0.06).toFixed(2)}s"/>`)
+  const smoke = [
+      [30, 36, 11],
+      [48, 26, 13],
+      [66, 34, 14],
+      [84, 26, 12],
+      [98, 38, 10],
+      [58, 44, 12],
+    ]
+      .map(
+        ([x, y, r], i) =>
+          `<circle class="tw-sm" cx="${x}" cy="${y}" r="${r}" fill="#f6f3ec" stroke="#d9d4c8" stroke-width="1" style="animation-delay:${(1.5 + i * 0.06).toFixed(2)}s"/>`,
+      )
       .join(""),
-    stars = [[10, 12], [110, 18], [30, 4], [92, 6], [60, 22], [112, 46], [8, 44], [74, 40]]
-      .map(([x, y], i) => `<g transform="translate(${x} ${y})"><path class="tw-sp" d="M0-8C1-2 2-1 8 0C2 1 1 2 0 8C-1 2-2 1-8 0C-2-1-1-2 0-8z" fill="${i % 2 ? "#fff" : "#ffe27a"}" stroke="#f0b429" stroke-width=".6" style="animation-delay:${(1.55 + i * 0.09).toFixed(2)}s"/></g>`)
+    stars = [
+      [10, 12],
+      [110, 18],
+      [30, 4],
+      [92, 6],
+      [60, 22],
+      [112, 46],
+      [8, 44],
+      [74, 40],
+    ]
+      .map(
+        ([x, y], i) =>
+          `<g transform="translate(${x} ${y})"><path class="tw-sp" d="M0-8C1-2 2-1 8 0C2 1 1 2 0 8C-1 2-2 1-8 0C-2-1-1-2 0-8z" fill="${i % 2 ? "#fff" : "#ffe27a"}" stroke="#f0b429" stroke-width=".6" style="animation-delay:${(1.55 + i * 0.09).toFixed(2)}s"/></g>`,
+      )
       .join("");
   return `<svg class="tw-bld" viewBox="0 0 120 58" aria-hidden="true" focusable="false"><g class="tw-bricks">${bricks}</g>${smoke}${stars}</svg>`;
 };
@@ -113,7 +137,10 @@ function twFit() {
     total = S.tw.floors * TW_H + TW_CAP_H,
     scale = S.tw.floors ? Math.max(0.66, Math.min(1.4, avail / total)) : 1;
   scene.style.setProperty("--ground", `${ground}px`);
-  scene.style.setProperty("--ty", `${Math.max(0, Math.round(total * scale - avail))}px`);
+  scene.style.setProperty(
+    "--ty",
+    `${Math.max(0, Math.round(total * scale - avail))}px`,
+  );
   scene.querySelector(".tw-stack").style.setProperty("--s", scale.toFixed(3));
 }
 addEventListener("resize", twFit);
@@ -198,13 +225,16 @@ function twBend(count, angleAt) {
     return pos;
   });
 }
-const twAt = (p) => `translateX(${p.x.toFixed(2)}px) rotate(${p.deg.toFixed(2)}deg)`;
+const twAt = (p) =>
+  `translateX(${p.x.toFixed(2)}px) rotate(${p.deg.toFixed(2)}deg)`;
 // anima todos os andares a partir de uma função inclinação(tempo de 0 a 1, andar)
 function twPlay(fn, opts, steps = 48) {
   const parts = twParts(),
     frames = parts.map(() => []);
   for (let s = 0; s <= steps; s++)
-    twBend(parts.length, (k) => fn(s / steps, k)).forEach((p, k) => frames[k].push({ transform: twAt(p) }));
+    twBend(parts.length, (k) => fn(s / steps, k)).forEach((p, k) =>
+      frames[k].push({ transform: twAt(p) }),
+    );
   return parts.map((el, k) => {
     el.style.transformOrigin = "50% 100%";
     return el.animate(frames[k], opts);
@@ -236,7 +266,8 @@ function twPebbles() {
   for (let i = 0; i < 7; i++) {
     const p = document.createElement("i");
     p.className = "tw-pebble";
-    p.style.left = r.left - s.left + r.width * (0.2 + ((i * 0.37) % 0.7)) + "px";
+    p.style.left =
+      r.left - s.left + r.width * (0.2 + ((i * 0.37) % 0.7)) + "px";
     p.style.top = r.top - s.top + r.height * 0.7 + "px";
     p.style.animationDelay = (i * 0.48).toFixed(2) + "s";
     p.style.setProperty("--dx", (i % 2 ? 1 : -1) * (14 + i * 3) + "px");
@@ -255,7 +286,9 @@ async function twRecover() {
   await twPlay(
     (u, k) => {
       const v = Math.max(0, u - k * 0.012);
-      return 10 * Math.exp(-4.2 * v) * Math.cos(2 * Math.PI * 2.4 * v) * (1 - u);
+      return (
+        10 * Math.exp(-4.2 * v) * Math.cos(2 * Math.PI * 2.4 * v) * (1 - u)
+      );
     },
     { duration: 1900, easing: "linear" },
     72,
@@ -267,7 +300,11 @@ function twShine() {
   if (!stack || calmMotion()) return;
   const b = document.createElement("span");
   b.className = "tw-burst";
-  b.innerHTML = Array.from({ length: 10 }, (_, i) => `<i style="--a:${i * 36}deg;animation-delay:${(i % 5) * 0.06}s"></i>`).join("");
+  b.innerHTML = Array.from(
+    { length: 10 },
+    (_, i) =>
+      `<i style="--a:${i * 36}deg;animation-delay:${(i % 5) * 0.06}s"></i>`,
+  ).join("");
   stack.append(b);
   setTimeout(() => b.remove(), 1600);
 }
@@ -286,16 +323,46 @@ async function twFall(pay, block) {
         dx = end[k].x + 16 + k * 17 * dir + (k % 2 ? -22 : 14),
         spin = end[k].deg + (k % 2 ? -1 : 1) * (25 + ((k * 47) % 60)),
         frames = [
-          { transform: now[k] === "none" ? "none" : now[k], offset: 0, easing: "ease-out" },
+          {
+            transform: now[k] === "none" ? "none" : now[k],
+            offset: 0,
+            easing: "ease-out",
+          },
           { transform: twAt(back[k]), offset: 0.16, easing: "ease-in" },
-          { transform: twAt(end[k]), offset: 0.4, easing: "cubic-bezier(.45,0,.85,.4)" },
-          { transform: `translate(${dx}px,${drop}px) rotate(${spin}deg)`, offset: 0.7, easing: "cubic-bezier(.2,.7,.4,1)", opacity: 1 },
-          { transform: `translate(${dx + 12}px,${drop - 22}px) rotate(${spin + 14}deg)`, offset: 0.8, easing: "cubic-bezier(.6,0,.8,.4)", opacity: 1 },
-          { transform: `translate(${dx + 22}px,${drop}px) rotate(${spin + 22}deg)`, offset: 0.9, opacity: 1 },
-          { transform: `translate(${dx + 24}px,${drop + 4}px) rotate(${spin + 22}deg)`, offset: 1, opacity: 0 },
+          {
+            transform: twAt(end[k]),
+            offset: 0.4,
+            easing: "cubic-bezier(.45,0,.85,.4)",
+          },
+          {
+            transform: `translate(${dx}px,${drop}px) rotate(${spin}deg)`,
+            offset: 0.7,
+            easing: "cubic-bezier(.2,.7,.4,1)",
+            opacity: 1,
+          },
+          {
+            transform: `translate(${dx + 12}px,${drop - 22}px) rotate(${spin + 14}deg)`,
+            offset: 0.8,
+            easing: "cubic-bezier(.6,0,.8,.4)",
+            opacity: 1,
+          },
+          {
+            transform: `translate(${dx + 22}px,${drop}px) rotate(${spin + 22}deg)`,
+            offset: 0.9,
+            opacity: 1,
+          },
+          {
+            transform: `translate(${dx + 24}px,${drop + 4}px) rotate(${spin + 22}deg)`,
+            offset: 1,
+            opacity: 0,
+          },
         ];
       el.style.transformOrigin = "50% 50%";
-      return el.animate(frames, { duration: 2100, delay: (n - 1 - k) * 55, fill: "forwards" });
+      return el.animate(frames, {
+        duration: 2100,
+        delay: (n - 1 - k) * 55,
+        fill: "forwards",
+      });
     });
   setTimeout(twDust, 1400);
   await Promise.all(anims.map((a) => a.finished.catch(() => {})));
@@ -352,7 +419,8 @@ async function tower(action, data) {
         collected: `Você recolheu ${r.pay} cristais.`,
         fell: `A torre desceu. Você recebeu ${r.pay} cristais${r.block ? ` e o bloco ${esc(r.block)}` : ""}.`,
       }[r.result] || "";
-  if (r.result === "fell" || r.result === "collected") twRemember({ floors: 0, used: S.tw.shield_used });
+  if (r.result === "fell" || r.result === "collected")
+    twRemember({ floors: 0, used: S.tw.shield_used });
   await load();
   S.err = r.error || "";
   if (S.view === "tower") draw();
