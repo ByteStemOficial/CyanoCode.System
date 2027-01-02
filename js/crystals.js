@@ -27,7 +27,7 @@ const HEX = "10,1 19,7 19,21 10,27 1,21 1,7";
 const gem = (k, empty, cls = "") =>
   `<svg class="gem ${cls}" viewBox="0 0 20 28" aria-hidden="true"><polygon points="${HEX}" fill="${empty ? "none" : GEMS[k][1]}"/>${
     empty
-      ? `<polygon points="${HEX}" fill="#dff3f5"/>`
+      ? `<polygon class="slot-empty" points="${HEX}" fill="#dff3f5"/>`
       : '<polygon points="10,1 1,7 5,10.5 10,7" fill="#fff" opacity=".55"/><polygon points="1,7 1,21 5,17.5 5,10.5" fill="#fff" opacity=".25"/><polygon points="10,1 19,7 15,10.5 10,7" fill="#fff" opacity=".3"/><polygon points="19,7 19,21 15,17.5 15,10.5" fill="#000" opacity=".18"/><polygon points="19,21 10,27 10,21 15,17.5" fill="#000" opacity=".32"/><polygon points="10,27 1,21 5,17.5 10,21" fill="#000" opacity=".15"/><polygon points="10,7 15,10.5 15,17.5 10,21 5,17.5 5,10.5" fill="#fff" opacity=".2"/>'
   }</svg>`;
 // maior nível que o total alcança
@@ -60,9 +60,11 @@ const meterC = (c, born = -1) => {
 };
 const meter = (n) => meterC(counts(n));
 const price = (n) =>
-  split(n)
-    .map(([k, q]) => `<span class="gq">${q} ${gem(k)} ${GEMS[k][0]}</span>`)
-    .join(" ");
+  `<span class="gems-only" role="img" aria-label="${split(n)
+    .map(([k, q]) => `${q} ${GEMS[k][0]}`)
+    .join(", ")}">${split(n)
+    .map(([k, q]) => gem(k).repeat(q))
+    .join("")}</span>`;
 
 // ===== Ganho de cristais: as gemas voam até a moldura e a fusão acontece dentro dela =====
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -193,8 +195,13 @@ const THEMES = {
   games: { icon: "games", pic: "gamepad" },
   videos: { icon: "circlePlay", pic: "play" },
   music: { icon: "music", pic: "note" },
-  space: { icon: "rocket", pic: "rocket" },
-  animals: { icon: "paw", pic: "paw" },
+  space: { icon: "rocket", pic: "rocket", many: "foguetes" },
+  animals: { icon: "paw", pic: "paw", many: "patinhas" },
+  dinos: { icon: "dino", pic: "dino", many: "dinossauros" },
+  building: { icon: "crane", pic: "crane", many: "guindastes" },
+  trains: { icon: "train", pic: "train", many: "trens" },
+  sports: { icon: "trophy", pic: "ball", many: "bolas" },
+  nature: { icon: "leaf", pic: "tree", many: "árvores" },
 };
 const theme = () => THEMES[S.u && S.u.theme_main] || null;
 const themeIc = (fallback) => ic(theme() ? theme().icon : fallback);

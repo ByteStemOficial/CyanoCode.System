@@ -38,15 +38,15 @@ const S = {
   inst: null, // evento de instalação do PWA
   vidOpen: false, // vídeo da etapa aberto
   g: null, // exercício em andamento
-  selb: null, // bloco selecionado no Ateliê {i, h}
+  marks: [], // blocos selecionados no Ateliê ("casa-altura")
   erased: false, // mostra o "Desfazer" depois de apagar
   seen: {}, // último saldo visto por perfil (para mostrar a fusão)
   fuse: 0, // nível da fusão a mostrar
   tw: null, // Torre
   twMsg: "", // resultado da última escolha na Torre
   twAsk: false, // confirmação para usar cristais
-  istep: 0, // tela atual das preferências (0 interesses, 1 tema principal, 2 duração)
+  istep: 0, // pergunta inicial atual (0 metodologia, 1 conforto, 2 temas, 3 neurodivergência)
   main: null, // tema principal escolhido
-  len: "medium", // duração escolhida
-  intSkip: false, // pulou a escolha de interesses
+  tab: "comfort", // aba dos Ajustes
+  neuro: [], // respostas da 4ª pergunta
 };

@@ -30,14 +30,20 @@ $AVATAR = ['skin' => 6, 'hair' => 7, 'hairColor' => 8, 'eyes' => 5, 'eyeColor' =
 $UPGRADES = ['maxh' => ['price' => 20, 'max' => 8], 'area' => ['price' => 20, 'max' => 12]];
 
 // Interesses (tag => rótulo) – fonte única, enviada ao front
-$INTERESTS = ['games'=>'Jogos','videos'=>'Vídeos','music'=>'Música','space'=>'Espaço','animals'=>'Animais','sports'=>'Esportes','art'=>'Arte e desenho','nature'=>'Natureza'];
+// Metodologias (como a pessoa prefere aprender) e temas de hiperfoco (o que aparece nos exemplos)
+$METHODS = ['games'=>'Minigames','videos'=>'Vídeos','music'=>'Música','art'=>'Desenho'];
+$THEMES = ['dinos'=>'Dinossauros','building'=>'Construção','trains'=>'Trens','space'=>'Espaço','animals'=>'Animais','sports'=>'Esportes','nature'=>'Natureza'];
+$INTERESTS = $METHODS + $THEMES;
+$NEURO = ['adhd', 'autism', 'dyslexia', 'dyscalculia', 'other'];
 
 // Configurações de acessibilidade/preferências aceitas (chave => 'bool' ou lista de valores válidos)
-$SETTINGS = ['reducedMotion' => 'bool', 'sound' => 'bool', 'textSize' => ['m', 'g'], 'sessionLength' => ['short', 'medium', 'long']];
+$SETTINGS = ['reducedMotion' => 'bool', 'sound' => 'bool', 'textSize' => ['m', 'g', 'gg'], 'sessionLength' => ['short', 'medium', 'long'],
+  'theme' => ['light', 'dark'], 'density' => ['img', 'mix', 'text']];
 
 // Cria e atualiza o banco só quando necessário (antes isso era conferido a cada requisição).
 if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 9) require __DIR__ . '/lib/migrations.php';
 if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 10) require __DIR__ . '/lib/content.php';
+if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 11) require __DIR__ . '/lib/content2.php';
 
 function out($d, $code = 200) { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 function q($sql, $p = []) { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
@@ -169,7 +175,7 @@ if ($a === 'google') {
   login($u['id']); out(['ok' => 1]);
 }
 if ($a === 'logout') { session_destroy(); out(['ok' => 1]); }
-if ($a === 'meta') out(['interests' => $INTERESTS, 'googleClientId' => $GCID]);
+if ($a === 'meta') out(['interests' => $INTERESTS, 'methods' => array_keys($METHODS), 'themes' => array_keys($THEMES), 'googleClientId' => $GCID]);
 
 $acct = acct();
 if (!$acct) out(['error' => 'auth'], 401);
@@ -318,7 +324,7 @@ $S = state($pid);
 if ($a === 'interests') {
   $t = array_values(array_intersect(array_keys($INTERESTS), (array) ($in['tags'] ?? [])));
   $m = $in['main'] ?? null; // tema principal: um só, e precisa estar entre os escolhidos
-  if (!is_string($m) || !in_array($m, $t, true)) $m = count($t) === 1 ? $t[0] : null;
+  if (!is_string($m) || !in_array($m, $t, true) || !isset($THEMES[$m])) $m = array_values(array_intersect($t, array_keys($THEMES)))[0] ?? null;
   q("UPDATE users SET tags=?,theme_main=? WHERE id=?", [json_encode($t), $m, $uid]); out(['ok' => 1]);
 }
 
@@ -330,7 +336,19 @@ if ($a === 'settings') {
     if ($rule === 'bool' ? !is_bool($v) : !in_array($v, $rule, true)) out(['error' => 'Configuração inválida.'], 422);
     $cur[$k] = $v;
   }
+  // neurodivergência: opcional, só o que a pessoa marcar; lista vazia apaga
+  if (array_key_exists('neuro', $new)) {
+    if (!is_array($new['neuro'])) out(['error' => 'Configuração inválida.'], 422);
+    $cur['neuro'] = array_values(array_intersect($NEURO, $new['neuro']));
+    if (!$cur['neuro']) unset($cur['neuro']);
+  }
   q("UPDATE users SET settings=? WHERE id=?", [json_encode($cur), $uid]); out(['ok' => 1]);
+}
+
+if ($a === 'profile') {
+  $n = trim((string) ($in['name'] ?? ''));
+  if ($n === '' || mb_strlen($n) > 40) out(['error' => 'Digite o nome (até 40 letras).'], 422);
+  q("UPDATE users SET name=? WHERE id=?", [$n, $uid]); out(['ok' => 1]);
 }
 
 if ($a === 'avatar') {
@@ -396,6 +414,7 @@ if ($a === 'answer') {
   $r = ['correct' => $ok, 'wrong' => $wrong, 'crystals' => 0, 'xp' => 0];
   if (!$ok && (int) ($in['tries'] ?? 0) >= 2) $r['hint'] = $hint; // dica depois de 2 erros
   if ($ok && $first) {
+    towerCheck($uid); // antes de marcar o dia de hoje
     $u = $S['user'];
     $streak = $u['last_day'] === $today ? $u['streak'] : ($u['last_day'] === date('Y-m-d', strtotime('-1 day')) ? $u['streak'] + 1 : 1);
     // economia: 1 cristal por atividade nova (antes eram 2). Revisão é só prática: sem cristais e sem XP.
@@ -412,28 +431,27 @@ if ($a === 'answer') {
   out($r);
 }
 
-if (in_array($a, ['tower_build', 'tower_collect', 'tower_save', 'tower_accept'], true)) {
-  $db->exec('BEGIN IMMEDIATE'); // evita colocar ou recolher duas vezes
+if (in_array($a, ['tower_shield', 'tower_collect', 'tower_save', 'tower_accept'], true)) {
+  towerCheck($uid);
+  $db->exec('BEGIN IMMEDIATE'); // evita pagar ou recolher duas vezes
   $t = towerLoad($uid); $n = $t['floors'];
   $fail = function ($m) use ($db) { $db->exec('ROLLBACK'); out(['error' => $m], 422); };
   $pay = 0; $result = ''; $blk = null;
-  $reset = function () use (&$t) { $t['floors'] = 0; $t['pending'] = false; $t['saved'] = false; };
-  if ($a === 'tower_build') {
-    if ($t['pending']) $fail('Primeiro decida o que fazer com a torre.');
-    if ($t['ready'] < 1) $fail('Cumpra a meta de um dia para ganhar um andar.');
-    if ($n >= TOWER_MAX) $fail('A torre está completa. Recolha o prêmio.');
-    $t['ready']--;
-    if (random_int(1, 100) <= towerRisk($n)) { $t['pending'] = true; $result = 'wobble'; }
-    else { $t['floors'] = $n + 1; $t['record'] = max($t['record'], $n + 1); $result = 'up'; }
-  } elseif ($a === 'tower_collect') {
-    if ($t['pending'] || !$n) $fail('Não há prêmio para recolher agora.');
-    $pay = towerPot($n); $reset(); $result = 'collected';
-  } elseif ($a === 'tower_save') {
-    if (!$t['pending'] || !towerView($uid)['can_save']) $fail('Não dá para segurar a torre agora.');
+  $reset = function () use (&$t) { $t['floors'] = 0; $t['pending'] = false; $t['shield'] = false; $t['safe'] = date('Y-m-d', strtotime('-1 day')); };
+  $charge = function () use ($uid, $in, $fail) {
     if (($in['confirm'] ?? false) !== true) $fail('Confirme para usar os cristais.');
     if ((int) q("SELECT crystals FROM users WHERE id=?", [$uid])->fetchColumn() < TOWER_SAVE_COST) $fail('Cristais insuficientes.');
     q("UPDATE users SET crystals=crystals-? WHERE id=?", [TOWER_SAVE_COST, $uid]);
-    $t['pending'] = false; $t['saved'] = true; $t['save_day'] = $today; $result = 'saved';
+  };
+  if ($a === 'tower_shield') {
+    if ($t['pending'] || !$n || $t['shield']) $fail('Não dá para proteger a torre agora.');
+    $charge(); $t['shield'] = true; $result = 'shield';
+  } elseif ($a === 'tower_collect') {
+    if ($t['pending'] || $n < TOWER_MAX) $fail('O prêmio é recolhido com a torre completa.');
+    $pay = towerPot($n); $reset(); $result = 'collected';
+  } elseif ($a === 'tower_save') {
+    if (!$t['pending']) $fail('A torre está de pé.');
+    $charge(); $t['pending'] = false; $t['safe'] = date('Y-m-d', strtotime('-1 day')); $result = 'saved';
   } else {
     if (!$t['pending']) $fail('A torre está de pé.');
     $pay = towerFall($n);

@@ -25,8 +25,8 @@ const SUBJECTS = ["Matemática", "Inglês", "Ciências"];
 
 // ===== Motor de interesses =====
 // Cada atividade pertence a uma metodologia:
-//   games = jogos (montar frase, contas, memória) · art = desenho/visual (ligar, montar palavra)
-//   music = sonoras (ouvir e escolher) · learn = teoria (cartão) · quiz = perguntas (neutras)
+//   games = jogos (montar frase, contas, memória) · art = desenho/visual (traçar, ligar, montar palavra)
+//   music = sonoras (ouvir e escolher, repetir ritmo) · learn = teoria (cartão) · quiz = perguntas (neutras)
 // Peso de cada atividade na hora de montar a etapa:
 //   sem nenhuma preferência marcada  → base (1.0) para todas
 //   metodologia que a pessoa marcou   → pref  (2.0)
@@ -44,6 +44,8 @@ const METHOD_OF = {
   match: "art",
   spell: "art",
   listen: "music",
+  draw: "art",
+  rhythm: "music",
 };
 const picked = () =>
   new Set(
@@ -176,7 +178,7 @@ function askStart(k, btn) {
     <button class="btn alt" data-x>Cancelar</button><button class="btn go" data-go>Começar</button>`;
   document.body.append(o);
 
-  // posição: logo abaixo do botão, centralizado nele e sem sair da tela
+  // posição: abaixo do botão; se não couber, abre para cima. A seta sempre aponta para o botão
   const place = () => {
     const r = btn.getBoundingClientRect(),
       w = Math.min(340, innerWidth - 24),
@@ -184,16 +186,21 @@ function askStart(k, btn) {
       left = Math.max(12, Math.min(cx - w / 2, innerWidth - w - 12));
     o.style.width = w + "px";
     o.style.left = left + scrollX + "px";
-    o.style.top = r.bottom + scrollY + 20 + "px";
-    o.firstChild.style.left =
-      Math.max(18, Math.min(cx - left, w - 18)) - 10 + "px";
+    o.firstChild.style.left = Math.max(18, Math.min(cx - left, w - 18)) - 10 + "px";
+    const h = o.offsetHeight,
+      head = app.querySelector(".trail-sticky"),
+      top = head ? Math.max(0, head.getBoundingClientRect().bottom) : 0,
+      below = innerHeight - (innerWidth < 1000 ? nav.offsetHeight + 8 : 12) - r.bottom - 22,
+      above = r.top - top - 22,
+      up = h > below && above > below;
+    o.classList.toggle("up", up);
+    o.style.top = (up ? r.top - h - 22 : r.bottom + 22) + scrollY + "px";
   };
   place();
-  // se a parte de baixo do balão ficar escondida (ou atrás da barra de abas), rola a página até ele aparecer
-  const room = innerWidth < 1000 ? 96 : 20,
-    over = o.getBoundingClientRect().bottom - (innerHeight - room);
-  if (over > 0)
-    scrollBy({ top: over, behavior: calmMotion() ? "auto" : "smooth" });
+  // tela muito baixa (não cabe de nenhum lado): rola só o que falta
+  const pr = o.getBoundingClientRect(),
+    miss = o.classList.contains("up") ? Math.min(0, pr.top - 8) : Math.max(0, pr.bottom - innerHeight + (innerWidth < 1000 ? 96 : 12));
+  if (miss) scrollBy({ top: miss, behavior: calmMotion() ? "auto" : "smooth" });
 
   const onKey = (e) => e.key === "Escape" && close(),
     onDown = (e) => {
@@ -276,7 +283,7 @@ VIEWS.trail = () => {
   };
   return `<div class="trail-main"><h1 class="sr">Sua trilha</h1>
     <div class="trail-sticky">
-      <div class="trail-top"><div class="row sp"><button class="pill" aria-label="Torre: ${floorsTxt(S.tw.floors)}${S.tw.ready ? ", andar pronto" : ""}" onclick="go('tower')">${ic("layers")} ${S.tw.floors}${S.tw.ready ? " · pronto" : ""}</button>${meter(S.u.crystals)}</div>
+      <div class="trail-top"><div class="row sp"><button class="pill" aria-label="Torre: ${floorsTxt(S.tw.floors)}" onclick="go('tower')">${ic("layers")} ${S.tw.floors}</button>${meter(S.u.crystals)}</div>
       <div class="row sp mt-s"><b>Meta de hoje</b><span class="sub">${Math.min(S.u.today, goal)} / ${goal}</span></div><div class="bar"><b style="width:${pct}%"></b></div></div>
       <div class="tabs">${subs.map((s) => `<button class="${s === S.subject ? "on" : ""}" aria-pressed="${s === S.subject}" onclick="setSubject('${s}')">${s}</button>`).join("")}</div>
     </div>
@@ -291,6 +298,6 @@ VIEWS.trail = () => {
     <aside class="trail-side" aria-label="Seu progresso">
       <section class="panel"><h2>Meta de hoje</h2><p class="sub">${Math.min(S.u.today, goal)} / ${goal} exercícios</p><div class="bar"><b style="width:${pct}%"></b></div></section>
       <section class="panel"><h2>Progresso</h2><p class="sub">${L.filter(lessonDone).length} de ${L.length} etapas em ${S.subject}</p>${meter(S.u.crystals)}</section>
-      <section class="panel"><h2>Torre</h2><p class="sub">${floorsTxt(S.tw.floors)}${S.tw.ready ? " · andar pronto" : ""}</p><button class="btn alt" onclick="go('tower')">Ver a Torre</button></section>
+      <section class="panel"><h2>Torre</h2><p class="sub">${floorsTxt(S.tw.floors)}</p><button class="btn alt" onclick="go('tower')">Ver a Torre</button></section>
     </aside>`;
 };

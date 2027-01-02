@@ -53,12 +53,32 @@ function erase(i, h) {
   c[h] = null;
   delete S.falls[i + "-" + h];
   trim(c);
-  S.selb = null;
+  S.marks = [];
   S.erased = true;
   S.err = "";
   queueSave();
   draw();
 }
+// apaga todos os blocos marcados de uma vez (um "Desfazer" traz todos de volta)
+function eraseMarked() {
+  if (!S.marks.length) return;
+  S.hist.push(JSON.stringify(S.build));
+  S.marks.forEach((key) => {
+    const [i, h] = key.split("-").map(Number);
+    if (S.build[i]) S.build[i][h] = null;
+    delete S.falls[key];
+  });
+  S.build.forEach(trim);
+  S.marks = [];
+  S.erased = true;
+  S.err = "";
+  queueSave();
+  draw();
+}
+const clearMarks = () => {
+  S.marks = [];
+  draw();
+};
 let lastTap = { key: "", t: 0 },
   pointer = "",
   hold = null,
@@ -82,7 +102,9 @@ function cell(i, e) {
         Date.now() - lastTap.t < 400;
     lastTap = { key, t: Date.now() };
     if (twice) return erase(i, at);
-    S.selb = c[at] != null ? { i, h: at } : null;
+    // cada toque marca ou desmarca um bloco; dá para marcar quantos quiser
+    if (c[at] != null)
+      S.marks = S.marks.includes(key) ? S.marks.filter((k) => k !== key) : [...S.marks, key];
     return draw();
   }
   const n = S.u.area,
@@ -126,11 +148,11 @@ function cell(i, e) {
 }
 const tool = (t) => {
   S.tool = t;
-  S.selb = null;
+  S.marks = [];
   draw();
 };
 const undo = () => {
-  S.selb = null;
+  S.marks = [];
   S.erased = false;
   if (S.hist.length) {
     S.build = JSON.parse(S.hist.pop());
@@ -266,6 +288,7 @@ app.addEventListener("keydown", (e) => {
   const c = e.target.closest(".cell");
   if (c && (e.key === "Delete" || e.key === "Backspace")) {
     e.preventDefault();
+    if (S.marks.length) return eraseMarked();
     erase(+c.dataset.i, S.build[+c.dataset.i].length - 1);
   }
 });
@@ -369,13 +392,13 @@ VIEWS.atelier = () => {
     has = S.blocks.filter((b) => S.inv[b.id]),
     tl = ([k, i, l]) =>
       `<button class="${S.tool === k ? "on" : ""}" aria-pressed="${S.tool === k}" onclick="tool('${k}')">${ic(i)}${l}</button>`;
-  return `${head("Meu Ateliê", "Construa do seu jeito.")}
+  return `<div class="page-top"><h1>Meu Ateliê</h1></div>
     <div class="at-main"><div class="row"><input id="wn" maxlength="40" aria-label="Nome do mundo" value="${esc(S.world)}" oninput="S.world=this.value;queueSave()"><button class="btn" style="width:auto;margin:10px 0 0;padding:14px 22px" onclick="saveWorld()">Salvar</button></div>
     <div class="stage">${worldHTML()}</div></div>
     <div class="at-side">
     ${
-      S.selb
-        ? `<div class="actionrow" role="status"><b>Bloco selecionado</b><button class="pill trash" aria-label="Apagar bloco selecionado" title="Apagar" onclick="erase(S.selb.i, S.selb.h)">${ic("trash")}</button></div>`
+      S.marks.length
+        ? `<div class="actionrow" role="status"><b>${S.marks.length === 1 ? "1 bloco selecionado" : `${S.marks.length} blocos selecionados`}</b><button class="pill" onclick="clearMarks()">Limpar</button><button class="pill trash" aria-label="Apagar ${S.marks.length} selecionado(s)" title="Apagar" onclick="eraseMarked()">${ic("trash")}</button></div>`
         : S.erased
           ? `<div class="actionrow" role="status"><b>Bloco apagado</b><button class="pill" onclick="undo()">${ic("undo")} Desfazer</button></div>`
           : `<p class="sub small layer-hint">Para apagar: segure o bloco, ou use Selecionar.</p>`

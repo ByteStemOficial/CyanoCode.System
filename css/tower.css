@@ -411,24 +411,8 @@
     transform: rotate(2.5deg);
   }
 }
-/* a torre balançou: o topo oscila até você decidir */
-.tw-scene.lean .tw-crown {
-  transform-origin: 50% 100%;
-  animation: twwobble 1.6s ease-in-out infinite alternate;
-}
-@keyframes twwobble {
-  from {
-    transform: translateX(-4px) rotate(-3deg);
-  }
-  to {
-    transform: translateX(14px) rotate(6deg);
-  }
-}
 .calm .tw-bld {
   display: none;
-}
-.calm .tw-scene.lean .tw-crown {
-  transform: translateX(14px) rotate(6deg);
 }
 @media (prefers-reduced-motion: reduce) {
   .tw-bld {
@@ -446,79 +430,200 @@
   .tw-sh {
     animation: none;
   }
-  .tw-scene.lean .tw-crown {
-    animation: none;
-    transform: translateX(14px) rotate(6deg);
-  }
   .tw-stack,
   .tw-ground {
     transition: none;
   }
 }
 
-/* ações: só recolher (com o prêmio ao lado) e, quando há andar pronto, colocar */
-.tw-act {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 14px;
-  align-items: stretch;
+
+
+/* ===== a torre ocupa a tela toda, até o menu; os botões ficam por cima, embaixo ===== */
+html.big { --z: 1.12; }
+html.huge { --z: 1.25; }
+#app[data-view="tower"] {
+  position: relative;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  height: calc((100dvh - 78px - env(safe-area-inset-bottom)) / var(--z, 1));
+  overflow: hidden;
 }
-.tw-act .btn {
-  margin-top: 0;
+#app[data-view="tower"] > .tw-scene {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  border-radius: 0;
 }
-.tw-build {
-  grid-column: 1 / -1;
+/* a entrada de tela usa transform, que tiraria as camadas do lugar */
+#app[data-view="tower"] > * { animation: none; }
+.tw-hud { top: max(12px, env(safe-area-inset-top)); }
+.tw-scene .tw-stack { bottom: var(--ground, 120px); }
+.tw-scene .tw-ground { bottom: calc(var(--ground, 120px) - 8px); }
+.tw-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 4;
+  width: min(560px, 100% - 28px);
+  transform: translateX(-50%);
 }
-.tw-build small {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-}
-.tw-collect {
+.tw-act { display: flex; flex-wrap: wrap; gap: 12px; }
+/* botões no mesmo estilo dos botões das atividades: altos, com base e brilho, afundam ao tocar */
+.tw-btn {
+  --sh: #00727d;
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 200px;
+  min-height: 72px;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-}
-.tw-pay {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 22px;
+  gap: 4px 12px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--cy);
+  color: #06222b;
+  font-size: 18px;
   font-weight: 700;
+  box-shadow: 0 8px 0 var(--sh);
+  margin-bottom: 8px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
-.tw-next {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 8px;
-  border-radius: 18px;
+.tw-btn:before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 6px;
+  height: 24%;
+  z-index: -1;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+}
+.tw-btn.go { --sh: var(--amberd); background: var(--amber); }
+.tw-btn.quiet { --sh: #b7dde2; background: #fff; color: #00626c; }
+.tw-btn:active { transform: translateY(8px); box-shadow: 0 0 0 var(--sh); }
+/* contorno escuro só na gema, para nenhuma cor sumir no botão */
+.tw-btn .gem polygon:first-child { stroke: #06222b; stroke-width: 1.6; }
+@media (min-width: 1000px) {
+  #app[data-view="tower"] { height: calc(100dvh / var(--z, 1)); }
+}
+
+/* "deixar cair" tem cor própria */
+.tw-dock.busy { pointer-events: none; }
+.tw-dock.busy .tw-act { transition: opacity 0.4s, transform 0.4s; }
+.tw-dock.busy.fell .tw-act { opacity: 0; transform: translateY(14px); }
+.tw-btn.fall { --sh: #a83a34; background: #ff7a6e; }
+.tw-btn:disabled { cursor: default; }
+.tw-btn:disabled:not(.quiet) { --sh: #9db5bb; background: #d3e0e3; }
+
+/* passar o mouse: afunda um pouco; clicar: afunda por completo e solta uma onda */
+.tw-btn { overflow: hidden; }
+@media (hover: hover) {
+  .tw-btn:hover:not(:disabled):not(:active) { transform: translateY(3px) scale(0.99); box-shadow: 0 5px 0 var(--sh); filter: brightness(1.05); }
+}
+.tw-btn:active:not(:disabled) { transform: translateY(8px) scale(0.97); box-shadow: 0 0 0 var(--sh); }
+.ripple {
+  position: absolute;
+  z-index: -1;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.6);
+  pointer-events: none;
+  animation: ripple 0.55s ease-out forwards;
+}
+@keyframes ripple { to { transform: scale(16); opacity: 0; } }
+
+/* proteção: bolha em volta da torre */
+.tw-dome {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 200px;
+  height: calc(100% - 4px);
+  margin-left: -100px;
+  border: 3px solid rgba(0, 184, 200, 0.75);
+  border-bottom: 0;
+  border-radius: 100px 100px 0 0;
+  background: linear-gradient(180deg, rgba(160, 244, 255, 0.38), rgba(160, 244, 255, 0.06));
+  pointer-events: none;
+  z-index: 3;
+  animation: dome 3s ease-in-out infinite;
+}
+@keyframes dome { 50% { opacity: 0.55; transform: scale(1.03, 1.01); } }
+.tw-burst { position: absolute; left: 50%; bottom: 60px; z-index: 4; pointer-events: none; }
+.tw-burst:before {
+  content: "";
+  position: absolute;
+  left: -110px;
+  top: -110px;
+  width: 220px;
+  height: 220px;
+  border: 6px solid #7ff0ff;
+  border-radius: 50%;
+  animation: ring-out 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.tw-burst i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
   background: #fff;
-  border: 1.5px solid var(--line);
-  text-align: center;
+  border: 2px solid #00b8c8;
+  transform: rotate(45deg);
+  animation: spark-out 1s ease-out both;
 }
-.tw-next small {
-  display: inline-flex;
+@keyframes ring-out { from { transform: scale(0.1); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes spark-out {
+  from { transform: rotate(var(--a)) translateY(-10px) scale(0); }
+  40% { transform: rotate(var(--a)) translateY(-90px) scale(1.2); }
+  to { transform: rotate(var(--a)) translateY(-140px) scale(0); }
+}
+
+/* pedrinhas, poeira e prêmio */
+.tw-scene > .tw-pebble, .tw-scene > .tw-dust {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+}
+.tw-pebble { width: 8px; height: 7px; border-radius: 2px; background: #a59e90; border: 1px solid #6f695e; animation: pebble 1.7s cubic-bezier(0.5, 0, 0.9, 0.5) infinite; }
+@keyframes pebble {
+  0% { opacity: 0; transform: none; }
+  10% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), 190px) rotate(220deg); }
+}
+.tw-dust { width: 40px; height: 40px; margin: -24px 0 0 -20px; border-radius: 50%; background: #f1ede4; animation: dust 1.1s ease-out forwards; }
+@keyframes dust {
+  0% { opacity: 0.95; transform: scale(0.2); }
+  100% { opacity: 0; transform: translate(var(--dx), -34px) scale(1.9); }
+}
+.tw-scene > .tw-prize {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  color: var(--mut);
-  font-weight: 600;
+  gap: 8px;
+  width: 240px;
+  margin-left: -120px;
+  animation: prize 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
-.tw-blk {
-  display: inline-flex;
-  align-items: center;
-  color: var(--amberd);
-}
-.tw-blk .ic {
-  width: 16px;
-  height: 16px;
-}
-.tw-msg {
-  margin-top: 14px;
-  text-align: center;
-  font-weight: 700;
+.tw-prize .gems-only { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.tw-prize .gem { width: 32px; height: 44px; }
+.tw-prize .ico { --s: 34px; width: 80px; }
+@keyframes prize { from { opacity: 0; transform: translateY(90px) scale(0.4); } }
+@media (prefers-reduced-motion: reduce) {
+  .tw-dome { animation: none; }
 }

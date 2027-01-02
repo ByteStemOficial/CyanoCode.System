@@ -199,21 +199,14 @@ html.big #app {
   width: 26px;
   height: 26px;
 }
-#nav .on {
-  color: var(--cyd);
-  background: var(--soft);
+#nav button {
+  border: 2px solid transparent;
+  border-radius: 12px;
 }
-/* aba atual: além da cor, uma barrinha indicadora */
-#nav button.on:after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 50%;
-  width: 22px;
-  height: 4px;
-  margin-left: -11px;
-  border-radius: 4px;
-  background: var(--cyd);
+#nav button.on {
+  color: #11709f;
+  background: #ddf4ff;
+  border-color: #84d8ff;
 }
 
 /* ===== trilha: botões 3D táteis, superfície limpa ===== */
@@ -952,12 +945,6 @@ html.big #app {
 }
 
 /* ===== ateliê: seleção, lixeira e desfazer ===== */
-.blk.sel .f {
-  box-shadow:
-    inset 0 0 0 3px var(--gold),
-    inset 0 0 0 5px var(--ink);
-  filter: brightness(1.2);
-}
 .actionrow {
   display: flex;
   align-items: center;
@@ -1079,14 +1066,6 @@ button.pill {
     padding: 10px 16px;
     font-size: 16px;
   }
-  /* aba atual: barrinha na lateral */
-  #nav button.on:after {
-    top: 50%;
-    left: 0;
-    width: 4px;
-    height: 26px;
-    margin: -13px 0 0 0;
-  }
   #app {
     max-width: 600px;
     padding-top: 32px;
@@ -1203,20 +1182,6 @@ button.pill {
 }
 
 /* ===== loja: contador de cristais fixo no topo à direita, cards limpos ===== */
-.shop-top {
-  position: sticky;
-  top: 0;
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 -20px;
-  padding: 12px 20px;
-  background: rgba(240, 249, 250, 0.94);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
 .shop-top .meter {
   flex: none;
   margin: 0;
@@ -1224,26 +1189,14 @@ button.pill {
 .prod {
   position: relative;
 }
-/* já desbloqueado: selo discreto no canto do card */
+/* já desbloqueado: só a quantidade, na cor de destaque */
 .prod .own {
   position: absolute;
   top: 8px;
-  right: 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px 8px 2px 6px;
-  border-radius: 999px;
-  background: var(--soft);
-  border: 1.5px solid var(--cyd);
+  right: 10px;
   color: var(--cyd);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-}
-.prod .own .ic {
-  width: 14px;
-  height: 14px;
-  stroke-width: 3;
 }
 /* saldo insuficiente: botão apagado com cadeado (texto + ícone, não só cor) */
 .prod button.poor {
@@ -1258,4 +1211,62 @@ button.pill {
 }
 .prod button .sr {
   position: absolute;
+}
+/* ===== título de cada página: caixa fixa no topo, com desfoque e a borda azul do menu ===== */
+:root { --navb: #84d8ff; }
+.page-top,
+.trail-sticky {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  margin: 0 -8px 12px;
+  border: 2px solid var(--navb);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 -12px 0 0 var(--bg); /* nada aparece na fresta acima da caixa */
+}
+.page-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 16px;
+}
+.page-top h1 { font-size: 26px; }
+.trail-sticky { padding: 10px 12px; }
+.trail-sticky:after { display: none; }
+#app:is([data-view="shop"], [data-view="settings"], [data-view="atelier"], [data-view="trail"]) { padding-top: 8px; }
+
+/* marca no menu (só no menu lateral) */
+#nav .brand { display: none; }
+
+/* ateliê: barra de ferramentas com borda azul e folga antes dos blocos */
+.at-side .tools { border: 2px solid var(--navb); margin-bottom: 14px; }
+#app[data-view="atelier"] .at-main > .row > input { margin-top: 0; }
+#app[data-view="atelier"] .at-main > .row > .btn { margin-top: 0 !important; }
+
+@media (min-width: 1000px) {
+  #app[data-view="atelier"] { padding-top: 12px; padding-bottom: 16px; row-gap: 0; }
+  #app[data-view="atelier"] > .page-top { margin-left: 0; margin-right: 0; }
+  .at-side .tools { margin-top: 0; }
+  .at-side > .layer-hint { margin-top: 0; margin-bottom: 8px; }
+  .pf-side { top: 96px; }
+  /* menu lateral: marca em cima e as opções no meio */
+  #nav:not([hidden]) { justify-content: center; }
+  #nav .brand {
+    position: absolute;
+    top: 22px;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 24px;
+    color: var(--cy);
+  }
+  #nav .brand .mascot { width: 40px; height: 40px; margin: 0; animation: none; }
 }

@@ -379,3 +379,15 @@ a.link {
   text-align: center;
   text-decoration: none;
 }
+
+/* balão aberto para cima: seta embaixo */
+.pop.up { animation-name: popup; }
+.pop.up .pop-arrow { top: auto; bottom: -9px; }
+@keyframes popup { from { opacity: 0; transform: translateY(8px); } }
+/* mesmo toque dos botões da Torre */
+.pop .btn { overflow: hidden; isolation: isolate; }
+@media (hover: hover) {
+  .pop .btn.go:hover:not(:disabled):not(:active) { transform: translateY(2px); box-shadow: 0 2px 0 var(--amberd); filter: brightness(1.05); }
+  .pop .btn.alt:hover:not(:disabled):not(:active) { transform: translateY(2px); box-shadow: 0 2px 0 #b7dde2; }
+}
+.pop .btn.alt .ripple { background: rgba(0, 184, 200, 0.3); }

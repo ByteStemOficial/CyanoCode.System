@@ -36,8 +36,8 @@ const worldHTML = () =>
             if (id == null) return ""; // camada vazia (bloco flutuando acima)
             const b = S.blocks.find((x) => x.id === id);
             const t = falling(i + "-" + h);
-            const on = S.selb && S.selb.i === i && S.selb.h === h;
-            return `<span class="blk${tx(b)}${t != null ? " new" : ""}${on ? " sel" : ""}" data-h="${h}" style="--c:${b.color};--h:${h}${t != null ? `;animation-delay:-${t}ms` : ""}">${FACES}</span>`;
+            const on = S.marks.includes(i + "-" + h);
+            return `<span class="blk${tx(b)}${t != null ? " new" : ""}${on ? " sel" : ""}" data-h="${h}" style="--c:${b.color};--h:${h}${t != null ? `;animation-delay:-${t}ms` : ""}">${FACES}</span>${on ? `<span class="selbox" aria-hidden="true" style="--h:${h}">${FACES}</span>` : ""}`;
           })
           .join("")}</div>`,
     )
@@ -149,7 +149,3 @@ const videoHTML = (v) => {
     <a class="link" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.yt)}" target="_blank" rel="noopener noreferrer">Não abriu? Ver no YouTube</a>
     <button class="link" onclick="S.vidOpen=false;draw()">Fechar vídeo</button>`;
 };
-
-// interruptor com texto (não depende só de cor)
-const sw = (k, label, sub, on) =>
-  `<div class="setrow"><div><b>${label}</b><small class="sub">${sub}</small></div><button class="switch ${on ? "on" : ""}" role="switch" aria-checked="${on}" aria-label="${label}" onclick="setSet('${k}',${!on})"><i></i><span>${on ? "Ligado" : "Desligado"}</span></button></div>`;

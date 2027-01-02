@@ -5,7 +5,7 @@ const floorsTxt = (n) => `${n} ${n === 1 ? "andar" : "andares"}`;
 
 // ===== Peças da torre (SVG inline, estilo medieval) =====
 // Térreo (andar 1): porta e tochas. Andares de cima repetem 4 tipos, com tudo preso na parede de pedra:
-// 2 seteiras e lanternas · 3 sacada de madeira · 4 escudos · 5 estandartes
+// 2 seteiras e lanternas · 3 galeria de pedra · 4 escudos · 5 estandartes
 const TW_TYPES = 4;
 const TW_H = 60; // altura (px) de um andar na escala 1
 const TW_CAP_H = 78; // topo (ameias) + espaço da bandeira, na escala 1
@@ -59,11 +59,13 @@ const TW_FLOORS = [
    <circle cx="68" cy="43" r="2.2" fill="none" stroke="#2c2a28" stroke-width="1.6"/>${twTorch(30, 0)}${twTorch(90, 0.35)}`,
   // 2: seteiras e, nas laterais, vigas que saem da parede com lanternas penduradas
   `${twWall}${twSlit(57, 6, 6, 16)}<rect x="55" y="12.5" width="10" height="2.4" fill="#6f695e"/>${twSlit(35, 14, 4, 24)}${twSlit(81, 14, 4, 24)}${twLamp(6, 18, 0)}${twLamp(114, 102, 0.7)}`,
-  // 3: sacada de madeira que avança além da parede, com telhadinho
-  `${twWall}<path d="M18 4h84l12 14H6z" fill="#5a3a1e" stroke="#3a2412" stroke-width="1.2" stroke-linejoin="round"/><path d="M34 4l-5 14M50 4l-2 14M66 4v14M82 4l2 14M98 4l5 14" stroke="#3a2412" stroke-width="1" opacity=".7"/>
-   <rect x="8" y="18" width="104" height="22" fill="url(#twWood)" stroke="#3a2412" stroke-width="1.2"/><rect x="20" y="22" width="80" height="14" fill="#25221f"/>
-   <path d="M34 22V36M47 22V36M60 22V36M73 22V36M86 22V36" stroke="#8a5a2c" stroke-width="3"/><path d="M12 40h96l-8 11H20z" fill="#4d2d14" stroke="#3a2412" stroke-width="1" stroke-linejoin="round"/>
-   <path d="M20 40l4 11M100 40l-4 11" stroke="#3a2412" stroke-width="1.4"/>`,
+  // 3: galeria de pedra que avança além da parede, com ameias e mata-cães
+  `${twWall}<g fill="url(#twStone)" stroke="#8f887c" stroke-width="1">${[8, 24, 40, 56, 72, 88, 104].map((x) => `<rect x="${x}" y="2" width="8" height="8"/>`).join("")}</g>
+   <rect x="8" y="9" width="104" height="5" rx="1" fill="#d8d2c4" stroke="#8f887c" stroke-width="1"/>
+   <rect x="10" y="14" width="100" height="23" fill="url(#twStone)" stroke="#8f887c" stroke-width="1"/><rect x="10" y="14" width="100" height="23" fill="url(#twShade)"/>
+   ${[22, 39, 60, 81, 98].map((x) => `<path d="M${x - 6} 34V25a6 6 0 0 1 12 0v9z" fill="#6f695e"/><path d="M${x - 3.6} 34V25a3.6 3.6 0 0 1 7.2 0v9z" fill="#25221f"/>`).join("")}
+   <rect x="8" y="36" width="104" height="4" rx="1" fill="#a39c8f"/>
+   ${[15, 33, 51, 69, 87, 105].map((x) => `<path d="M${x - 5} 40h10v4h-2.5v4h-5v-4H${x - 5}z" fill="#a39c8f" stroke="#6f695e" stroke-width=".8"/>`).join("")}`,
   // 4: dois escudos pendurados na face da parede, com uma seteira no meio
   `${twWall}${twSlit(57, 6, 6, 16)}${twShield(23, 0)}${twShield(75, 0.8)}`,
   // 5: estandartes compridos nas laterais e janela em arco
@@ -100,18 +102,30 @@ const twBuild = () => {
       .join("");
   return `<svg class="tw-bld" viewBox="0 0 120 58" aria-hidden="true" focusable="false"><g class="tw-bricks">${bricks}</g>${smoke}${stars}</svg>`;
 };
-let twShown = null; // andares já mostrados: só o andar novo ganha a animação de entrada
-// altura do cenário (mesma conta do CSS: 68% da tela, entre 440 e 540 px)
-const twSceneH = () => Math.max(440, Math.min(540, innerHeight * 0.68));
+// a torre ocupa a tela toda; os botões ficam por cima, embaixo. Aqui ela é ajustada ao espaço que sobra:
+// encolhe (ou cresce um pouco) para caber e, se for alta demais, a "câmera" acompanha o topo
+function twFit() {
+  const scene = app.querySelector(".tw-scene"),
+    dock = app.querySelector(".tw-dock");
+  if (!scene || !dock) return;
+  const ground = dock.offsetHeight + 32, // 14 px de margem do painel + folga para o chão aparecer
+    avail = scene.clientHeight - 70 - ground,
+    total = S.tw.floors * TW_H + TW_CAP_H,
+    scale = S.tw.floors ? Math.max(0.66, Math.min(1.4, avail / total)) : 1;
+  scene.style.setProperty("--ground", `${ground}px`);
+  scene.style.setProperty("--ty", `${Math.max(0, Math.round(total * scale - avail))}px`);
+  scene.querySelector(".tw-stack").style.setProperty("--s", scale.toFixed(3));
+}
+addEventListener("resize", twFit);
 
 function towerView() {
-  if (S.shown !== "tower") twShown = null; // ao entrar na tela (ou trocar de perfil) nenhum andar é "novo"
   const t = S.tw,
     n = t.floors,
     full = n >= t.max,
     alt = Math.min(1, n / t.max), // altitude de 0 a 1: o cenário acompanha
-    chances = t.risk / 10,
-    isNew = twShown !== null && n > twShown, // acabou de colocar um andar
+    seen = twSeen(),
+    isNew = seen.floors != null && n > seen.floors, // andar conquistado desde a última visita
+    held = !!t.shield_used && seen.used !== t.shield_used, // a proteção segurou a torre sozinha
     // um andar da torre; a cada 5 andares há o marco do bloco
     floor = (i) => {
       const f = n - i,
@@ -120,75 +134,241 @@ function towerView() {
         nw = i === 0 && isNew;
       return `<div class="tw-floor ty${ty}${ms ? " ms" : ""}${i === 0 ? " top" : ""}${nw ? " new" : ""}" ${ms ? `aria-label="Andar ${f}, marco de bloco"` : ""}><svg class="tw-real" viewBox="0 0 120 58" aria-hidden="true" focusable="false">${TW_FLOORS[ty - 1]}</svg>${nw ? twBuild() : ""}<span class="tw-num">${ms ? ic("box") : ""}<b>${f}</b></span></div>`;
     },
-    // de cima para baixo: o topo (ameias e bandeira) e o último andar formam uma peça só, que balança junta
+    // de cima para baixo: o topo (ameias e bandeira) e o último andar formam uma peça só
     stack = n
       ? `<div class="tw-crown"><div class="tw-cap${isNew ? " new" : ""}">${TW_CAP}</div>${floor(0)}</div>` +
         Array.from({ length: n - 1 }, (_, i) => floor(i + 1)).join("")
       : "",
-    // a torre encolhe um pouco para caber no cenário e, se ainda for alta demais, a "câmera" acompanha o topo
-    // (o térreo desce para fora do cenário). 62 px no alto são do HUD e 30 px embaixo são do chão.
-    total = n * TW_H + TW_CAP_H,
-    avail = twSceneH() - 62 - 30,
-    scale = n ? Math.max(0.66, Math.min(1, avail / total)) : 1,
-    pan = Math.max(0, Math.round(total * scale - avail)),
-    gemPay = (v) => `<span class="tw-pay">${gem(levelOf(v))} ${v}</span>`,
-    blockIcon = t.block_fall
-      ? `<span class="tw-blk" title="Bloco se cair">${ic("box")}<span class="sr">mais 1 bloco</span></span>`
-      : "";
-  let body;
-  if (t.pending)
-    body = S.twAsk
-      ? `<div class="note"><b>Usar ${t.cost} cristais para segurar a torre?</b><br>${meter(S.u.crystals)}Vale 1 vez por torre e 1 vez por semana.</div>
-        <div class="tw-act"><button class="btn alt" onclick="S.twAsk=false;draw()">Não usar</button><button class="btn" onclick="tower('tower_save',{confirm:true})">Sim, usar ${t.cost}</button></div>`
-      : `<p class="tw-msg" role="status">A torre balançou. Escolha com calma, não há tempo.</p>
-        <div class="tw-act"><button class="btn alt tw-collect" onclick="tower('tower_accept')"><span>Deixar cair</span><span class="tw-pay">${gem(levelOf(t.fall))} ${t.fall}${blockIcon}</span></button>
-        ${t.can_save && S.u.crystals >= t.cost ? `<button class="btn" onclick="S.twAsk=true;draw()">Segurar (${t.cost})</button>` : "<span></span>"}</div>`;
-  else
-    body = `<div class="tw-act">
-      ${
-        t.ready && !full
-          ? `<button class="btn tw-build" onclick="tower('tower_build')">Colocar andar<small>Chance de cair: ${chances} em 10</small></button>`
-          : ""
-      }
-      ${
-        n
-          ? `<button class="btn alt tw-collect" onclick="tower('tower_collect')"><span>Parar e recolher</span>${gemPay(t.pot)}</button>
-        <div class="tw-next" aria-label="${full ? "Torre completa" : `Com mais um andar: ${t.next} cristais. Se cair: ${t.fall}`}">${
-          full
-            ? "<b>Torre completa!</b>"
-            : `<small>Mais um andar</small>${gemPay(t.next)}<small>se cair: ${t.fall}${blockIcon}</small>`
-        }</div>`
-          : ""
-      }
-    </div>${!t.ready && !full && !n ? '<p class="sub center small">Cumpra a meta de hoje para ganhar um andar.</p>' : !t.ready && !full ? '<p class="sub center small">Cumpra a meta de hoje para ganhar outro andar.</p>' : ""}`;
-  twShown = n;
+    poor = S.u.crystals < t.cost,
+    // botão que gasta cristais: sempre aparece; sem saldo, fica apagado com cadeado
+    spend = (label) =>
+      `<button class="tw-btn" ${poor ? 'disabled aria-disabled="true"' : 'onclick="S.twAsk=true;draw()"'}>${poor ? ic("lock") : ""}${label} ${price(t.cost)}</button>`;
+  let body = "";
+  if (S.twAsk)
+    body = `<button class="tw-btn quiet" onclick="S.twAsk=false;draw()">Não usar</button><button class="tw-btn" onclick="tower('${t.pending ? "tower_save" : "tower_shield"}',{confirm:true})">Sim, usar ${price(t.cost)}</button>`;
+  else if (t.pending)
+    body = `<button class="tw-btn fall" onclick="tower('tower_accept')">Deixar cair ${price(t.fall)}</button>${spend("Proteger")}`;
+  else if (n)
+    body = `${full ? `<button class="tw-btn go" onclick="tower('tower_collect')">Recolher prêmio ${price(t.pot)}</button>` : ""}
+      ${t.shield ? `<button class="tw-btn quiet" disabled>${ic("shield")} Torre protegida</button>` : spend("Proteger torre")}`;
+  if (n !== seen.floors || held) twRemember({ floors: n, used: t.shield_used });
+  queueMicrotask(() => {
+    twFit(); // mede depois que a tela entra no documento
+    if (t.pending) twLean();
+    else if (held) twRecover();
+  });
   return `<h1 class="sr">Torre</h1>
   ${TW_DEFS}
-  <div class="tw-scene${t.pending ? " lean" : ""}" style="--alt:${alt};--ty:${pan}px">
+  <div class="tw-scene${t.pending ? " lean" : ""}" style="--alt:${alt}">
     <div class="tw-sky"></div><div class="tw-stars"></div>
     <div class="tw-cl a"></div><div class="tw-cl b"></div><div class="tw-hills"></div>
     <div class="tw-hud"><span class="tw-chip">${ic("layers")} Andar ${n}</span><span class="tw-chip">${ic("trophy")} Recorde ${t.record}</span></div>
-    <div class="tw-stack${isNew ? " drop" : ""}" style="--s:${scale.toFixed(3)}" role="img" aria-label="Torre com ${floorsTxt(n)}"><div class="tw-tower">${stack}</div></div>
+    <div class="tw-stack${isNew ? " drop" : ""}" role="img" aria-label="Torre com ${floorsTxt(n)}${t.shield ? ", protegida" : ""}">${t.shield && n ? '<span class="tw-dome"></span>' : ""}<div class="tw-tower">${stack}</div></div>
     <i class="tw-ground"></i>
   </div>
-  ${S.twMsg ? `<div class="note" role="status">${S.twMsg}</div>` : ""}${err()}${body}`;
+  <div class="tw-dock"><p class="sr" role="status">${t.pending ? "Você perdeu a sequência e a torre está balançando." : S.twMsg}</p>${err()}<div class="tw-act">${body}</div></div>`;
 }
+
+// o que já foi mostrado neste aparelho (para animar só a novidade)
+const twKey = () => "cy_tw_" + S.u.id;
+const twSeen = () => {
+  try {
+    return JSON.parse(localStorage.getItem(twKey())) || S.twMem || {};
+  } catch (e) {
+    return S.twMem || {};
+  }
+};
+const twRemember = (v) => {
+  S.twMem = v;
+  try {
+    localStorage.setItem(twKey(), JSON.stringify(v));
+  } catch (e) {}
+};
+
+// ===== Animações da torre =====
+// A torre não gira como uma peça dura: cada andar se inclina um pouco mais que o de baixo e chega com um
+// pequeno atraso, então ela enverga. twBend calcula a posição de cada andar para uma inclinação (graus no topo).
+const twParts = () => [...app.querySelectorAll(".tw-tower > *")].reverse(); // de baixo para cima
+function twBend(count, angleAt) {
+  let x = 0;
+  return Array.from({ length: count }, (_, k) => {
+    const deg = angleAt(k) * ((k + 1) / count),
+      pos = { x, deg };
+    x += TW_H * Math.sin((deg * Math.PI) / 180);
+    return pos;
+  });
+}
+const twAt = (p) => `translateX(${p.x.toFixed(2)}px) rotate(${p.deg.toFixed(2)}deg)`;
+// anima todos os andares a partir de uma função inclinação(tempo de 0 a 1, andar)
+function twPlay(fn, opts, steps = 48) {
+  const parts = twParts(),
+    frames = parts.map(() => []);
+  for (let s = 0; s <= steps; s++)
+    twBend(parts.length, (k) => fn(s / steps, k)).forEach((p, k) => frames[k].push({ transform: twAt(p) }));
+  return parts.map((el, k) => {
+    el.style.transformOrigin = "50% 100%";
+    return el.animate(frames[k], opts);
+  });
+}
+// inclinação enquanto a pessoa decide: vai e volta, com o topo atrasado (como um pêndulo pesado)
+const twSwayAt = (u, k) => {
+  const a = 2 * Math.PI * u - k * 0.16;
+  return 7 + 4.5 * Math.sin(a) + 0.9 * Math.sin(2 * a + 1);
+};
+function twLean() {
+  const parts = twParts();
+  if (!parts.length) return;
+  if (calmMotion())
+    return twBend(parts.length, () => 9).forEach((p, k) => {
+      parts[k].style.transformOrigin = "50% 100%";
+      parts[k].style.transform = twAt(p);
+    });
+  twPlay(twSwayAt, { duration: 3400, iterations: Infinity, easing: "linear" });
+  twPebbles();
+}
+// pedrinhas que se soltam enquanto balança
+function twPebbles() {
+  const scene = app.querySelector(".tw-scene"),
+    top = app.querySelector(".tw-crown");
+  if (!scene || !top) return;
+  const s = scene.getBoundingClientRect(),
+    r = top.getBoundingClientRect();
+  for (let i = 0; i < 7; i++) {
+    const p = document.createElement("i");
+    p.className = "tw-pebble";
+    p.style.left = r.left - s.left + r.width * (0.2 + ((i * 0.37) % 0.7)) + "px";
+    p.style.top = r.top - s.top + r.height * 0.7 + "px";
+    p.style.animationDelay = (i * 0.48).toFixed(2) + "s";
+    p.style.setProperty("--dx", (i % 2 ? 1 : -1) * (14 + i * 3) + "px");
+    scene.append(p);
+  }
+}
+const twStop = () => {
+  twParts().forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+  app.querySelectorAll(".tw-pebble").forEach((p) => p.remove());
+};
+// protegida: volta ao lugar balançando cada vez menos, e um brilho sobe pela torre
+async function twRecover() {
+  if (calmMotion() || !twParts().length) return;
+  twStop();
+  twShine();
+  await twPlay(
+    (u, k) => {
+      const v = Math.max(0, u - k * 0.012);
+      return 10 * Math.exp(-4.2 * v) * Math.cos(2 * Math.PI * 2.4 * v) * (1 - u);
+    },
+    { duration: 1900, easing: "linear" },
+    72,
+  )[0]?.finished.catch(() => {});
+}
+// brilho da proteção: uma bolha que cresce do chão e envolve a torre
+function twShine() {
+  const stack = app.querySelector(".tw-stack");
+  if (!stack || calmMotion()) return;
+  const b = document.createElement("span");
+  b.className = "tw-burst";
+  b.innerHTML = Array.from({ length: 10 }, (_, i) => `<i style="--a:${i * 36}deg;animation-delay:${(i % 5) * 0.06}s"></i>`).join("");
+  stack.append(b);
+  setTimeout(() => b.remove(), 1600);
+}
+// deixar cair: pega impulso, tomba e os andares se soltam de cima para baixo, quicando no chão
+async function twFall(pay, block) {
+  const parts = twParts();
+  if (calmMotion() || !parts.length) return;
+  const now = parts.map((el) => getComputedStyle(el).transform); // posição atual, para não dar salto
+  twStop();
+  const n = parts.length,
+    end = twBend(n, () => 24),
+    back = twBend(n, () => -4),
+    anims = parts.map((el, k) => {
+      const dir = 1,
+        drop = k * TW_H - 4, // até o chão
+        dx = end[k].x + 16 + k * 17 * dir + (k % 2 ? -22 : 14),
+        spin = end[k].deg + (k % 2 ? -1 : 1) * (25 + ((k * 47) % 60)),
+        frames = [
+          { transform: now[k] === "none" ? "none" : now[k], offset: 0, easing: "ease-out" },
+          { transform: twAt(back[k]), offset: 0.16, easing: "ease-in" },
+          { transform: twAt(end[k]), offset: 0.4, easing: "cubic-bezier(.45,0,.85,.4)" },
+          { transform: `translate(${dx}px,${drop}px) rotate(${spin}deg)`, offset: 0.7, easing: "cubic-bezier(.2,.7,.4,1)", opacity: 1 },
+          { transform: `translate(${dx + 12}px,${drop - 22}px) rotate(${spin + 14}deg)`, offset: 0.8, easing: "cubic-bezier(.6,0,.8,.4)", opacity: 1 },
+          { transform: `translate(${dx + 22}px,${drop}px) rotate(${spin + 22}deg)`, offset: 0.9, opacity: 1 },
+          { transform: `translate(${dx + 24}px,${drop + 4}px) rotate(${spin + 22}deg)`, offset: 1, opacity: 0 },
+        ];
+      el.style.transformOrigin = "50% 50%";
+      return el.animate(frames, { duration: 2100, delay: (n - 1 - k) * 55, fill: "forwards" });
+    });
+  setTimeout(twDust, 1400);
+  await Promise.all(anims.map((a) => a.finished.catch(() => {})));
+  await twPrize(pay, block);
+}
+function twDust() {
+  const scene = app.querySelector(".tw-scene"),
+    ground = app.querySelector(".tw-ground");
+  if (!scene || !ground) return;
+  const s = scene.getBoundingClientRect(),
+    g = ground.getBoundingClientRect();
+  for (let i = 0; i < 12; i++) {
+    const d = document.createElement("i");
+    d.className = "tw-dust";
+    d.style.left = g.left - s.left + g.width / 2 + (i - 5.5) * 16 + "px";
+    d.style.top = g.top - s.top + "px";
+    d.style.setProperty("--dx", (i - 5.5) * 12 + "px");
+    d.style.animationDelay = (i % 4) * 0.07 + "s";
+    scene.append(d);
+  }
+}
+// o que sobrou da torre: as gemas (e o bloco do marco) sobem do chão
+async function twPrize(pay, block) {
+  const scene = app.querySelector(".tw-scene"),
+    b = block && S.blocks.find((x) => x.name === block);
+  if (!scene || !pay) return;
+  const p = document.createElement("div");
+  p.className = "tw-prize";
+  p.innerHTML = price(pay) + (b ? cubeIcon(b) : "");
+  scene.append(p);
+  await sleep(1300);
+}
+
 async function tower(action, data) {
   if (S.twBusy) return;
   S.twBusy = true;
   const r = await api(action, data);
-  S.twBusy = false;
   S.twAsk = false;
+  if (!r.error) {
+    app.querySelector(".tw-dock")?.classList.add("busy", r.result);
+    if (r.result === "fell") await twFall(r.pay, r.block);
+    if (r.result === "saved") await twRecover();
+    if (r.result === "shield") {
+      twShine();
+      await sleep(calmMotion() ? 0 : 900);
+    }
+  }
+  S.twBusy = false;
   S.twMsg = r.error
     ? ""
     : {
-        up: "Andar colocado!",
-        wobble: "",
+        shield: "Torre protegida.",
         saved: "A torre ficou de pé.",
         collected: `Você recolheu ${r.pay} cristais.`,
         fell: `A torre desceu. Você recebeu ${r.pay} cristais${r.block ? ` e o bloco ${esc(r.block)}` : ""}.`,
       }[r.result] || "";
+  if (r.result === "fell" || r.result === "collected") twRemember({ floors: 0, used: S.tw.shield_used });
   await load();
   S.err = r.error || "";
-  draw();
+  if (S.view === "tower") draw();
 }
+
+// toque nos botões 3D: uma onda sai do ponto tocado
+addEventListener("pointerdown", (e) => {
+  const b = e.target.closest && e.target.closest(".tw-btn, .pop .btn");
+  if (!b || b.disabled || calmMotion()) return;
+  const r = b.getBoundingClientRect(),
+    z = r.width / b.offsetWidth || 1,
+    w = document.createElement("span");
+  w.className = "ripple";
+  w.setAttribute("aria-hidden", "true");
+  w.style.left = (e.clientX - r.left) / z + "px";
+  w.style.top = (e.clientY - r.top) / z + "px";
+  b.append(w);
+  setTimeout(() => w.remove(), 600);
+});
